@@ -111,7 +111,10 @@ export default function Navbar() {
         "
       >
         <GuirnaldaLuces />
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Desde 1680 px aparecen el nombre de la agencia, WhatsApp y el
+            nombre del usuario: el contenedor crece para que quepan sin
+            montarse sobre el menú. */}
+        <div className="max-w-[1400px] min-[1680px]:max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Grid de 3 columnas (no flex justify-between) a propósito: con
               justify-between el grupo del centro no queda realmente
               centrado en la barra si los dos extremos tienen ancho
@@ -137,7 +140,7 @@ export default function Navbar() {
 
                 {/* El nombre en texto se oculta solo donde el menú completo
                     compite por espacio (1280 a 1680 px); el logo sigue visible. */}
-                <div className="hidden leading-none whitespace-nowrap min-[430px]:block xl:hidden min-[1680px]:block">
+                <div className="hidden leading-none whitespace-nowrap max-xl:min-[430px]:block min-[1680px]:block">
                   <div
                     className="
                     text-[22px]
@@ -179,7 +182,7 @@ export default function Navbar() {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: DURACION.base, ease: EASE_SUAVE }}
                   title={`Tema de temporada activo: ${temaTemporadaActivo.nombre}`}
-                  className="hidden sm:flex items-center gap-1.5 pl-1.5 pr-3 xl:pr-1.5 2xl:pr-3 py-1.5 rounded-full border shrink-0"
+                  className="hidden sm:flex items-center gap-1.5 pl-1.5 pr-3 xl:pr-1.5 py-1.5 rounded-full border shrink-0"
                   style={{
                     borderColor: "rgba(var(--primary-rgb), 0.28)",
                     background: "rgba(var(--primary-rgb), 0.1)",
@@ -195,13 +198,15 @@ export default function Navbar() {
                   ) : (
                     <IconoTemaTemporada className="w-3.5 h-3.5 ml-1 shrink-0" />
                   )}
-                  {/* Entre xl y 2xl compite por espacio con la barra de nav
-                    desktop completa (que solo aparece desde xl) -- se
-                    esconde la etiqueta y queda solo el ícono/imagen para
-                    que nada se vea forzado a partirse en dos líneas. */}
-                  <span className="hidden sm:inline xl:hidden 2xl:inline text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
+                  {/* Desde xl la barra de navegación completa ocupa el centro:
+                    con el nombre del tema al lado del logo el bloque chocaba
+                    con "Ofertas". En escritorio queda solo el ícono o la
+                    imagen del tema (el nombre sale en el título al pasar el
+                    mouse y lo lee el lector de pantalla). */}
+                  <span className="hidden sm:inline xl:hidden text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">
                     {temaTemporadaActivo.nombre}
                   </span>
+                  <span className="hidden xl:inline xl:sr-only">{temaTemporadaActivo.nombre}</span>
                 </motion.div>
               )}
             </div>
@@ -629,7 +634,7 @@ export default function Navbar() {
             {/* Separador visual (borde izquierdo) para que este grupo de
                 acciones de usuario se lea como un bloque aparte del menú
                 de navegación, no como más links sueltos. */}
-            <div className="col-start-3 hidden xl:flex items-center gap-2 2xl:gap-3 pl-4 border-l border-border/60 shrink-0">
+            <div className="col-start-3 hidden xl:flex items-center gap-1.5 pl-3 2xl:gap-3 2xl:pl-4 border-l border-border/60 shrink-0">
               {/* CONTACTO: botón de WhatsApp (antes era un recuadro
                   "Asesoría 24/7" que no hacía nada al tocarlo). */}
               {/* El "hidden" iba en el mismo className que el inline-flex del
@@ -754,9 +759,11 @@ export default function Navbar() {
                     transition-all
                     font-bold
                     text-[11px]
+                    whitespace-nowrap
+                    shrink-0
                   "
                 >
-                  <LogIn className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  <LogIn className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform" />
                   {t("nav.iniciarSesion")}
                 </motion.button>
               )}
