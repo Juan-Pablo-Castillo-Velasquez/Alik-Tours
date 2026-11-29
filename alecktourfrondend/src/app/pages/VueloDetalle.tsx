@@ -1,15 +1,18 @@
 import { ArrowLeft, Baby, Briefcase, CalendarDays, Clock, FileText, Info, Loader2, Luggage, Minus, Plane, Plus, ShieldAlert, User } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { resolveFotoUrl } from "../components/admin/types";
 import ResumenCotizacion from "../components/reserva/ResumenCotizacion";
+import { buscarAeropuerto } from "../data/aeropuertos";
 import type { SeleccionProducto } from "../data/reservaTypes";
 import { useCotizacion } from "../hooks/useCotizacion";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import { ETIQUETA_CLASE, ETIQUETA_TIPO_SERVICIO, ETIQUETA_TRAYECTO, hora, OfertaVuelo, rutaOferta, vueloService } from "../services/vuelo.service";
 import { fechaVuelo, pesosVuelo } from "./Vuelos";
+
+const MapaRuta = lazy(() => import("../components/vuelos/MapaRuta"));
 
 function Tramo({ titulo, fecha, horaSalida, fechaLlegada, horaLlegada, desde, hasta }: {
   titulo: string; fecha: string; horaSalida?: string | null; fechaLlegada?: string | null; horaLlegada?: string | null;
@@ -128,6 +131,17 @@ export default function VueloDetalle() {
               <p className="mt-1 text-muted-foreground">{rutaOferta(o)}</p>
             </div>
             {o.descripcion && <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{o.descripcion}</p>}
+
+            {(() => {
+              const a = buscarAeropuerto(o.origen_ciudad, o.origen_iata);
+              const b = buscarAeropuerto(o.destino_ciudad, o.destino_iata);
+              if (!a || !b || a.iata === b.iata) return null;
+              return (
+                <Suspense fallback={<div className="aspect-[800/240] animate-pulse rounded-2xl border border-border bg-muted/40" />}>
+                  <MapaRuta origen={a} destino={b} alto={240} pie={o.escalas === 0 ? "Vuelo directo" : undefined} />
+                </Suspense>
+              );
+            })()}
 
             <section className="space-y-3">
               <h2 className="text-lg font-bold">Itinerario</h2>

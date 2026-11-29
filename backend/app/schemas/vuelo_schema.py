@@ -198,6 +198,24 @@ class FacetasBusquedaVuelos(BaseModel):
     precio_max: float | None = None
 
 
+class LugarVuelo(BaseModel):
+    """Una ciudad/aeropuerto que aparece en las ofertas publicadas, para las
+    sugerencias del buscador."""
+
+    ciudad: str
+    pais: str | None = None
+    iata: str | None = None
+    aeropuerto: str | None = None
+    salidas: int = 0  # ofertas que salen de aquí
+    llegadas: int = 0  # ofertas que llegan aquí
+
+
+class LugaresVuelo(BaseModel):
+    lugares: list[LugarVuelo] = []
+    aerolineas: list[FacetaVuelo] = []
+    rutas: list[list[str]] = []  # [ciudad origen, ciudad destino] publicadas
+
+
 class BusquedaVuelosPublica(BaseModel):
     items: list[OfertaVueloResponse]
     total: int

@@ -45,3 +45,37 @@ test('buscar sin tildes, filtrar solo ida y ordenar por precio', async ({ page, 
   await page.getByRole('button', { name: 'Quitar filtro Solo ida' }).click();
   await expect(page.getByText('2 vuelos coinciden')).toBeVisible();
 });
+
+test('el buscador sugiere ciudades al escribir y muestra el mapa de la ruta', async ({ page, request }) => {
+  const token = await tokenAdmin(request);
+  await crearOfertaVuelo(request, token, {
+    venta_independiente: true,
+    origen_ciudad: 'Bogotá',
+    origen_iata: 'BOG',
+    destino_ciudad: 'Cartagena',
+    destino_iata: 'CTG',
+  });
+
+  await page.goto('/vuelos');
+  const origen = page.getByRole('combobox', { name: 'Origen' });
+  await origen.fill('bogo');
+  // Coincide sin tilde y muestra el código del aeropuerto
+  const opcion = page.getByRole('option', { name: /Bogotá/ }).first();
+  await expect(opcion).toBeVisible();
+  await expect(opcion).toContainText('BOG');
+  await origen.press('ArrowDown');
+  await origen.press('Enter');
+  await expect(origen).toHaveValue('Bogotá');
+  await expect(page).toHaveURL(/origen=Bogot/);
+
+  const destino = page.getByRole('combobox', { name: 'Destino' });
+  await destino.fill('cart');
+  const cartagena = page.getByRole('option', { name: /Cartagena/ }).first();
+  await expect(cartagena).toContainText('Con vuelos desde Bogotá');
+  await cartagena.click();
+  await expect(page).toHaveURL(/destino=Cartagena/);
+
+  // Mapa animado de la ruta, con su descripción para lectores de pantalla
+  await expect(page.getByRole('img', { name: /Mapa de la ruta de Bogotá \(BOG\) a Cartagena \(CTG\)/ })).toBeVisible();
+  await expect(page.getByText(/km en línea recta/)).toBeVisible();
+});
