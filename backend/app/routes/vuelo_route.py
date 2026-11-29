@@ -27,6 +27,7 @@ from app.models.vuelo_model import OfertaVuelo, PaqueteVuelo
 from app.schemas.vuelo_schema import (
     BusquedaVuelosPublica,
     EstadoOfertaUpdate,
+    LugaresVuelo,
     OfertasVueloPagina,
     OfertaVueloAdmin,
     OfertaVueloCreate,
@@ -157,6 +158,68 @@ ORDENES_VUELOS = {
     "precio": (OfertaVuelo.precio_adulto.asc(), OfertaVuelo.fecha_salida.asc()),
     "precio_desc": (OfertaVuelo.precio_adulto.desc(), OfertaVuelo.fecha_salida.asc()),
 }
+
+
+def _ofertas_vigentes(db: Session):
+    hoy = date.today()
+    return db.query(OfertaVuelo).filter(
+        OfertaVuelo.estado == "publicada",
+        OfertaVuelo.venta_independiente.is_(True),
+        OfertaVuelo.fecha_salida >= hoy,
+        or_(OfertaVuelo.vigencia_hasta.is_(None), OfertaVuelo.vigencia_hasta >= hoy),
+    )
+
+
+@router.get("/lugares", response_model=LugaresVuelo)
+def lugares_de_vuelos(db: Session = Depends(get_db)):
+    """Ciudades, aeropuertos y aerolíneas de las ofertas vigentes: el buscador
+    los usa para sugerir mientras se escribe (sin tildes, por código IATA,
+    país o aeropuerto) y para mostrar solo destinos que sí tienen vuelos.
+    Cacheado 5 minutos."""
+    cached = get_cached("vuelos:lugares")
+    if cached is not None:
+        return cached
+    lugares: dict[str, dict] = {}
+
+    def sumar(ciudad, pais, iata, aeropuerto, campo):
+        if not ciudad:
+            return
+        clave = (iata or ciudad).strip().upper()
+        lugar = lugares.setdefault(
+            clave,
+            {
+                "ciudad": ciudad.strip(),
+                "pais": pais,
+                "iata": (iata or None),
+                "aeropuerto": aeropuerto,
+                "salidas": 0,
+                "llegadas": 0,
+            },
+        )
+        lugar["pais"] = lugar["pais"] or pais
+        lugar["aeropuerto"] = lugar["aeropuerto"] or aeropuerto
+        lugar[campo] += 1
+
+    rutas: set[tuple[str, str]] = set()
+    aerolineas: dict[str, int] = {}
+    for o in _ofertas_vigentes(db).all():
+        sumar(o.origen_ciudad, o.origen_pais, o.origen_iata, o.origen_aeropuerto, "salidas")
+        sumar(o.destino_ciudad, o.destino_pais, o.destino_iata, o.destino_aeropuerto, "llegadas")
+        rutas.add((o.origen_ciudad.strip(), o.destino_ciudad.strip()))
+        if o.aerolinea and o.aerolinea.strip():
+            aerolineas[o.aerolinea.strip()] = aerolineas.get(o.aerolinea.strip(), 0) + 1
+
+    data = jsonable_encoder(
+        {
+            "lugares": sorted(lugares.values(), key=lambda x: (-(x["salidas"] + x["llegadas"]), x["ciudad"])),
+            "aerolineas": [
+                {"nombre": n, "total": c} for n, c in sorted(aerolineas.items(), key=lambda x: (-x[1], x[0]))
+            ],
+            "rutas": sorted([list(r) for r in rutas]),
+        }
+    )
+    set_cached("vuelos:lugares", data, ttl_seconds=300)
+    return data
 
 
 @router.get("/buscar", response_model=BusquedaVuelosPublica)

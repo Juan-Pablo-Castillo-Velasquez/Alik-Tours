@@ -162,6 +162,23 @@ export function hora(h?: string | null): string | null {
 }
 
 export interface FacetaVuelo { nombre: string; total: number }
+
+/** Ciudad/aeropuerto presente en las ofertas vigentes (sugerencias del buscador). */
+export interface LugarVuelo {
+  ciudad: string;
+  pais: string | null;
+  iata: string | null;
+  aeropuerto: string | null;
+  salidas: number;
+  llegadas: number;
+}
+
+export interface LugaresVuelo {
+  lugares: LugarVuelo[];
+  aerolineas: FacetaVuelo[];
+  /** [ciudad origen, ciudad destino] con ofertas publicadas. */
+  rutas: [string, string][];
+}
 export interface BusquedaVuelos {
   items: OfertaVuelo[];
   total: number;
@@ -188,6 +205,8 @@ export interface FiltrosBusquedaVuelos {
 export const vueloService = {
   /** Buscador público: coincide sin tildes ni mayúsculas y trae facetas para los filtros. */
   buscar: (filtros: FiltrosBusquedaVuelos = {}) => apiFetch<BusquedaVuelos>(`/vuelos/buscar${query({ ...filtros })}`),
+  /** Ciudades, aeropuertos, aerolíneas y rutas publicadas, para sugerir mientras se escribe. */
+  lugares: () => apiFetch<LugaresVuelo>('/vuelos/lugares'),
   listarPublicas: (filtros: Omit<FiltrosOfertas, 'estado' | 'q' | 'pagina' | 'por_pagina'> & { solo_independientes?: boolean; limit?: number; skip?: number } = {}) =>
     apiFetch<OfertaVuelo[]>(`/vuelos${query(filtros)}`),
   listarAdmin: (filtros: FiltrosOfertas = {}) => apiFetch<PaginaOfertas>(`/vuelos/admin${query({ ...filtros })}`),

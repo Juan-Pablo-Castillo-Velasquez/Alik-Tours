@@ -15,12 +15,15 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { resolveFotoUrl } from "../components/admin/types";
+import CampoSugerencias from "../components/vuelos/CampoSugerencias";
+import { sugerirLugares, sugerirPalabraClave } from "../components/vuelos/sugerencias";
+import { buscarAeropuerto, normalizarLugar, type Aeropuerto } from "../data/aeropuertos";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import {
   BusquedaVuelos,
@@ -28,6 +31,7 @@ import {
   ETIQUETA_TRAYECTO,
   FiltrosBusquedaVuelos,
   hora,
+  LugaresVuelo,
   OfertaVuelo,
   OrdenVuelos,
   vueloService,
@@ -181,6 +185,17 @@ function filtrosDeUrl(params: URLSearchParams): FiltrosBusquedaVuelos {
   };
 }
 
+const MapaRuta = lazy(() => import("../components/vuelos/MapaRuta"));
+
+/** Aeropuerto (con coordenadas) de lo escrito en Origen o Destino, si se reconoce. */
+function resolverLugar(texto: string, lugares: LugaresVuelo | null): Aeropuerto | null {
+  const t = texto.trim();
+  if (!t) return null;
+  const n = normalizarLugar(t);
+  const lugar = lugares?.lugares.find((l) => normalizarLugar(l.ciudad) === n || (l.iata ?? "").toLowerCase() === n);
+  return buscarAeropuerto(lugar?.ciudad ?? t, lugar?.iata ?? null);
+}
+
 function Esqueleto() {
   return (
     <div className="space-y-3" aria-hidden>
@@ -202,6 +217,30 @@ export default function Vuelos() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const [lugares, setLugares] = useState<LugaresVuelo | null>(null);
+
+  // Ciudades, aeropuertos y aerolíneas con vuelos: para sugerir al escribir.
+  useEffect(() => {
+    vueloService
+      .lugares()
+      .then(setLugares)
+      .catch(() => setLugares({ lugares: [], aerolineas: [], rutas: [] }));
+  }, []);
+
+  const sugerirOrigen = useCallback(
+    (q: string) => sugerirLugares(q, lugares?.lugares ?? [], { rol: "origen", otroLado: destino, rutas: lugares?.rutas }),
+    [lugares, destino],
+  );
+  const sugerirDestino = useCallback(
+    (q: string) => sugerirLugares(q, lugares?.lugares ?? [], { rol: "destino", otroLado: origen, rutas: lugares?.rutas }),
+    [lugares, origen],
+  );
+  const sugerirTexto = useCallback(
+    (q: string) => sugerirPalabraClave(q, lugares?.lugares ?? [], lugares?.aerolineas ?? []),
+    [lugares],
+  );
+  const puntoOrigen = useMemo(() => resolverLugar(origen, lugares), [origen, lugares]);
+  const puntoDestino = useMemo(() => resolverLugar(destino, lugares), [destino, lugares]);
 
   useSeoMeta({
     title: "Vuelos",
@@ -298,20 +337,23 @@ export default function Vuelos() {
           aplicar({ q: texto.trim() || null });
         }}
       >
-        <label htmlFor="vuelos-texto" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Palabra clave
-        </label>
-        <div className="relative mt-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input maxLength={100}
-            id="vuelos-texto"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            onBlur={() => texto.trim() !== (filtros.q ?? "") && aplicar({ q: texto.trim() || null })}
-            placeholder="Ciudad, país o aerolínea"
-            className={campo}
-          />
-        </div>
+        <CampoSugerencias
+          etiqueta="Palabra clave"
+          icono={Search}
+          valor={texto}
+          onCambio={setTexto}
+          onElegir={(sug) => {
+            setTexto(sug.valor);
+            aplicar(sug.tipo === "aerolinea" ? { aerolinea: sug.valor, q: null } : { q: sug.valor });
+            if (sug.tipo === "aerolinea") setTexto("");
+          }}
+          sugerir={sugerirTexto}
+          maxLength={100}
+          placeholder="Ciudad, país o aerolínea"
+          tituloVacio="Aerolíneas con vuelos"
+          claseCampo={campo}
+          className="[&>label]:text-xs [&>label]:font-semibold [&>label]:uppercase [&>label]:tracking-wide"
+        />
       </form>
 
       <div>
@@ -413,11 +455,13 @@ export default function Vuelos() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/15 via-background to-[var(--gold)]/10">
-        <Plane
-          aria-hidden
-          className="pointer-events-none absolute -right-10 top-6 h-64 w-64 rotate-12 text-primary/5 sm:h-80 sm:w-80"
-        />
+      {/* Sin overflow-hidden en la sección: las sugerencias de Origen y
+          Destino se despliegan por encima del listado. El avión decorativo
+          tiene su propio recorte. */}
+      <section className="relative z-10 bg-gradient-to-br from-primary/15 via-background to-[var(--gold)]/10">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+          <Plane className="absolute -right-10 top-6 h-64 w-64 rotate-12 text-primary/5 sm:h-80 sm:w-80" />
+        </div>
         <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-10">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
             <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
@@ -434,15 +478,22 @@ export default function Vuelos() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.05 }}
-            className="mt-6 grid gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-primary/5 backdrop-blur sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_150px_150px_auto] lg:items-end"
+            className="relative z-20 mt-6 grid gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-primary/5 backdrop-blur sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_150px_150px_auto] lg:items-end"
           >
-            <label className="text-xs font-medium text-muted-foreground">
-              Origen
-              <span className="relative mt-1 block">
-                <PlaneTakeoff className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-                <input maxLength={80} value={origen} onChange={(e) => setOrigen(e.target.value)} placeholder="Ciudad o código (BOG)" className={campo} />
-              </span>
-            </label>
+            <CampoSugerencias
+              etiqueta="Origen"
+              icono={PlaneTakeoff}
+              valor={origen}
+              onCambio={setOrigen}
+              onElegir={(sug) => {
+                setOrigen(sug.valor);
+                aplicar({ origen: sug.valor, destino: destino.trim() || null, desde: desde || null, hasta: hasta || null });
+              }}
+              sugerir={sugerirOrigen}
+              placeholder="Ciudad o código (BOG)"
+              tituloVacio="Ciudades con vuelos que salen"
+              claseCampo={campo}
+            />
             <button
               type="button"
               onClick={intercambiar}
@@ -451,13 +502,20 @@ export default function Vuelos() {
             >
               <ArrowLeftRight className="h-4 w-4" />
             </button>
-            <label className="text-xs font-medium text-muted-foreground">
-              Destino
-              <span className="relative mt-1 block">
-                <PlaneLanding className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-                <input maxLength={80} value={destino} onChange={(e) => setDestino(e.target.value)} placeholder="Ciudad o código (CTG)" className={campo} />
-              </span>
-            </label>
+            <CampoSugerencias
+              etiqueta="Destino"
+              icono={PlaneLanding}
+              valor={destino}
+              onCambio={setDestino}
+              onElegir={(sug) => {
+                setDestino(sug.valor);
+                aplicar({ origen: origen.trim() || null, destino: sug.valor, desde: desde || null, hasta: hasta || null });
+              }}
+              sugerir={sugerirDestino}
+              placeholder="Ciudad o código (CTG)"
+              tituloVacio={origen.trim() ? `¿A dónde desde ${origen.trim()}?` : "Destinos con vuelos"}
+              claseCampo={campo}
+            />
             <label className="text-xs font-medium text-muted-foreground">
               Salida desde
               <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className={`${campo} mt-1 pl-3`} />
@@ -498,6 +556,39 @@ export default function Vuelos() {
               ))}
             </div>
           )}
+
+          <AnimatePresence initial={false}>
+            {puntoOrigen && puntoDestino && puntoOrigen.iata !== puntoDestino.iata && (
+              <motion.div
+                key={`${puntoOrigen.iata}-${puntoDestino.iata}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+                className="mt-5"
+              >
+                <Suspense fallback={<div className="aspect-[800/240] animate-pulse rounded-2xl border border-border bg-muted/40" />}>
+                  <MapaRuta
+                    origen={puntoOrigen}
+                    destino={puntoDestino}
+                    alto={240}
+                    pie={
+                      filtros.origen &&
+                      filtros.destino &&
+                      normalizarLugar(filtros.origen) === normalizarLugar(origen) &&
+                      normalizarLugar(filtros.destino) === normalizarLugar(destino) &&
+                      resultado &&
+                      !cargando
+                        ? total
+                          ? `${total} ${total === 1 ? "vuelo" : "vuelos"} en esta ruta`
+                          : "Aún no hay vuelos en esta ruta"
+                        : undefined
+                    }
+                  />
+                </Suspense>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 

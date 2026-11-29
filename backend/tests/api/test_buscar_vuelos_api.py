@@ -108,3 +108,25 @@ class TestBuscarVuelos:
     def test_sin_resultados(self, client):
         d = _buscar(client, destino="tokio", fecha_desde=str(SALIDA))
         assert d["total"] == 0 and d["items"] == []
+
+
+@pytest.mark.usefixtures("ofertas")
+class TestLugaresVuelos:
+    """GET /api/vuelos/lugares: lo que sugiere el buscador al escribir."""
+
+    def test_ciudades_con_salidas_llegadas_y_rutas(self, client):
+        r = client.get("/api/vuelos/lugares")
+        assert r.status_code == 200
+        datos = r.json()
+        por_ciudad = {lugar["ciudad"]: lugar for lugar in datos["lugares"]}
+        assert por_ciudad["Medellín"]["iata"] == "MDE"
+        assert por_ciudad["Medellín"]["salidas"] >= 1
+        assert por_ciudad["San Andrés"]["llegadas"] >= 1
+        assert por_ciudad["San Andrés"]["salidas"] == 0
+        assert ["Medellín", "Cartagena"] in datos["rutas"]
+        assert {"Avianca", "LATAM", "Wingo"} <= {a["nombre"] for a in datos["aerolineas"]}
+
+    def test_no_incluye_borradores_ni_vuelos_solo_de_paquete(self, client, admin):
+        _oferta_base(client, admin, titulo="Solo paquete", destino_ciudad="Leticia", venta_independiente=False)
+        ciudades = {lugar["ciudad"] for lugar in client.get("/api/vuelos/lugares").json()["lugares"]}
+        assert "Leticia" not in ciudades
