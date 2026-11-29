@@ -2,6 +2,9 @@ import { useT } from "../i18n";
 import { Compass, ShieldCheck } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import ContadorAnimado from "./inicio/ContadorAnimado";
+import { vueloService } from "../services/vuelo.service";
 import { apiGetResenasDestacadas } from "../api/v1/api";
 import { useTema } from "../context/TemaContext";
 import { HotelDetailResponse, hotelService } from "../services/hotel.service";
@@ -55,6 +58,14 @@ export default function Hero() {
   const [statsLoading, setStatsLoading] = useState(true);
   const [resenasPromedio, setResenasPromedio] = useState<number | null>(null);
   const [resenasTotal, setResenasTotal] = useState<number | null>(null);
+  // Precio real del vuelo más barato publicado (para la casilla "Vuelos desde").
+  const [vueloDesde, setVueloDesde] = useState<number | null>(null);
+  useEffect(() => {
+    vueloService
+      .buscar({ orden: "precio", por_pagina: 1 })
+      .then((r) => setVueloDesde(r.facetas?.mas_barato ?? r.items[0]?.precio_adulto ?? null))
+      .catch(() => setVueloDesde(null));
+  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -415,9 +426,13 @@ export default function Hero() {
                   usa rounded-xl/2xl) y un número casi ilegible a text-sm.
                   Mismo criterio de vidrio blanco que el resto del Hero, más
                   aire y un número que realmente se lea desde lejos. */}
-              {stats.map((s) => (
-                <div
+              {stats.map((s, i) => (
+                <motion.div
                   key={s.label}
+                  initial={{ opacity: 0, y: 14, scale: 0.94 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ delay: 0.1 + i * 0.08, type: "spring", stiffness: 260, damping: 22 }}
+                  whileHover={{ y: -4 }}
                   className="
                                 min-w-[92px]
                                 px-4
@@ -430,7 +445,7 @@ export default function Hero() {
                             "
                 >
                   <strong className="block text-white text-xl font-extrabold tabular-nums leading-tight">
-                    {s.value}
+                    <ContadorAnimado valor={s.value} />
                   </strong>
 
                   <span
@@ -444,8 +459,26 @@ export default function Hero() {
                   >
                     {s.label}
                   </span>
-                </div>
+                </motion.div>
               ))}
+              {vueloDesde != null && (
+                <motion.div
+                  initial={{ opacity: 0, y: 14, scale: 0.94 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ delay: 0.1 + stats.length * 0.08, type: "spring", stiffness: 260, damping: 22 }}
+                  whileHover={{ y: -4 }}
+                >
+                  <Link
+                    to="/vuelos?orden=precio"
+                    className="boton-destello block min-w-[120px] rounded-xl border border-[var(--gold)]/60 bg-[var(--gold)]/25 px-4 py-3.5 backdrop-blur-md transition hover:bg-[var(--gold)]/35"
+                  >
+                    <strong className="block text-xl font-extrabold leading-tight text-white tabular-nums">
+                      {`$${Math.round(vueloDesde / 1000).toLocaleString("es-CO")} mil`}
+                    </strong>
+                    <span className="text-[9px] font-semibold uppercase tracking-wide text-[#F3D77A]">Vuelos desde</span>
+                  </Link>
+                </motion.div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

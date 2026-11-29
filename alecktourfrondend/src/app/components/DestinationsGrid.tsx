@@ -110,7 +110,7 @@ export default function DestinationsGrid() {
                         [0, 1, 2, 3].map((i) => (
                             <div
                                 key={i}
-                                className="h-72 rounded-3xl bg-muted animate-pulse"
+                                className="h-72 rounded-3xl esqueleto-brillo"
                             />
                         ))
                     ) : (
