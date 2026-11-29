@@ -46,25 +46,15 @@ export default function OffersHighlight() {
     if (!loading && offersVisibles.length === 0) return null;
 
     return (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 bg-background transition-colors duration-300">
+        <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end md:justify-between mb-8 gap-3">
                 <div>
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className="h-px w-8 bg-[var(--chart-2)]" />
-                        <span className="text-primary text-[11px] font-bold uppercase tracking-[0.2em]">
-                            Ofertas destacadas
-                        </span>
-                    </div>
-                    <h2
-                        className="text-2xl md:text-3xl text-foreground font-medium"
-                        style={{ fontFamily: "'Fraunces', serif" }}
-                    >
-                        Viaja más, paga menos
-                    </h2>
+                    <h2 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">Hoteles con descuento</h2>
+                    <p className="mt-1.5 text-[15px] text-muted-foreground">Tarifas rebajadas por tiempo limitado.</p>
                 </div>
                 <Link
                     to="/search"
-                    className="flex items-center gap-1.5 text-primary text-sm font-semibold hover:gap-2.5 hover:text-primary/80 transition-all"
+                    className="inline-flex items-center gap-1 text-[15px] font-bold text-primary hover:underline"
                 >
                     Ver todas las ofertas
                     <ArrowRight className="w-4 h-4" />
@@ -114,15 +104,12 @@ export default function OffersHighlight() {
                                 </span>
 
                                 <div className="absolute bottom-4 left-4 right-4 text-white">
-                                    <h3
-                                        className="text-lg mb-0.5 font-bold"
-                                        style={{ fontFamily: "'Fraunces', serif" }}
-                                    >
+                                    <h3 className="mb-0.5 text-xl font-extrabold">
                                         {o.title}
                                     </h3>
                                     <p className="text-white/75 text-xs mb-2">{o.tag}</p>
                                     <p className="text-sm">
-                                        Desde <b className="text-[var(--chart-2)]">${o.price}</b> <span className="text-white/80">/ noche</span>
+                                        Desde <b className="text-2xl font-extrabold text-white">${o.price}</b> <span className="text-white/80">/ noche</span>
                                         {o.oldPrice && (
                                             <span className="line-through text-white/50 text-xs ml-2">
                                                 ${o.oldPrice}

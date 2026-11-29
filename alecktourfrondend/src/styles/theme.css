@@ -939,22 +939,6 @@
 .rango-doble:focus-visible::-webkit-slider-thumb { outline: 3px solid color-mix(in oklab, var(--primary) 40%, transparent); }
 .rango-doble:focus-visible::-moz-range-thumb { outline: 3px solid color-mix(in oklab, var(--primary) 40%, transparent); }
 
-/* Cinta de destinos del inicio: desplazamiento continuo, se detiene al pasar
-   el mouse o enfocar, y queda quieta con "reducir movimiento". */
-.cinta-mascara {
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-}
-.cinta-pista {
-  width: max-content;
-  animation: cinta-correr 48s linear infinite;
-}
-.cinta-reversa { animation-direction: reverse; animation-duration: 56s; }
-.cinta-mascara:hover .cinta-pista,
-.cinta-mascara:focus-within .cinta-pista { animation-play-state: paused; }
-@keyframes cinta-correr {
-  to { transform: translateX(-50%); }
-}
-
 /* Esqueleto con brillo que recorre la tarjeta mientras carga. */
 .esqueleto-brillo {
   position: relative;
@@ -973,23 +957,6 @@
   to { transform: translateX(100%); }
 }
 
-/* Brillo que cruza un botón de llamada a la acción cada pocos segundos. */
-.boton-destello { position: relative; overflow: hidden; isolation: isolate; }
-.boton-destello::after {
-  content: "";
-  position: absolute;
-  inset: -50% auto -50% -60%;
-  width: 40%;
-  transform: skewX(-20deg) translateX(0);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
-  animation: boton-destello 4.5s ease-in-out infinite;
-  z-index: -1;
-}
-@keyframes boton-destello {
-  0%, 70% { transform: skewX(-20deg) translateX(0); }
-  100% { transform: skewX(-20deg) translateX(420%); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .cinta-pista, .esqueleto-brillo::after, .boton-destello::after { animation: none; }
+  .esqueleto-brillo::after { animation: none; }
 }

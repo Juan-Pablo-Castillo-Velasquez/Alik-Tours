@@ -1,19 +1,16 @@
 import { useT } from "../i18n";
-import { Compass, ShieldCheck } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import ContadorAnimado from "./inicio/ContadorAnimado";
+import BuscadorInicio from "./inicio/BuscadorInicio";
 import { vueloService } from "../services/vuelo.service";
-import { apiGetResenasDestacadas } from "../api/v1/api";
 import { useTema } from "../context/TemaContext";
-import { HotelDetailResponse, hotelService } from "../services/hotel.service";
 import { resolveVideoTema } from "../services/tema.service";
 import HalloweenAccents from "./HalloweenAccents";
 import AcentosNavidad from "./temporada/AcentosNavidad";
 import CuentaRegresivaTemporada from "./temporada/CuentaRegresivaTemporada";
 import { decoracionDeTema } from "./temporada/temporadas";
-import SearchBar from "./SearchBar";
 
 // Clip aéreo de playa, libre de derechos (Mixkit — uso comercial y personal
 // permitido, sin atribución obligatoria). Si falla la carga, se oculta y
@@ -51,14 +48,7 @@ export default function Hero() {
     setVideoListo(false);
   }, [heroVideoUrl]);
 
-  // Estadísticas reales del catálogo (nunca inventadas): se calculan a
-  // partir de los hoteles y reseñas que realmente existen en la base de
-  // datos, no de cifras de marketing fijas en el código.
-  const [hoteles, setHoteles] = useState<HotelDetailResponse[]>([]);
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [resenasPromedio, setResenasPromedio] = useState<number | null>(null);
-  const [resenasTotal, setResenasTotal] = useState<number | null>(null);
-  // Precio real del vuelo más barato publicado (para la casilla "Vuelos desde").
+  // Precio real del vuelo más barato publicado: gancho comercial del hero.
   const [vueloDesde, setVueloDesde] = useState<number | null>(null);
   useEffect(() => {
     vueloService
@@ -67,75 +57,11 @@ export default function Hero() {
       .catch(() => setVueloDesde(null));
   }, []);
 
-  useEffect(() => {
-    let activo = true;
-
-    Promise.all([
-      hotelService.getAll(0, 100),
-      apiGetResenasDestacadas().catch(() => null),
-    ])
-      .then(([listaHoteles, resenas]) => {
-        if (!activo) return;
-        setHoteles(listaHoteles);
-        if (resenas) {
-          setResenasPromedio(resenas.promedio);
-          setResenasTotal(resenas.total);
-        }
-      })
-      .catch(() => {
-        // Si falla, el bloque de estadísticas simplemente no se muestra
-        // (mejor omitir que mostrar un número inventado).
-      })
-      .finally(() => {
-        if (activo) setStatsLoading(false);
-      });
-
-    return () => {
-      activo = false;
-    };
-  }, []);
-
-  const totalHoteles = hoteles.length;
-  const totalHotelesLabel = totalHoteles >= 100 ? "100+" : String(totalHoteles);
-
-  const totalDestinos = new Set(hoteles.map((h) => h.ciudad).filter(Boolean))
-    .size;
-
-  const totalHabitacionesDisponibles = hoteles.reduce(
-    (suma, h) =>
-      suma +
-      (h.habitaciones?.filter(
-        (hab) => hab.estado?.toLowerCase() === "disponible",
-      ).length ?? 0),
-    0,
-  );
-
-  // El backend reporta un promedio de respaldo (5.0) cuando aún no hay
-  // ninguna reseña real — por eso el promedio solo se muestra si el total
-  // de reseñas es mayor a cero, para no aparentar un puntaje real inexistente.
-  const hayResenasReales = resenasTotal != null && resenasTotal > 0;
-
-  // Sin reseñas reales la casilla de reseñas no se muestra: un "—" grande
-  // en el hero se lee como un dato roto, no como "todavía no hay".
-  const stats = [
-    { value: totalHotelesLabel, label: t("hero.statHoteles") },
-    { value: String(totalDestinos), label: t("hero.statDestinos") },
-    ...(hayResenasReales && resenasPromedio != null
-      ? [
-          {
-            value: `${resenasPromedio.toFixed(1)}★`,
-            label: t(resenasTotal === 1 ? "hero.statResena1" : "hero.statResenaN", { n: resenasTotal }),
-          },
-        ]
-      : []),
-    { value: String(totalHabitacionesDisponibles), label: t("hero.statHab") },
-  ];
-
   return (
-    <section className="relative overflow-hidden bg-background transition-colors duration-300">
-      {/* Fondo */}
-      <div className="absolute inset-0 z-0">
-        {/* Clip de fondo: capa opcional encima de la foto, se retira sola si no carga */}
+    <section className="relative isolate overflow-hidden bg-[#1d0b11]">
+      {/* Fondo: video del tema (o el clip por defecto) con un velo oscuro
+          para que el texto blanco siempre se lea. */}
+      <div className="absolute inset-0 -z-10">
         {!videoFailed && (
           <motion.video
             key={heroVideoUrl}
@@ -148,340 +74,53 @@ export default function Hero() {
             initial={{ opacity: 0 }}
             animate={{ opacity: videoListo ? 1 : 0 }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+            className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
           >
             <source src={heroVideoUrl} type={heroVideoTipo} />
           </motion.video>
         )}
-
-        {/* Scrim oscuro sobre la foto/video, no el --background del tema.
-            Antes este degradado usaba --background (claro tipo "hueso"),
-            pensado para que el Hero se sintiera "adaptable a tu tema" --
-            pero un fondo casi blanco encima de una foto le resta
-            profundidad y separación real entre texto/buscador y la
-            imagen. Un hero con foto de fondo necesita su propio scrim
-            oscuro para que el texto siempre sea legible, sin importar si
-            el resto del sitio está en modo claro u oscuro -- por eso el
-            texto de este bloque pasa a blanco fijo más abajo, en vez de
-            los tokens text-foreground/text-muted-foreground de siempre. */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/15" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
-
-        <div className="absolute bottom-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[var(--gold)]/50 to-transparent" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,6,10,0.82)_0%,rgba(20,6,10,0.55)_45%,rgba(20,6,10,0.2)_100%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[rgba(20,6,10,0.85)] to-transparent" />
       </div>
 
-      {/* Acentos decorativos de Halloween (calabaza/murciélagos/telaraña
-          en las esquinas) -- solo cuando ese tema de temporada está
-          activo, ver TemaContext.tsx. Puramente decorativo y sin
-          interacción (pointer-events-none), sombras mínimas. */}
       {esHalloween && <HalloweenAccents />}
       {decoracionDeTema(temaActivo).efecto === "nieve" && <AcentosNavidad />}
 
-      {/* Contenido principal */}
-      <div
-        className="
-                    relative z-10
-                    max-w-[1450px]
-                    mx-auto
-                    px-4 sm:px-6 lg:px-10
-                    pt-16 pb-20
-                    md:pt-20 md:pb-24
-                    grid grid-cols-1
-                    lg:grid-cols-[minmax(0,1fr)_760px]
-                    gap-10 lg:gap-16
-                    items-center
-                "
-      >
-        {/* =========================
-                    CONTENIDO IZQUIERDO
-                ========================== */}
+      <div className="relative mx-auto flex min-h-[620px] max-w-7xl flex-col justify-end px-4 pb-10 pt-24 sm:px-6 md:min-h-[680px] lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.8,
-            ease: [0.25, 1, 0.5, 1],
-          }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-3xl"
         >
           <CuentaRegresivaTemporada />
-
-          {/* Badge — antes usaba bg-background/border-border (tokens de
-              tema claro/oscuro); con el scrim oscuro de fondo se vuelve
-              vidrio blanco fijo, igual que el resto de este bloque. */}
-          <div
-            className="
-                            inline-flex
-                            items-center
-                            gap-2
-                            mb-5
-                            px-3
-                            py-1.5
-                            rounded-full
-                            border
-                            border-white/25
-                            bg-white/10
-                            backdrop-blur-md
-                        "
-          >
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--gold)]" />
-
-            <span
-              className="
-                                text-[var(--gold)]
-                                text-[10px]
-                                font-bold
-                                tracking-[0.2em]
-                                uppercase
-                            "
-            >
-              {t("hero.tarifas")}
-            </span>
-          </div>
-
-          {/* Título */}
-          <h1
-            className="
-                            text-white
-                            text-4xl
-                            sm:text-5xl
-                            md:text-[54px]
-                            font-normal
-                            leading-[1.05]
-                            mb-5
-                            tracking-tight
-                            max-w-xl
-                        "
-            style={{
-              fontFamily: "'Fraunces', serif",
-            }}
-          >
-            {t("hero.titulo1")}
-            <br />
-            {t("hero.titulo2")} <span className="text-[var(--gold)]">{t("hero.titulo3")}</span>
+          <h1 className="text-balance text-[42px] font-extrabold leading-[1.02] tracking-[-0.03em] text-white sm:text-6xl lg:text-[76px]">
+            {t("hero.titulo1")} {t("hero.titulo2")} <span className="text-[#F3D77A]">{t("hero.titulo3")}</span>
           </h1>
-
-          {/* Descripción */}
-          <p
-            className="
-                            text-white/75
-                            text-sm
-                            sm:text-[15px]
-                            max-w-md
-                            leading-relaxed
-                            font-light
-                            mb-7
-                        "
-          >
-            {t("hero.sub")}
-          </p>
-
-          {/* Botones */}
-          <div className="flex flex-wrap gap-3 mb-8">
-            <a
-              href="/search"
-              className="
-                                inline-flex
-                                items-center
-                                gap-2
-                                px-5
-                                py-3
-                                rounded-xl
-                                bg-primary
-                                text-primary-foreground
-                                text-[13px]
-                                font-bold
-                                hover:-translate-y-0.5
-                                transition-transform
-                                shadow-sm
-                                shadow-black/20
-                            "
+          <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-white/85 sm:text-lg">{t("hero.sub")}</p>
+          {vueloDesde != null && (
+            <Link
+              to="/vuelos?orden=precio"
+              className="group mt-6 inline-flex items-baseline gap-2 text-white"
             >
-              <Compass className="w-4 h-4" />
-              {t("hero.explorar")}
-            </a>
-          </div>
-
-          {/* Confianza — dato real (conteo real de hoteles del catálogo),
-              no una cifra de marketing ni fotos de "viajeros" inventados.
-              Antes este bloque no existía en el DOM mientras cargaba y
-              "aparecía de golpe" al resolver el fetch -- ahora muestra un
-              esqueleto del mismo tamaño mientras carga, para que no haya
-              ningún salto de layout ni parpadeo cuando llega el dato real. */}
-          <AnimatePresence mode="wait">
-            {statsLoading ? (
-              <motion.div
-                key="confianza-skeleton"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-2.5 animate-pulse"
-                aria-hidden="true"
-              >
-                <div className="w-8 h-8 rounded-full bg-white/10 border border-white/20 shrink-0" />
-                <div className="space-y-1.5">
-                  <div className="h-2.5 w-32 rounded-full bg-white/15" />
-                  <div className="h-2.5 w-24 rounded-full bg-white/10" />
-                </div>
-              </motion.div>
-            ) : (
-              totalHoteles > 0 && (
-                <motion.div
-                  key="confianza-real"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5 }}
-                  className="flex items-center gap-2.5"
-                >
-                  <div className="w-8 h-8 rounded-full bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                    <ShieldCheck className="w-4 h-4 text-[var(--gold)]" />
-                  </div>
-
-                  <p className="text-[11px] text-white/70 leading-tight">
-                    <b className="text-white">
-                      {t("hero.verificados", { n: totalHotelesLabel })}
-                    </b>
-                    <br />
-                    {t("hero.listos")}
-                  </p>
-                </motion.div>
-              )
-            )}
-          </AnimatePresence>
-        </motion.div>
-
-        {/* =========================
-                    BUSCADOR
-                ========================== */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: 0.8,
-            delay: 0.15,
-            ease: [0.25, 1, 0.5, 1],
-          }}
-          className="
-                        w-full
-                        lg:max-w-[760px]
-                        lg:justify-self-end
-                    "
-        >
-          <SearchBar />
-        </motion.div>
-      </div>
-
-      {/* =========================
-                STATS — cifras reales calculadas del catálogo actual
-                (hoteles, destinos y reseñas reales), no cifras fijas.
-            ========================== */}
-      {/* Antes este bloque entero no existía en el DOM mientras
-          statsLoading era true, y las 4 tarjetas "aparecían de golpe" con
-          su ancho real apenas resolvía el fetch de hoteles/reseñas --
-          ahora el contenedor siempre está montado y muestra un esqueleto
-          del mismo tamaño mientras carga, así no hay ningún salto de
-          layout ni parpadeo cuando llega el dato real. */}
-      <div
-        className="
-                    hidden
-                    lg:flex
-                    absolute
-                    right-4
-                    sm:right-6
-                    lg:right-8
-                    bottom-6
-                    gap-3
-                    z-10
-                "
-      >
-        <AnimatePresence mode="wait">
-          {statsLoading ? (
-            <motion.div
-              key="stats-skeleton"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex gap-3 animate-pulse"
-              aria-hidden="true"
-            >
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="min-w-[92px] px-4 py-3.5 rounded-xl border border-white/20 bg-white/10 backdrop-blur-md"
-                >
-                  <div className="h-5 w-10 rounded bg-white/20 mb-2" />
-                  <div className="h-2 w-14 rounded-full bg-white/15" />
-                </div>
-              ))}
-            </motion.div>
-          ) : (
-            <motion.div
-              key="stats-real"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex gap-3"
-            >
-              {/* Antes: min-w-[76px]/rounded-[9px]/bg-background -- un radio
-                  que no existe en ningún otro lado del sitio (todo lo demás
-                  usa rounded-xl/2xl) y un número casi ilegible a text-sm.
-                  Mismo criterio de vidrio blanco que el resto del Hero, más
-                  aire y un número que realmente se lea desde lejos. */}
-              {stats.map((s, i) => (
-                <motion.div
-                  key={s.label}
-                  initial={{ opacity: 0, y: 14, scale: 0.94 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ delay: 0.1 + i * 0.08, type: "spring", stiffness: 260, damping: 22 }}
-                  whileHover={{ y: -4 }}
-                  className="
-                                min-w-[92px]
-                                px-4
-                                py-3.5
-                                rounded-xl
-                                border
-                                border-white/20
-                                bg-white/10
-                                backdrop-blur-md
-                            "
-                >
-                  <strong className="block text-white text-xl font-extrabold tabular-nums leading-tight">
-                    <ContadorAnimado valor={s.value} />
-                  </strong>
-
-                  <span
-                    className="
-                                    text-white/65
-                                    text-[9px]
-                                    font-semibold
-                                    uppercase
-                                    tracking-wide
-                                "
-                  >
-                    {s.label}
-                  </span>
-                </motion.div>
-              ))}
-              {vueloDesde != null && (
-                <motion.div
-                  initial={{ opacity: 0, y: 14, scale: 0.94 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ delay: 0.1 + stats.length * 0.08, type: "spring", stiffness: 260, damping: 22 }}
-                  whileHover={{ y: -4 }}
-                >
-                  <Link
-                    to="/vuelos?orden=precio"
-                    className="boton-destello block min-w-[120px] rounded-xl border border-[var(--gold)]/60 bg-[var(--gold)]/25 px-4 py-3.5 backdrop-blur-md transition hover:bg-[var(--gold)]/35"
-                  >
-                    <strong className="block text-xl font-extrabold leading-tight text-white tabular-nums">
-                      {`$${Math.round(vueloDesde / 1000).toLocaleString("es-CO")} mil`}
-                    </strong>
-                    <span className="text-[9px] font-semibold uppercase tracking-wide text-[#F3D77A]">Vuelos desde</span>
-                  </Link>
-                </motion.div>
-              )}
-            </motion.div>
+              <span className="text-sm text-white/75">Vuelos desde</span>
+              <span className="text-3xl font-extrabold tabular-nums text-[#F3D77A] sm:text-4xl">
+                {`$${Math.round(vueloDesde).toLocaleString("es-CO")}`}
+              </span>
+              <span className="text-sm text-white/75">por persona</span>
+              <ArrowRight className="h-4 w-4 self-center text-white/75 transition-transform group-hover:translate-x-1" aria-hidden />
+            </Link>
           )}
-        </AnimatePresence>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-8"
+        >
+          <BuscadorInicio />
+        </motion.div>
       </div>
     </section>
   );

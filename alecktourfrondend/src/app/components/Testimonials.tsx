@@ -66,6 +66,10 @@ export default function Testimonials() {
     };
   }, []);
 
+  // Sin reseñas reales la sección no se muestra: un bloque vacío en el
+  // inicio se ve como algo roto, no como "todavía no hay".
+  if (testimonials.length === 0) return null;
+
   return (
     <section className="relative overflow-hidden bg-background py-20 md:py-24 transition-colors duration-300">
       {/* Decoración de fondo */}
@@ -82,12 +86,6 @@ export default function Testimonials() {
           className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10"
         >
           <div className="max-w-2xl">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="h-px w-9 bg-[#C9A227]" />
-              <span className="text-primary text-[11px] font-bold uppercase tracking-[0.22em]">
-                Experiencias reales
-              </span>
-            </div>
 
             <h2
               className="text-3xl md:text-4xl lg:text-[42px] leading-tight text-foreground"
