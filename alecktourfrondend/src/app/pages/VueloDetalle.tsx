@@ -1,6 +1,6 @@
 import { ArrowLeft, Baby, Briefcase, CalendarDays, Clock, FileText, Info, Loader2, Luggage, Minus, Plane, Plus, ShieldAlert, User } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { resolveFotoUrl } from "../components/admin/types";
@@ -59,9 +59,15 @@ export default function VueloDetalle() {
   const navigate = useNavigate();
   const [o, setO] = useState<OfertaVuelo | null>(null);
   const [noEncontrado, setNoEncontrado] = useState(false);
-  const [adultos, setAdultos] = useState(1);
-  const [ninos, setNinos] = useState(0);
-  const [infantes, setInfantes] = useState(0);
+  const [qs] = useSearchParams();
+  // Pasajeros que el cliente ya eligió en el buscador (?a=2&n=1&i=0).
+  const entero = (k: string, min: number, max: number, def: number) => {
+    const v = Number(qs.get(k));
+    return Number.isInteger(v) && qs.has(k) ? Math.min(max, Math.max(min, v)) : def;
+  };
+  const [adultos, setAdultos] = useState(() => entero("a", 1, 9, 1));
+  const [ninos, setNinos] = useState(() => entero("n", 0, 8, 0));
+  const [infantes, setInfantes] = useState(() => Math.min(entero("i", 0, 9, 0), entero("a", 1, 9, 1)));
 
   useEffect(() => {
     vueloService.obtener(Number(id)).then(setO).catch(() => setNoEncontrado(true));

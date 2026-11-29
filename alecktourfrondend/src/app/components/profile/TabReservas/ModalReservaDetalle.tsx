@@ -206,7 +206,9 @@ export default function ModalReservaDetalle({
     (detalle?.tipo_producto as "hotel" | "paquete" | "vuelo" | null) ??
     (detalle?.paquete ? "paquete" : hab ? "hotel" : "hotel");
   const IconoTipo = tipo === "paquete" ? Package : tipo === "vuelo" ? Plane : BedDouble;
-  const etiquetaTipo = tipo === "paquete" ? "Paquete" : tipo === "vuelo" ? "Vuelo" : "Hotel";
+  const vueloReserva = detalle?.oferta_vuelo ?? null;
+  const combo = !!vueloReserva && tipo !== "paquete" && (tipo === "hotel" || !!hab);
+  const etiquetaTipo = combo ? "Vuelo + hotel" : tipo === "paquete" ? "Paquete" : tipo === "vuelo" ? "Vuelo" : "Hotel";
 
   const titulo =
     detalle?.paquete?.nombre_paquete ??
@@ -534,6 +536,40 @@ export default function ModalReservaDetalle({
                   </div>
                 </Tarjeta>
               </section>
+
+              {/* Vuelo (reserva de vuelo, o vuelo agregado a un hotel) */}
+              {vueloReserva && tipo !== "paquete" && (
+                <section>
+                  <SectionTitle icon={Plane}>Tu vuelo</SectionTitle>
+                  <Tarjeta>
+                    <div className="flex items-center gap-3">
+                      <div>
+                        <p className="text-xl font-extrabold leading-none">{vueloReserva.origen_iata || vueloReserva.origen_ciudad}</p>
+                        <p className="text-xs text-muted-foreground">{vueloReserva.origen_ciudad}</p>
+                      </div>
+                      <div className="flex flex-1 items-center gap-1 text-muted-foreground" aria-hidden>
+                        <span className="h-px flex-1 border-t border-dashed border-border" />
+                        <Plane className="h-4 w-4 text-primary" />
+                        <span className="h-px flex-1 border-t border-dashed border-border" />
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xl font-extrabold leading-none">{vueloReserva.destino_iata || vueloReserva.destino_ciudad}</p>
+                        <p className="text-xs text-muted-foreground">{vueloReserva.destino_ciudad}</p>
+                      </div>
+                    </div>
+                    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span>{`Ida ${fmt(vueloReserva.fecha_salida)}${vueloReserva.hora_salida ? ` · ${vueloReserva.hora_salida.slice(0, 5)}` : ""}`}</span>
+                      {vueloReserva.fecha_regreso && (
+                        <span>{`Regreso ${fmt(vueloReserva.fecha_regreso)}${vueloReserva.hora_regreso ? ` · ${vueloReserva.hora_regreso.slice(0, 5)}` : ""}`}</span>
+                      )}
+                      {vueloReserva.aerolinea && <span>{vueloReserva.aerolinea}</span>}
+                    </p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">
+                      La agencia confirma los datos con la aerolínea y te envía el tiquete cuando esté emitido.
+                    </p>
+                  </Tarjeta>
+                </section>
+              )}
 
               {/* Alojamiento */}
               {(hab || hotelPaquete) && (

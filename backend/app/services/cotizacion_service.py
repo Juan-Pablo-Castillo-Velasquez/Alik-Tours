@@ -358,8 +358,12 @@ def _cotizar_hotel(db: Session, sel, cot: Cotizacion, *, es_staff: bool) -> None
     for hotel in hoteles:
         if hotel.impuestos_cargos:
             cot.advertencias.append(f"Impuestos y cargos de {hotel.nombre_hotel}: {hotel.impuestos_cargos}")
-    cot.snapshot = {
-        "tipo": "hotel",
+    cot.snapshot = {"tipo": "hotel", **_snapshot_hoteles(cot)}
+
+
+def _snapshot_hoteles(cot: Cotizacion) -> dict:
+    hoteles = {h.habitacion.hotel for h in cot.habitaciones if h.habitacion.hotel}
+    return {
         "hoteles": [
             {
                 "id_hotel": h.id_hotel,
@@ -380,10 +384,64 @@ def _cotizar_hotel(db: Session, sel, cot: Cotizacion, *, es_staff: bool) -> None
                 "tipo": h.habitacion.tipo_habitacion.nombre_tipo if h.habitacion.tipo_habitacion else None,
                 "precio_noche": float(h.habitacion.precio_noche),
                 "desayuno_incluido": h.habitacion.desayuno_incluido,
+                "fecha_checkin": str(h.fecha_checkin),
+                "fecha_checkout": str(h.fecha_checkout),
             }
             for h in cot.habitaciones
         ],
     }
+
+
+# ---------------------------------------------------------------------------
+# Combinación opcional: vuelo + hotel
+# ---------------------------------------------------------------------------
+
+
+def _validar_fechas_vuelo_hotel(oferta: OfertaVuelo, habitaciones) -> None:
+    """El hotel tiene que caber en el viaje: se entra el día que llega el
+    vuelo de ida (o después) y, si hay regreso, se sale a más tardar ese día."""
+    llegada = oferta.fecha_llegada or oferta.fecha_salida
+    regreso = oferta.fecha_regreso
+    for h in habitaciones:
+        if h.fecha_checkin < llegada:
+            raise CotizacionError(
+                f"El hotel empieza antes de que llegue el vuelo ({llegada.strftime('%d/%m/%Y')}). "
+                "Elige una entrada desde ese día.",
+                code="FECHAS_VUELO_HOTEL",
+            )
+        if regreso and h.fecha_checkout > regreso:
+            raise CotizacionError(
+                f"El hotel termina después del vuelo de regreso ({regreso.strftime('%d/%m/%Y')}). "
+                "Elige una salida hasta ese día.",
+                code="FECHAS_VUELO_HOTEL",
+            )
+
+
+def _sumar_vuelo(db: Session, id_oferta: int, cot: Cotizacion, *, es_staff: bool, bloquear: bool) -> OfertaVuelo:
+    oferta = _oferta(db, id_oferta, bloquear=bloquear)
+    if not oferta.venta_independiente and not es_staff:
+        raise CotizacionError("Ese vuelo solo se vende dentro de un paquete")
+    _validar_oferta_vendible(db, oferta, cot, es_staff=es_staff)
+    _lineas_vuelo(cot, oferta, incluido=False)
+    cot.id_oferta_vuelo = oferta.id_oferta
+    cot.estado_vuelo = "independiente"
+    return oferta
+
+
+def _cotizar_vuelo_y_hotel(cot: Cotizacion, oferta: OfertaVuelo) -> None:
+    """Fechas, aviso de ciudad y fotografía de una reserva que lleva las dos cosas."""
+    _validar_fechas_vuelo_hotel(oferta, cot.habitaciones)
+    fin_vuelo = oferta.fecha_llegada_regreso or oferta.fecha_regreso or oferta.fecha_llegada or oferta.fecha_salida
+    cot.fecha_inicio = min([oferta.fecha_salida, *(h.fecha_checkin for h in cot.habitaciones)])
+    cot.fecha_fin = max([fin_vuelo, *(h.fecha_checkout for h in cot.habitaciones)])
+    ciudades = {h.habitacion.hotel.ciudad for h in cot.habitaciones if h.habitacion.hotel and h.habitacion.hotel.ciudad}
+    destino = (oferta.destino_ciudad or "").strip().lower()
+    if ciudades and destino and all(c.strip().lower() != destino for c in ciudades):
+        cot.advertencias.append(
+            f"El hotel está en {', '.join(sorted(ciudades))} y el vuelo llega a {oferta.destino_ciudad}: "
+            "revisa que el traslado te sirva."
+        )
+    cot.snapshot = {"tipo": "vuelo_hotel", "vuelo": _snapshot_vuelo(oferta), **_snapshot_hoteles(cot)}
 
 
 # ---------------------------------------------------------------------------
@@ -721,13 +779,22 @@ def cotizar(db: Session, sel, *, es_staff: bool = False, bloquear: bool = False)
         infantes=sel.infantes,
     )
     if sel.tipo_producto == "hotel":
-        if sel.id_paquete or sel.id_oferta_vuelo:
-            raise CotizacionError("Una reserva de hotel no lleva paquete ni vuelo")
+        if sel.id_paquete:
+            raise CotizacionError("Una reserva de hotel no lleva paquete")
         _cotizar_hotel(db, sel, cot, es_staff=es_staff)
+        if sel.id_oferta_vuelo:
+            # Hotel + vuelo opcional (el cliente decide si lo agrega).
+            oferta = _sumar_vuelo(db, sel.id_oferta_vuelo, cot, es_staff=es_staff, bloquear=bloquear)
+            _cotizar_vuelo_y_hotel(cot, oferta)
     elif sel.tipo_producto == "vuelo":
-        if sel.habitaciones or sel.id_paquete:
-            raise CotizacionError("Una reserva de vuelo no lleva paquete ni habitaciones")
+        if sel.id_paquete:
+            raise CotizacionError("Una reserva de vuelo no lleva paquete")
         _cotizar_vuelo(db, sel, cot, es_staff=es_staff, bloquear=bloquear)
+        if sel.habitaciones:
+            # Vuelo + hotel opcional en el destino.
+            _cotizar_habitaciones(db, cot, sel.habitaciones, gratis=False, hoteles_permitidos=None, es_staff=es_staff)
+            oferta = _oferta(db, sel.id_oferta_vuelo, bloquear=False)
+            _cotizar_vuelo_y_hotel(cot, oferta)
     else:
         _cotizar_paquete(db, sel, cot, es_staff=es_staff, bloquear=bloquear)
 

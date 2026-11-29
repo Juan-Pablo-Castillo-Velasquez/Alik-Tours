@@ -142,7 +142,35 @@ export interface DestinoReal {
   total_hoteles: number;
 }
 
+/** Hotel con habitaciones libres para unas fechas (combo vuelo + hotel). */
+export interface HabitacionCombo {
+  id_habitacion: number;
+  nombre: string;
+  tipo?: string | null;
+  capacidad_personas: number;
+  precio_noche: number;
+  total_estadia: number;
+  desayuno_incluido?: boolean | null;
+  imagen_url?: string | null;
+}
+export interface HotelCombo {
+  id_hotel: number;
+  nombre_hotel: string;
+  ciudad: string;
+  estrellas?: number | null;
+  imagen_url?: string | null;
+  calificacion_promedio?: number | null;
+  noches: number;
+  desde: number;
+  habitaciones: HabitacionCombo[];
+}
+
 export const hotelService = {
+  /** Hoteles con habitaciones libres en una ciudad y fechas (para "Agregar hotel" a un vuelo). */
+  disponiblesEnCiudad: (ciudad: string, fecha_checkin: string, fecha_checkout: string, personas: number) =>
+    apiFetch<HotelCombo[]>(
+      `/hoteles/disponibilidad-ciudad?${new URLSearchParams({ ciudad, fecha_checkin, fecha_checkout, personas: String(personas) })}`,
+    ),
   // El backend ya responde con HotelDetailResponse (incluye habitaciones y
   // hotel_caracteristicas) también en el listado, no solo en el detalle —
   // el tipo aquí reflejaba solo un subconjunto y forzaba casts `as any`

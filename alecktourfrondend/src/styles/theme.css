@@ -902,3 +902,39 @@
   box-shadow: var(--shadow-sm);
   transform: translateY(-1px);
 }
+
+/* Doble control de rango (precio mínimo y máximo superpuestos): la pista es
+   transparente y solo los pulgares reciben el puntero. */
+.rango-doble {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  pointer-events: none;
+  margin: 0;
+}
+.rango-doble::-webkit-slider-runnable-track { background: transparent; height: 100%; }
+.rango-doble::-moz-range-track { background: transparent; }
+.rango-doble::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: 9999px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  cursor: grab;
+}
+.rango-doble::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--card);
+  border: 2px solid var(--primary);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  cursor: grab;
+}
+.rango-doble:focus-visible::-webkit-slider-thumb { outline: 3px solid color-mix(in oklab, var(--primary) 40%, transparent); }
+.rango-doble:focus-visible::-moz-range-thumb { outline: 3px solid color-mix(in oklab, var(--primary) 40%, transparent); }

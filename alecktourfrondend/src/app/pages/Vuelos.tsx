@@ -5,7 +5,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
+  BadgeCheck,
+  Briefcase,
   Luggage,
+  TrendingDown,
+  Zap,
   MapPin,
   Plane,
   PlaneLanding,
@@ -22,6 +26,9 @@ import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import { resolveFotoUrl } from "../components/admin/types";
 import CampoSugerencias from "../components/vuelos/CampoSugerencias";
+import CalendarioPrecios from "../components/vuelos/CalendarioPrecios";
+import PanelFiltrosVuelos, { lista, pesosCorto } from "../components/vuelos/PanelFiltrosVuelos";
+import SelectorPasajeros, { type Pasajeros } from "../components/vuelos/SelectorPasajeros";
 import { sugerirLugares, sugerirPalabraClave } from "../components/vuelos/sugerencias";
 import { buscarAeropuerto, normalizarLugar, type Aeropuerto } from "../data/aeropuertos";
 import { useSeoMeta } from "../hooks/useSeoMeta";
@@ -52,11 +59,33 @@ function textoEscalas(escalas: number | null | undefined) {
 }
 
 /** Tarjeta de una oferta aérea en el listado público. */
-export function TarjetaVuelo({ o }: { o: OfertaVuelo }) {
+export function TarjetaVuelo({
+  o,
+  pasajeros,
+  masBarato = false,
+}: {
+  o: OfertaVuelo;
+  pasajeros?: Pasajeros;
+  masBarato?: boolean;
+}) {
   const sinCupo = o.cupos_disponibles === 0;
   const escalas = textoEscalas(o.escalas);
+  const grupo = pasajeros && pasajeros.adultos + pasajeros.ninos + pasajeros.infantes > 1 ? pasajeros : null;
+  const totalGrupo = grupo
+    ? grupo.adultos * o.precio_adulto +
+      grupo.ninos * (o.precio_nino ?? o.precio_adulto) +
+      grupo.infantes * (o.precio_infante ?? 0) +
+      (grupo.adultos + grupo.ninos + grupo.infantes) * (o.cargos_adicionales || 0)
+    : 0;
+  const conMaleta = !!o.equipaje_bodega && !/^(no|sin|0)\b/i.test(o.equipaje_bodega.trim());
+  const ultimas = o.cupos_disponibles != null && o.cupos_disponibles > 0 && o.cupos_disponibles <= 5;
+  const enlace = `/vuelos/${o.id_oferta}${pasajeros ? `?a=${pasajeros.adultos}&n=${pasajeros.ninos}&i=${pasajeros.infantes}` : ""}`;
   return (
-    <article className="group overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
+    <article
+      className={`group relative overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg ${
+        masBarato ? "border-success/50 ring-1 ring-success/30" : "border-border"
+      }`}
+    >
       <div className="flex flex-col sm:flex-row">
         {o.imagen_url && (
           <div className="relative h-36 w-full overflow-hidden sm:h-auto sm:w-52">
@@ -89,6 +118,25 @@ export function TarjetaVuelo({ o }: { o: OfertaVuelo }) {
               )}
             </div>
             <h2 className="mt-0.5 text-lg font-bold text-foreground">{o.titulo}</h2>
+            {(masBarato || conMaleta || ultimas) && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {masBarato && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold text-success">
+                    <TrendingDown className="h-3 w-3" aria-hidden /> El más barato
+                  </span>
+                )}
+                {conMaleta && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                    <Briefcase className="h-3 w-3" aria-hidden /> Maleta incluida
+                  </span>
+                )}
+                {ultimas && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
+                    <Zap className="h-3 w-3" aria-hidden /> Últimas sillas
+                  </span>
+                )}
+              </div>
+            )}
             <div className="mt-3 flex items-center gap-3">
               <div>
                 <p className="text-2xl font-extrabold leading-none tracking-tight">{o.origen_iata || o.origen_ciudad}</p>
@@ -135,15 +183,18 @@ export function TarjetaVuelo({ o }: { o: OfertaVuelo }) {
                     ? "Impuestos no incluidos"
                     : "Impuestos por confirmar"}
               </p>
-              {o.cupos_disponibles != null && o.cupos_disponibles > 0 && o.cupos_disponibles <= 5 && (
-                <p className="text-[11px] font-semibold text-warning">Quedan {o.cupos_disponibles} sillas</p>
+              {grupo && (
+                <p className="mt-1 text-xs font-semibold text-foreground">
+                  {`Total ${grupo.adultos + grupo.ninos + grupo.infantes} pasajeros: ${pesosVuelo(totalGrupo)}`}
+                </p>
               )}
+              {ultimas && <p className="text-[11px] font-semibold text-warning">{`Quedan ${o.cupos_disponibles} sillas`}</p>}
             </div>
             {sinCupo ? (
               <span className="rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-muted-foreground">Agotado</span>
             ) : (
               <Link
-                to={`/vuelos/${o.id_oferta}`}
+                to={enlace}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"
               >
                 Ver vuelo <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -169,6 +220,7 @@ function filtrosDeUrl(params: URLSearchParams): FiltrosBusquedaVuelos {
   const trayecto = params.get("trayecto");
   const orden = params.get("orden") as OrdenVuelos | null;
   const precio = Number(params.get("precio"));
+  const precioMin = Number(params.get("pmin"));
   return {
     q: params.get("q") || undefined,
     origen: params.get("origen") || undefined,
@@ -178,6 +230,11 @@ function filtrosDeUrl(params: URLSearchParams): FiltrosBusquedaVuelos {
     aerolinea: params.get("aerolinea") || undefined,
     trayecto: trayecto === "solo_ida" || trayecto === "ida_regreso" ? trayecto : undefined,
     solo_directos: params.get("directos") === "1" || undefined,
+    escalas: params.get("escalas") || undefined,
+    franja: params.get("franja") || undefined,
+    clase: params.get("clase") || undefined,
+    con_equipaje: params.get("equipaje") === "1" || undefined,
+    precio_min: precioMin > 0 ? precioMin : undefined,
     precio_max: precio > 0 ? precio : undefined,
     orden: orden && ORDENES.some((o) => o.valor === orden) ? orden : undefined,
     pagina: Math.max(1, Number(params.get("pagina")) || 1),
@@ -195,6 +252,18 @@ function resolverLugar(texto: string, lugares: LugaresVuelo | null): Aeropuerto 
   const lugar = lugares?.lugares.find((l) => normalizarLugar(l.ciudad) === n || (l.iata ?? "").toLowerCase() === n);
   return buscarAeropuerto(lugar?.ciudad ?? t, lugar?.iata ?? null);
 }
+
+function pasajerosDeUrl(params: URLSearchParams): Pasajeros {
+  const n = (k: string, min: number, def: number) => {
+    const v = Number(params.get(k));
+    return params.has(k) && Number.isInteger(v) ? Math.min(9, Math.max(min, v)) : def;
+  };
+  const adultos = n("a", 1, 1);
+  return { adultos, ninos: n("n", 0, 0), infantes: Math.min(adultos, n("i", 0, 0)) };
+}
+
+const ETIQUETA_ESCALAS: Record<string, string> = { "0": "Directo", "1": "1 escala", "2": "2+ escalas" };
+const ETIQUETA_FRANJA: Record<string, string> = { madrugada: "Madrugada", manana: "Mañana", tarde: "Tarde", noche: "Noche" };
 
 function Esqueleto() {
   return (
@@ -251,11 +320,18 @@ export default function Vuelos() {
 
   const filtros = useMemo(() => filtrosDeUrl(params), [params]);
   const clave = JSON.stringify(filtros);
+  const pasajeros = useMemo(() => pasajerosDeUrl(params), [params]);
+  function cambiarPasajeros(p: Pasajeros) {
+    const q = new URLSearchParams(params);
+    if (p.adultos === 1 && !p.ninos && !p.infantes) ["a", "n", "i"].forEach((k) => q.delete(k));
+    else {
+      q.set("a", String(p.adultos));
+      q.set("n", String(p.ninos));
+      q.set("i", String(p.infantes));
+    }
+    setParams(q, { replace: true });
+  }
   const pagina = filtros.pagina ?? 1;
-
-  // Precio máximo: se mueve en vivo y se aplica al soltar el control.
-  const [precioTope, setPrecioTope] = useState<number | null>(filtros.precio_max ?? null);
-  useEffect(() => setPrecioTope(filtros.precio_max ?? null), [filtros.precio_max]);
 
   useEffect(() => {
     let vigente = true;
@@ -304,7 +380,9 @@ export default function Vuelos() {
     setDesde("");
     setHasta("");
     setTexto("");
-    setParams({});
+    const q = new URLSearchParams();
+    for (const k of ["a", "n", "i"]) if (params.get(k)) q.set(k, params.get(k)!);
+    setParams(q);
   }
 
   const facetas = resultado?.facetas;
@@ -318,16 +396,22 @@ export default function Vuelos() {
   if (filtros.fecha_desde) chips.push({ etiqueta: `Sale desde ${fechaVuelo(filtros.fecha_desde)}`, quitar: () => { setDesde(""); aplicar({ desde: null }); } });
   if (filtros.fecha_hasta) chips.push({ etiqueta: `Sale hasta ${fechaVuelo(filtros.fecha_hasta)}`, quitar: () => { setHasta(""); aplicar({ hasta: null }); } });
   if (filtros.q) chips.push({ etiqueta: `“${filtros.q}”`, quitar: () => { setTexto(""); aplicar({ q: null }); } });
-  if (filtros.aerolinea) chips.push({ etiqueta: filtros.aerolinea, quitar: () => aplicar({ aerolinea: null }) });
+  for (const a of lista(filtros.aerolinea))
+    chips.push({ etiqueta: a, quitar: () => aplicar({ aerolinea: lista(filtros.aerolinea).filter((x) => x !== a).join(",") || null }) });
+  for (const e of lista(filtros.escalas))
+    chips.push({ etiqueta: ETIQUETA_ESCALAS[e] ?? e, quitar: () => aplicar({ escalas: lista(filtros.escalas).filter((x) => x !== e).join(",") || null }) });
+  for (const f of lista(filtros.franja))
+    chips.push({ etiqueta: `Sale en la ${(ETIQUETA_FRANJA[f] ?? f).toLowerCase()}`, quitar: () => aplicar({ franja: lista(filtros.franja).filter((x) => x !== f).join(",") || null }) });
+  for (const c of lista(filtros.clase))
+    chips.push({ etiqueta: ETIQUETA_CLASE[c as keyof typeof ETIQUETA_CLASE] ?? c, quitar: () => aplicar({ clase: lista(filtros.clase).filter((x) => x !== c).join(",") || null }) });
+  if (filtros.con_equipaje) chips.push({ etiqueta: "Con maleta de bodega", quitar: () => aplicar({ equipaje: null }) });
+  if (filtros.precio_min) chips.push({ etiqueta: `Desde ${pesosVuelo(filtros.precio_min)}`, quitar: () => aplicar({ pmin: null }) });
   if (filtros.trayecto) chips.push({ etiqueta: ETIQUETA_TRAYECTO[filtros.trayecto], quitar: () => aplicar({ trayecto: null }) });
   if (filtros.solo_directos) chips.push({ etiqueta: "Solo directos", quitar: () => aplicar({ directos: null }) });
   if (filtros.precio_max) chips.push({ etiqueta: `Hasta ${pesosVuelo(filtros.precio_max)}`, quitar: () => aplicar({ precio: null }) });
 
   const campo =
     "w-full rounded-xl border border-border bg-background py-2.5 pl-9 pr-3 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
-  const precioMin = facetas?.precio_min ?? 0;
-  const precioMax = facetas?.precio_max ?? 0;
-  const pasoPrecio = Math.max(1000, Math.round((precioMax - precioMin) / 50 / 1000) * 1000);
 
   const panelFiltros = (
     <div className="space-y-6">
@@ -383,72 +467,11 @@ export default function Vuelos() {
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border p-3">
-        <span>
-          <span className="block text-sm font-semibold">Solo vuelos directos</span>
-          <span className="block text-xs text-muted-foreground">Sin escalas</span>
-        </span>
-        <input
-          type="checkbox"
-          checked={!!filtros.solo_directos}
-          onChange={(e) => aplicar({ directos: e.target.checked ? "1" : null })}
-          className="h-5 w-5 accent-[var(--primary)]"
-        />
-      </label>
-
-      {precioMax > precioMin && (
-        <div>
-          <div className="flex items-baseline justify-between">
-            <label htmlFor="vuelos-precio" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Precio máximo
-            </label>
-            <span className="text-sm font-bold text-primary">{pesosVuelo(precioTope ?? precioMax)}</span>
-          </div>
-          <input
-            id="vuelos-precio"
-            type="range"
-            min={precioMin}
-            max={precioMax}
-            step={pasoPrecio}
-            value={precioTope ?? precioMax}
-            onChange={(e) => setPrecioTope(Number(e.target.value))}
-            onPointerUp={() => aplicar({ precio: precioTope && precioTope < precioMax ? String(precioTope) : null })}
-            onKeyUp={() => aplicar({ precio: precioTope && precioTope < precioMax ? String(precioTope) : null })}
-            className="mt-3 w-full accent-[var(--primary)]"
-          />
-          <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
-            <span>{pesosVuelo(precioMin)}</span>
-            <span>{pesosVuelo(precioMax)}</span>
-          </div>
-        </div>
-      )}
-
-      {!!facetas?.aerolineas.length && (
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Aerolínea</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {facetas.aerolineas.map((a) => {
-              const activa = filtros.aerolinea === a.nombre;
-              return (
-                <button
-                  key={a.nombre}
-                  type="button"
-                  aria-pressed={activa}
-                  onClick={() => aplicar({ aerolinea: activa ? null : a.nombre })}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                    activa
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-foreground hover:border-primary/50"
-                  }`}
-                >
-                  {a.nombre}
-                  <span className={activa ? "opacity-80" : "text-muted-foreground"}>{a.total}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <PanelFiltrosVuelos
+        filtros={filtros}
+        facetas={facetas}
+        aplicar={aplicar}
+      />
     </div>
   );
 
@@ -480,6 +503,12 @@ export default function Vuelos() {
             transition={{ duration: 0.45, delay: 0.05 }}
             className="relative z-20 mt-6 grid gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-xl shadow-primary/5 backdrop-blur sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_150px_150px_auto] lg:items-end"
           >
+            <div className="-mt-1 flex flex-wrap items-center gap-1 sm:col-span-2 lg:col-span-6">
+              <SelectorPasajeros valor={pasajeros} onCambio={cambiarPasajeros} />
+              <span className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground">
+                <BadgeCheck className="h-3.5 w-3.5 text-success" aria-hidden /> Te acompaña un asesor hasta la emisión
+              </span>
+            </div>
             <CampoSugerencias
               etiqueta="Origen"
               icono={PlaneTakeoff}
@@ -594,10 +623,17 @@ export default function Vuelos() {
 
       <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 lg:grid-cols-[260px_1fr]">
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-2xl border border-border bg-card p-5 shadow-sm">
-            <p className="mb-4 flex items-center gap-2 text-sm font-bold">
-              <SlidersHorizontal className="h-4 w-4 text-primary" /> Filtros
-            </p>
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <p className="flex items-center gap-2 text-sm font-bold">
+                <SlidersHorizontal className="h-4 w-4 text-primary" /> Filtros
+              </p>
+              {chips.length > 0 && (
+                <button type="button" onClick={limpiarTodo} className="text-xs font-semibold text-primary underline">
+                  Limpiar
+                </button>
+              )}
+            </div>
             {panelFiltros}
           </div>
         </aside>
@@ -646,6 +682,57 @@ export default function Vuelos() {
 
           {filtrosAbiertos && (
             <div className="mb-4 rounded-2xl border border-border bg-card p-4 shadow-sm lg:hidden">{panelFiltros}</div>
+          )}
+
+          {!!facetas?.calendario?.length && (
+            <CalendarioPrecios
+              dias={facetas.calendario}
+              seleccionado={filtros.fecha_desde && filtros.fecha_desde === filtros.fecha_hasta ? filtros.fecha_desde : null}
+              onElegir={(f) => {
+                setDesde(f ?? "");
+                setHasta(f ?? "");
+                aplicar({ desde: f, hasta: f });
+              }}
+            />
+          )}
+
+          {facetas?.mas_barato != null && total > 1 && (
+            <div className="mb-4 grid grid-cols-3 overflow-hidden rounded-2xl border border-border bg-card shadow-sm" role="group" aria-label="Ver primero">
+              {[
+                { clave: "fecha", titulo: "Próxima salida", detalle: "Fechas cercanas", activo: !filtros.orden || filtros.orden === "fecha", accion: { orden: null } },
+                {
+                  clave: "precio",
+                  titulo: "Más barato",
+                  detalle: `Desde ${pesosCorto(facetas.mas_barato)}`,
+                  activo: filtros.orden === "precio" && lista(filtros.escalas).join() !== "0",
+                  accion: { orden: "precio", escalas: null },
+                },
+                ...(facetas.mas_barato_directo != null
+                  ? [
+                      {
+                        clave: "directo",
+                        titulo: "Directo más barato",
+                        detalle: `Desde ${pesosCorto(facetas.mas_barato_directo)}`,
+                        activo: filtros.orden === "precio" && lista(filtros.escalas).join() === "0",
+                        accion: { orden: "precio", escalas: "0", directos: null },
+                      },
+                    ]
+                  : []),
+              ].map((t) => (
+                <button
+                  key={t.clave}
+                  type="button"
+                  aria-pressed={t.activo}
+                  onClick={() => aplicar(t.accion as Record<string, string | null>)}
+                  className={`border-b-2 px-3 py-2.5 text-left transition ${
+                    t.activo ? "border-primary bg-primary/[0.06]" : "border-transparent hover:bg-muted/50"
+                  }`}
+                >
+                  <span className={`block text-[13px] font-bold leading-tight sm:text-sm ${t.activo ? "text-primary" : "text-foreground"}`}>{t.titulo}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{t.detalle}</span>
+                </button>
+              ))}
+            </div>
           )}
 
           {chips.length > 0 && (
@@ -706,7 +793,7 @@ export default function Vuelos() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.25, delay: Math.min(i, 6) * 0.04 }}
                   >
-                    <TarjetaVuelo o={o} />
+                    <TarjetaVuelo o={o} pasajeros={pasajeros} masBarato={total > 1 && o.precio_adulto === facetas?.mas_barato} />
                   </motion.div>
                 ))}
               </div>

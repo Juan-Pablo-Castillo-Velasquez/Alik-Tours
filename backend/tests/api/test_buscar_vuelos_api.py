@@ -92,10 +92,35 @@ class TestBuscarVuelos:
         assert len(_buscar(client, orden="precio", por_pagina=2, pagina=2)["items"]) == 1
 
     def test_facetas_de_lo_publicado(self, client):
-        f = _buscar(client, destino="san andres")["facetas"]
+        f = _buscar(client)["facetas"]
         assert {a["nombre"] for a in f["aerolineas"]} == {"Avianca", "LATAM", "Wingo"}
         assert {d["nombre"]: d["total"] for d in f["destinos"]} == {"Cartagena": 2, "San Andrés": 1}
         assert (f["precio_min"], f["precio_max"]) == (249000, 780000)
+
+    def test_facetas_se_calculan_sobre_la_ruta_buscada(self, client):
+        f = _buscar(client, destino="san andres")["facetas"]
+        assert [a["nombre"] for a in f["aerolineas"]] == ["Avianca"]
+        assert (f["precio_min"], f["precio_max"]) == (780000, 780000)
+        # los destinos populares siguen siendo de todo lo publicado
+        assert {d["nombre"] for d in f["destinos"]} == {"Cartagena", "San Andrés"}
+
+    def test_conteos_y_precio_minimo_por_opcion(self, client):
+        f = _buscar(client)["facetas"]
+        escalas = {e["clave"]: e for e in f["escalas"]}
+        assert escalas["0"]["total"] == 2 and escalas["0"]["precio_min"] == 249000
+        assert escalas["1"]["total"] == 1
+        assert {a["nombre"]: a["precio_min"] for a in f["aerolineas"]}["LATAM"] == 520000
+        assert f["mas_barato"] == 249000 and f["mas_barato_directo"] == 249000
+        assert sum(b["total"] for b in f["histograma"]) == 3
+        assert f["calendario"] and f["calendario"][0]["precio_min"] == 249000
+
+    def test_filtros_de_escalas_aerolineas_y_rango_de_precio(self, client):
+        assert _buscar(client, escalas="1")["total"] == 1
+        assert _buscar(client, escalas="0,1")["total"] == 3
+        assert _buscar(client, aerolinea="avianca,wingo")["total"] == 2
+        assert _buscar(client, precio_min=300000, precio_max=600000)["total"] == 1
+        # el filtro no cambia los conteos de las opciones (siguen siendo de la ruta)
+        assert len(_buscar(client, aerolinea="wingo")["facetas"]["aerolineas"]) == 3
 
     def test_rango_de_fechas_invalido(self, client):
         hoy = date.today()
@@ -130,3 +155,17 @@ class TestLugaresVuelos:
         _oferta_base(client, admin, titulo="Solo paquete", destino_ciudad="Leticia", venta_independiente=False)
         ciudades = {lugar["ciudad"] for lugar in client.get("/api/vuelos/lugares").json()["lugares"]}
         assert "Leticia" not in ciudades
+
+
+def test_franja_horaria_clase_y_equipaje(client, admin):
+    _oferta(client, admin, titulo="Mañanero", destino_ciudad="Leticia", hora_salida="07:30", clase="ejecutiva",
+            equipaje_bodega="1 maleta de 23 kg")  # fmt: skip
+    _oferta(client, admin, titulo="Nocturno", destino_ciudad="Leticia", hora_salida="21:10", clase="economica",
+            equipaje_bodega="No incluido")  # fmt: skip
+    base = {"destino": "leticia"}
+    f = _buscar(client, **base)["facetas"]
+    assert {x["clave"]: x["total"] for x in f["franjas"]} == {"manana": 1, "noche": 1}
+    assert f["con_equipaje"] == 1
+    assert [x["titulo"] for x in _buscar(client, **base, franja="manana")["items"]] == ["Mañanero"]
+    assert [x["titulo"] for x in _buscar(client, **base, clase="economica")["items"]] == ["Nocturno"]
+    assert [x["titulo"] for x in _buscar(client, **base, con_equipaje=True)["items"]] == ["Mañanero"]

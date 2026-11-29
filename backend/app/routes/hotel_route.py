@@ -103,6 +103,98 @@ def get_hotels(
     return data
 
 
+@router.get("/disponibilidad-ciudad")
+def hoteles_disponibles_en_ciudad(
+    ciudad: str = Query(..., min_length=2, max_length=100),
+    fecha_checkin: date = Query(...),
+    fecha_checkout: date = Query(...),
+    personas: int = Query(1, ge=1, le=50),
+    db: Session = Depends(get_db),
+):
+    """Hoteles con habitaciones libres en una ciudad para unas fechas: lo usa
+    "Agregar hotel" al reservar un vuelo (vuelo + hotel opcional). Devuelve
+    solo lo necesario para elegir (sin fichas completas) y ordena por
+    precio. Una habitación sirve si no está en mantenimiento, está publicada
+    y no se cruza con otra reserva activa."""
+    if fecha_checkout <= fecha_checkin:
+        raise HTTPException(status_code=400, detail="fecha_checkout debe ser posterior a fecha_checkin")
+    cache_key = f"hoteles:combo:{ciudad.lower()}:{fecha_checkin}:{fecha_checkout}:{personas}"
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
+    from app.core.busqueda import coincide
+    from app.models.reserva_model import Reserva
+
+    ocupadas = (
+        db.query(ReservaHabitacion.id_habitacion)
+        .join(Reserva, Reserva.id_reserva == ReservaHabitacion.id_reserva)
+        .filter(
+            Reserva.estado.in_(["pendiente", "confirmada"]),
+            ReservaHabitacion.fecha_checkin < fecha_checkout,
+            ReservaHabitacion.fecha_checkout > fecha_checkin,
+        )
+    )
+    hoteles = (
+        db.query(Hotel)
+        .filter(Hotel.publicado.is_(True), coincide(ciudad, Hotel.ciudad))
+        .order_by(Hotel.nombre_hotel)
+        .limit(30)
+        .all()
+    )
+    noches = (fecha_checkout - fecha_checkin).days
+    resultado = []
+    for h in hoteles:
+        libres = [hab for hab in h.habitaciones if hab.publicada and hab.estado != "mantenimiento"]
+        ids_ocupadas = (
+            {
+                i
+                for (i,) in ocupadas.filter(
+                    ReservaHabitacion.id_habitacion.in_([x.id_habitacion for x in libres])
+                ).all()
+            }
+            if libres
+            else set()
+        )
+        libres = [x for x in libres if x.id_habitacion not in ids_ocupadas]
+        if not libres:
+            continue
+        capacidad_total = sum((x.tipo_habitacion.capacidad_personas if x.tipo_habitacion else 0) for x in libres)
+        if capacidad_total < personas:
+            continue
+        habs = sorted(
+            [
+                {
+                    "id_habitacion": x.id_habitacion,
+                    "nombre": x.nombre or (x.tipo_habitacion.nombre_tipo if x.tipo_habitacion else "Habitación"),
+                    "tipo": x.tipo_habitacion.nombre_tipo if x.tipo_habitacion else None,
+                    "capacidad_personas": x.tipo_habitacion.capacidad_personas if x.tipo_habitacion else None,
+                    "precio_noche": float(x.precio_noche),
+                    "total_estadia": float(x.precio_noche) * noches,
+                    "desayuno_incluido": x.desayuno_incluido,
+                    "imagen_url": x.imagenes[0].url if x.imagenes else None,
+                }
+                for x in libres
+            ],
+            key=lambda r: r["precio_noche"],
+        )
+        resultado.append(
+            {
+                "id_hotel": h.id_hotel,
+                "nombre_hotel": h.nombre_hotel,
+                "ciudad": h.ciudad,
+                "estrellas": h.calificacion,
+                "imagen_url": h.imagen_url,
+                "calificacion_promedio": h.calificacion_promedio,
+                "noches": noches,
+                "desde": habs[0]["precio_noche"],
+                "habitaciones": habs[:6],
+            }
+        )
+    resultado.sort(key=lambda r: r["desde"])
+    set_cached(cache_key, resultado, ttl_seconds=30)
+    return resultado
+
+
 # ===================== CATÁLOGO (estático) =====================
 # OJO con el orden: estas rutas fijas ("/tipos-habitacion",
 # "/caracteristicas") deben declararse ANTES de "/{hotel_id}" para que
