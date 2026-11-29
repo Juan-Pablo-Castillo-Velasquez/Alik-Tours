@@ -52,17 +52,28 @@ export default function PasosReservaInicio() {
             >
               {/* Conector entre pasos en escritorio */}
               {i < PASOS.length - 1 && (
-                <span
-                  className="absolute left-14 right-0 top-6 hidden h-px bg-gradient-to-r from-primary/40 to-transparent lg:block"
+                <motion.span
+                  initial={sinMovimiento ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.7, delay: 0.25 + i * 0.18, ease: "easeOut" }}
+                  className="absolute left-14 right-0 top-6 hidden h-0.5 origin-left rounded-full bg-gradient-to-r from-primary/60 via-[var(--gold)]/50 to-transparent lg:block"
                   aria-hidden="true"
                 />
               )}
-              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
+              <motion.span
+                initial={sinMovimiento ? false : { scale: 0.4, rotate: -12 }}
+                whileInView={{ scale: 1, rotate: 0 }}
+                whileHover={{ rotate: [0, -8, 8, 0], scale: 1.08 }}
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ type: "spring", stiffness: 320, damping: 16, delay: i * 0.12 }}
+                className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+              >
                 <Icono className="h-5 w-5" aria-hidden="true" />
                 <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--gold)] text-[10px] font-bold text-[var(--gold-foreground)]">
                   {i + 1}
                 </span>
-              </span>
+              </motion.span>
               <div>
                 <h3 className="font-semibold">{titulo}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{texto}</p>

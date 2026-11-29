@@ -78,7 +78,7 @@ export default function Benefits() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ delay: i * 0.12, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col items-start bg-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all"
+              className="group relative flex flex-col items-start overflow-hidden bg-card border border-border rounded-2xl p-6 shadow-sm hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 hover:border-primary/30 transition-all duration-300"
             >
               <div
                 className="
@@ -88,11 +88,17 @@ export default function Benefits() {
                                     mb-5
                                     bg-gradient-to-br from-primary to-primary/80
                                     shadow-lg shadow-primary/30
+                                    transition-transform duration-500
+                                    group-hover:-translate-y-1 group-hover:rotate-[-6deg] group-hover:scale-110
                                 "
               >
                 <p.icon className="w-6 h-6 text-primary-foreground" strokeWidth={1.75} />
               </div>
 
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[var(--gold)]/0 blur-2xl transition-colors duration-500 group-hover:bg-[var(--gold)]/20"
+              />
               <h3 className="text-foreground font-semibold text-lg mb-2">
                 {p.title}
               </h3>

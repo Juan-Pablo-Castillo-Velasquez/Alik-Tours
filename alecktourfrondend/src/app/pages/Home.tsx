@@ -1,6 +1,9 @@
 import Benefits from "../components/Benefits";
 import BannersPromocionales from "../components/BannersPromocionales";
 import BlogGuides from "../components/BlogGuides";
+import BarraProgresoScroll from "../components/inicio/BarraProgresoScroll";
+import CintaDestinos from "../components/inicio/CintaDestinos";
+import PromoVueloHotel from "../components/inicio/PromoVueloHotel";
 import VideosPromocionales from "../components/comunidad/VideosPromocionales";
 import DestinationsGrid from "../components/DestinationsGrid";
 import Footer from "../components/Footer";
@@ -26,6 +29,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-clip">
+      <BarraProgresoScroll />
       <Navbar />
       <main id="contenido-principal" tabIndex={-1} className="outline-none">
       <Hero />
@@ -33,6 +37,8 @@ export default function Home() {
       <PromocionAccordeon />
       {/* Zona de vuelos: buscador rápido y próximas ofertas aéreas. */}
       <VuelosInicio />
+      <PromoVueloHotel />
+      <CintaDestinos />
       <PasosReservaInicio />
       <Benefits />
       <DestinationsGrid />

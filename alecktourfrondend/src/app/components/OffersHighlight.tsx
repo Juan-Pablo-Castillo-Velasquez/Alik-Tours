@@ -76,7 +76,7 @@ export default function OffersHighlight() {
                     {[0, 1, 2].map((i) => (
                         <div
                             key={i}
-                            className="h-64 rounded-2xl bg-muted animate-pulse"
+                            className="h-64 rounded-2xl esqueleto-brillo"
                         />
                     ))}
                 </div>
