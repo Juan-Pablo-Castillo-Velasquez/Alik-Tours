@@ -7,7 +7,7 @@ import { BRAND } from "../config/brand";
 import { IconoWhatsApp } from "../components/BotonWhatsApp";
 import { Bed, Calendar, CheckCircle2, CreditCard, Eye, EyeOff, History, IdCard, Lock, Mail, MapPin, Phone, Shield, ShieldCheck, Smartphone, Sparkles, User, Users, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { nuevoClientMsgId } from "../services/mensajeChat.service";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -17,6 +17,11 @@ import Navbar from "../components/Navbar";
 import AyudaReserva from "../components/reserva/AyudaReserva";
 import CabeceraReserva from "../components/reserva/CabeceraReserva";
 import RevisionHotel from "../components/reserva/RevisionHotel";
+import AgregarVuelo from "../components/reserva/AgregarVuelo";
+import FormPasajeros, { crearPasajeros, pasajeroIncompleto, pasajerosParaEnviar, redimensionarPasajeros, type Pasajero } from "../components/reserva/FormPasajeros";
+import { useCotizacion } from "../hooks/useCotizacion";
+import type { OfertaVuelo } from "../services/vuelo.service";
+import type { SeleccionProducto, ViajeroInput } from "../data/reservaTypes";
 import { BorradorCheckoutHotel, borrarBorrador, claveBorradorHotel, guardarBorrador, haceCuanto, leerBorrador } from "../utils/borradorReserva";
 import { useAuth } from "../context/AuthContext";
 import { useTema } from "../context/TemaContext";
@@ -169,7 +174,39 @@ export default function Checkout() {
   const nights = fechaInicio && fechaFin
     ? Math.max(1, Math.ceil((new Date(fechaFin).getTime() - new Date(fechaInicio).getTime()) / (1000 * 60 * 60 * 24)))
     : 1;
-  const totalPrice = precioPorNoche * nights;
+  // ── Vuelo opcional (hotel + vuelo en una sola reserva) ──
+  const [vuelo, setVuelo] = useState<OfertaVuelo | null>(null);
+  const [pasajerosVuelo, setPasajerosVuelo] = useState<Pasajero[]>(() => crearPasajeros(2, 0));
+  useEffect(() => {
+    setPasajerosVuelo((ps) => redimensionarPasajeros(ps, Math.max(1, people), ninos));
+  }, [people, ninos]);
+  // El titular del vuelo es el viajero del paso 1: se copian sus datos mientras no los edite aquí.
+  useEffect(() => {
+    setPasajerosVuelo((ps) =>
+      ps.map((p, i) =>
+        i === 0 ? { ...p, nombres: p.nombres || nombres, apellidos: p.apellidos || apellidos, numero_documento: p.numero_documento || cedula } : p,
+      ),
+    );
+  }, [nombres, apellidos, cedula, vuelo]);
+  const setPasajeroVuelo = (i: number, k: keyof ViajeroInput, v: string) =>
+    setPasajerosVuelo((ps) => ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
+  const seleccionCombo: SeleccionProducto | null = useMemo(
+    () =>
+      vuelo && habitacion && fechaInicio && fechaFin && fechaFin > fechaInicio
+        ? {
+            tipo_producto: 'hotel',
+            adultos: people,
+            ninos,
+            id_oferta_vuelo: vuelo.id_oferta,
+            habitaciones: [{ id_habitacion: habitacion.id_habitacion, fecha_checkin: fechaInicio, fecha_checkout: fechaFin }],
+          }
+        : null,
+    [vuelo, habitacion, fechaInicio, fechaFin, people, ninos],
+  );
+  const { cotizacion: cotizacionCombo, cargando: cotizandoCombo, error: errorCombo } = useCotizacion(seleccionCombo);
+  const totalHotel = precioPorNoche * nights;
+  const totalVuelo = vuelo && cotizacionCombo ? Math.max(0, cotizacionCombo.total - totalHotel) : 0;
+  const totalPrice = vuelo && cotizacionCombo ? cotizacionCombo.total : totalHotel;
   const paymentAmount = paymentOption === 'full' ? totalPrice : totalPrice * 0.5;
 
   // Restricción pedida por el negocio: en el checkout de autoservicio del
@@ -583,14 +620,17 @@ export default function Checkout() {
           adultos: people,
           ninos,
           precio_esperado: totalPrice,
-          viajeros: [{
-            tipo: 'adulto',
-            es_titular: true,
-            nombres: nombres.trim(),
-            apellidos: apellidos.trim(),
-            tipo_documento: 'CC',
-            numero_documento: cedula.trim().replace(/[^A-Za-z0-9.\- ]/g, '') || null,
-          }],
+          ...(vuelo ? { id_oferta_vuelo: vuelo.id_oferta } : {}),
+          viajeros: vuelo
+            ? pasajerosParaEnviar(pasajerosVuelo)
+            : [{
+                tipo: 'adulto',
+                es_titular: true,
+                nombres: nombres.trim(),
+                apellidos: apellidos.trim(),
+                tipo_documento: 'CC',
+                numero_documento: cedula.trim().replace(/[^A-Za-z0-9.\- ]/g, '') || null,
+              }],
           id_cliente: usuario.id_cliente,
           fecha_inicio: fechaInicio,
           fecha_fin: fechaFin,
@@ -667,6 +707,21 @@ export default function Checkout() {
     if (step === 2 && new Date(fechaFin) <= new Date(fechaInicio)) {
       toast.error('La fecha de salida debe ser después de la entrada');
       return;
+    }
+    if (step === 2 && vuelo) {
+      if (errorCombo) {
+        toast.error(errorCombo);
+        return;
+      }
+      if (!cotizacionCombo || cotizandoCombo) {
+        toast.error('Estamos calculando el total con el vuelo, espera un momento.');
+        return;
+      }
+      const falta = pasajeroIncompleto(pasajerosVuelo);
+      if (falta >= 0) {
+        toast.error(`Completa los datos del pasajero ${falta + 1} para el vuelo`);
+        return;
+      }
     }
     // Antes esto solo lo detectaba el backend al crear la reserva (ya al
     // final del paso 4, con todo lo demás lleno) -- ahora se avisa apenas
@@ -1056,6 +1111,23 @@ export default function Checkout() {
                       </div>
                     </div>
                   )}
+                  <AgregarVuelo
+                    ciudad={hotel.ciudad}
+                    checkin={fechaInicio}
+                    checkout={fechaFin}
+                    seleccion={vuelo}
+                    onCambio={setVuelo}
+                  />
+                  {vuelo && (
+                    <div className="mt-4 space-y-3 rounded-xl border border-border bg-card p-4">
+                      <p className="text-sm font-bold">Datos de los pasajeros del vuelo</p>
+                      <p className="text-xs text-muted-foreground">
+                        La aerolínea pide los datos de todos los que viajan, tal como aparecen en su documento.
+                      </p>
+                      <FormPasajeros pasajeros={pasajerosVuelo} onCambio={setPasajeroVuelo} />
+                      {errorCombo && <p role="alert" className="rounded-lg bg-destructive/10 p-2 text-xs text-destructive">{errorCombo}</p>}
+                    </div>
+                  )}
                 </motion.section>
               )}
 
@@ -1092,6 +1164,17 @@ export default function Checkout() {
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                   />
+                  {vuelo && (
+                    <div className="mt-4 rounded-xl border border-border bg-card p-4 text-sm">
+                      <p className="flex items-center justify-between gap-2 font-bold">
+                        <span>{`Vuelo ${vuelo.origen_ciudad} → ${vuelo.destino_ciudad}`}</span>
+                        <span className="text-primary">{`$${Math.round(totalVuelo).toLocaleString('es-CO')}`}</span>
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {`${vuelo.aerolinea || 'Aerolínea por confirmar'} · Ida ${formatFechaCorta(vuelo.fecha_salida)}${vuelo.fecha_regreso ? ` · Regreso ${formatFechaCorta(vuelo.fecha_regreso)}` : ''} · ${pasajerosVuelo.length} pasajeros`}
+                      </p>
+                    </div>
+                  )}
                 </motion.section>
               )}
 
@@ -1509,6 +1592,14 @@ export default function Checkout() {
                   <span className="text-muted-foreground">Noches de hospedaje</span>
                   <span className="font-medium text-foreground">{nights}</span>
                 </div>
+                {vuelo && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">{`Vuelo ${vuelo.origen_iata || vuelo.origen_ciudad} → ${vuelo.destino_iata || vuelo.destino_ciudad}`}</span>
+                    <span className="font-medium text-foreground">
+                      {cotizandoCombo || !cotizacionCombo ? 'Calculando…' : `$${Math.round(totalVuelo).toLocaleString('es-CO')}`}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-sm md:text-base pt-2 border-t border-dashed border-border mt-2">
                   <span className="font-semibold text-foreground">Total bruto</span>
                   <span className="font-bold text-foreground">${totalPrice.toLocaleString('es-CO')}</span>

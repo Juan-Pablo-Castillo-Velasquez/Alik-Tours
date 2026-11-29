@@ -8,6 +8,7 @@ disponibilidad aérea en tiempo real.
 
 import logging
 from datetime import date
+from datetime import time as _time
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, UploadFile
 from fastapi.encoders import jsonable_encoder
@@ -15,7 +16,7 @@ from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.core.busqueda import coincide
+from app.core.busqueda import coincide, normalizar_texto
 from app.core.cache import delete_pattern, get_cached, set_cached
 from app.core.database import get_db
 from app.core.deps import usuario_es_staff
@@ -222,6 +223,93 @@ def lugares_de_vuelos(db: Session = Depends(get_db)):
     return data
 
 
+FRANJAS = {
+    "madrugada": ("Madrugada", 0, 6),
+    "manana": ("Mañana", 6, 12),
+    "tarde": ("Tarde", 12, 18),
+    "noche": ("Noche", 18, 24),
+}
+ETIQUETAS_CLASE = {
+    "economica": "Económica",
+    "premium_economy": "Premium economy",
+    "ejecutiva": "Ejecutiva",
+    "primera": "Primera clase",
+}
+
+
+def _lista(valor: str | None) -> list[str]:
+    return [x.strip() for x in (valor or "").split(",") if x.strip()]
+
+
+def _franja_de(hora) -> str | None:
+    if hora is None:
+        return None
+    for clave, (_, desde, hasta) in FRANJAS.items():
+        if desde <= hora.hour < hasta:
+            return clave
+    return None
+
+
+def _tiene_equipaje(texto: str | None) -> bool:
+    t = (texto or "").strip().lower()
+    return bool(t) and not t.startswith("no ") and t not in {"no", "sin equipaje", "no incluido", "no incluida"}
+
+
+def _facetas_ruta(ofertas: list[OfertaVuelo]) -> dict:
+    """Conteos y precios mínimos de cada opción de filtro sobre la ruta."""
+    precios = [float(o.precio_adulto) for o in ofertas]
+
+    def agrupar(clave_fn, etiqueta_fn, orden=None):
+        grupos: dict[str, list[float]] = {}
+        for o in ofertas:
+            clave = clave_fn(o)
+            if clave is None:
+                continue
+            grupos.setdefault(clave, []).append(float(o.precio_adulto))
+        claves = orden if orden else sorted(grupos, key=lambda k: (min(grupos[k]), k))
+        return [
+            {"clave": k, "nombre": etiqueta_fn(k), "total": len(grupos[k]), "precio_min": min(grupos[k])}
+            for k in claves
+            if k in grupos
+        ]
+
+    histograma = []
+    if precios:
+        bajo, alto = min(precios), max(precios)
+        if alto > bajo:
+            n = 12
+            ancho = (alto - bajo) / n
+            cuentas = [0] * n
+            for p in precios:
+                cuentas[min(int((p - bajo) / ancho), n - 1)] += 1
+            histograma = [
+                {"desde": round(bajo + i * ancho), "hasta": round(bajo + (i + 1) * ancho), "total": c}
+                for i, c in enumerate(cuentas)
+            ]
+    directos = [float(o.precio_adulto) for o in ofertas if o.escalas == 0]
+    return {
+        "aerolineas": agrupar(lambda o: (o.aerolinea or "").strip() or None, lambda k: k),
+        "escalas": agrupar(
+            lambda o: None if o.escalas is None else str(min(o.escalas, 2)),
+            lambda k: {"0": "Directo", "1": "1 escala", "2": "2 o más escalas"}[k],
+            orden=["0", "1", "2"],
+        ),
+        "franjas": agrupar(lambda o: _franja_de(o.hora_salida), lambda k: FRANJAS[k][0], orden=list(FRANJAS)),
+        "clases": agrupar(lambda o: o.clase, lambda k: ETIQUETAS_CLASE.get(k, k), orden=list(ETIQUETAS_CLASE)),
+        "trayectos": agrupar(
+            lambda o: o.tipo_trayecto if o.tipo_trayecto in ("solo_ida", "ida_regreso") else None,
+            lambda k: {"solo_ida": "Solo ida", "ida_regreso": "Ida y vuelta"}[k],
+            orden=["ida_regreso", "solo_ida"],
+        ),
+        "con_equipaje": sum(1 for o in ofertas if _tiene_equipaje(o.equipaje_bodega)),
+        "precio_min": min(precios) if precios else None,
+        "precio_max": max(precios) if precios else None,
+        "histograma": histograma,
+        "mas_barato": min(precios) if precios else None,
+        "mas_barato_directo": min(directos) if directos else None,
+    }
+
+
 @router.get("/buscar", response_model=BusquedaVuelosPublica)
 def buscar_ofertas_publicas(
     q: str | None = Query(None, max_length=100, description="Ciudad, código IATA, país, aerolínea o nombre"),
@@ -229,54 +317,48 @@ def buscar_ofertas_publicas(
     destino: str | None = Query(None, max_length=100),
     fecha_desde: date | None = None,
     fecha_hasta: date | None = None,
-    aerolinea: str | None = Query(None, max_length=100),
+    aerolinea: str | None = Query(None, max_length=300, description="Una o varias, separadas por coma"),
     trayecto: str | None = Query(None, pattern="^(solo_ida|ida_regreso)$"),
     solo_directos: bool = False,
+    escalas: str | None = Query(None, max_length=20, description="0, 1 y/o 2 (2 = dos o más), separadas por coma"),
+    franja: str | None = Query(None, max_length=60, description="madrugada, manana, tarde y/o noche"),
+    clase: str | None = Query(None, max_length=80),
+    con_equipaje: bool = False,
+    precio_min: float | None = Query(None, ge=0),
     precio_max: float | None = Query(None, gt=0),
     orden: str = Query("fecha", pattern="^(fecha|precio|precio_desc)$"),
     pagina: int = Query(1, ge=1, le=1000),
     por_pagina: int = Query(10, ge=1, le=50),
     db: Session = Depends(get_db),
 ):
-    """Buscador público de /vuelos: filtra en la base de datos, sin tildes ni
-    mayúsculas, y devuelve el total y las opciones de filtro (aerolíneas,
-    destinos y rango de precios de lo que hay publicado). Cacheado 60 s."""
+    """Buscador público de /vuelos: filtra sin tildes ni mayúsculas y devuelve
+    el total, las opciones de filtro con su conteo y precio mínimo, el
+    histograma de precios y el calendario de precios por día de la ruta.
+    Cacheado 60 s."""
     if fecha_desde and fecha_hasta and fecha_hasta < fecha_desde:
         raise HTTPException(status_code=422, detail="La fecha final debe ser igual o posterior a la inicial")
+    franjas = [f for f in _lista(franja) if f in FRANJAS]
+    escalas_sel = [e for e in _lista(escalas) if e in ("0", "1", "2")]
+    clases = [c for c in _lista(clase) if c in ETIQUETAS_CLASE]
+    aerolineas_sel = _lista(aerolinea)
     cache_key = "vuelos:buscar:" + ":".join(
         str(x or "").lower()
         for x in (
-            q,
-            origen,
-            destino,
-            fecha_desde,
-            fecha_hasta,
-            aerolinea,
-            trayecto,
-            solo_directos,
-            precio_max,
-            orden,
-            pagina,
-            por_pagina,
+            q, origen, destino, fecha_desde, fecha_hasta, ",".join(aerolineas_sel), trayecto, solo_directos,
+            ",".join(escalas_sel), ",".join(franjas), ",".join(clases), con_equipaje, precio_min, precio_max,
+            orden, pagina, por_pagina,
         )
-    )
+    )  # fmt: skip
     cached = get_cached(cache_key)
     if cached is not None:
         return cached
 
-    hoy = date.today()
-    base = db.query(OfertaVuelo).filter(
-        OfertaVuelo.estado == "publicada",
-        # Los vuelos que solo se venden dentro de un paquete no salen en el buscador.
-        OfertaVuelo.venta_independiente.is_(True),
-        OfertaVuelo.fecha_salida >= hoy,
-        or_(OfertaVuelo.vigencia_hasta.is_(None), OfertaVuelo.vigencia_hasta >= hoy),
-    )
-    consulta = _filtrar(
-        base, origen=origen, destino=destino, fecha_desde=fecha_desde, fecha_hasta=fecha_hasta, aerolinea=aerolinea
-    )
+    base = _ofertas_vigentes(db)
+    # La "ruta": lo que el cliente escribió (origen, destino, texto) — sobre
+    # esto se calculan el calendario de precios y las opciones de filtro.
+    ruta = _filtrar(base, origen=origen, destino=destino, fecha_desde=None, fecha_hasta=None, aerolinea=None)
     if q and q.strip():
-        consulta = consulta.filter(
+        ruta = ruta.filter(
             coincide(
                 q,
                 OfertaVuelo.titulo,
@@ -288,28 +370,51 @@ def buscar_ofertas_publicas(
                 OfertaVuelo.destino_pais,
             )
         )
-    if trayecto:
-        consulta = consulta.filter(OfertaVuelo.tipo_trayecto == trayecto)
-    if solo_directos:
-        consulta = consulta.filter(OfertaVuelo.escalas == 0)
-    if precio_max:
-        consulta = consulta.filter(OfertaVuelo.precio_adulto <= precio_max)
+    ofertas_ruta = ruta.all()
 
-    total = consulta.count()
-    ofertas = (
-        consulta.order_by(*ORDENES_VUELOS[orden], OfertaVuelo.id_oferta)
-        .offset((pagina - 1) * por_pagina)
-        .limit(por_pagina)
-        .all()
-    )
+    calendario: dict[str, list[float]] = {}
+    for o in ofertas_ruta:
+        calendario.setdefault(str(o.fecha_salida), []).append(float(o.precio_adulto))
+    calendario_lista = [{"fecha": f, "precio_min": min(p), "total": len(p)} for f, p in sorted(calendario.items())[:60]]
 
-    aerolineas = (
-        base.filter(OfertaVuelo.aerolinea.isnot(None), OfertaVuelo.aerolinea != "")
-        .with_entities(OfertaVuelo.aerolinea, func.count(OfertaVuelo.id_oferta))
-        .group_by(OfertaVuelo.aerolinea)
-        .order_by(func.count(OfertaVuelo.id_oferta).desc(), OfertaVuelo.aerolinea)
-        .all()
-    )
+    en_fechas = [
+        o
+        for o in ofertas_ruta
+        if (not fecha_desde or o.fecha_salida >= fecha_desde) and (not fecha_hasta or o.fecha_salida <= fecha_hasta)
+    ]
+
+    def pasa(o: OfertaVuelo) -> bool:
+        if aerolineas_sel:
+            # sin tildes ni mayúsculas, y "avianca" encuentra "Avianca Holdings"
+            nombre = normalizar_texto(o.aerolinea or "")
+            if not any(normalizar_texto(a) in nombre for a in aerolineas_sel):
+                return False
+        if trayecto and o.tipo_trayecto != trayecto:
+            return False
+        if solo_directos and o.escalas != 0:
+            return False
+        if escalas_sel and (o.escalas is None or str(min(o.escalas, 2)) not in escalas_sel):
+            return False
+        if franjas and _franja_de(o.hora_salida) not in franjas:
+            return False
+        if clases and o.clase not in clases:
+            return False
+        if con_equipaje and not _tiene_equipaje(o.equipaje_bodega):
+            return False
+        if precio_min is not None and float(o.precio_adulto) < precio_min:
+            return False
+        return precio_max is None or float(o.precio_adulto) <= precio_max
+
+    filtradas = [o for o in en_fechas if pasa(o)]
+    if orden == "precio":
+        filtradas.sort(key=lambda o: (float(o.precio_adulto), o.fecha_salida, o.id_oferta))
+    elif orden == "precio_desc":
+        filtradas.sort(key=lambda o: (-float(o.precio_adulto), o.fecha_salida, o.id_oferta))
+    else:
+        filtradas.sort(key=lambda o: (o.fecha_salida, o.hora_salida or _time.min, o.id_oferta))
+    total = len(filtradas)
+    pagina_items = filtradas[(pagina - 1) * por_pagina : pagina * por_pagina]
+
     destinos = (
         base.with_entities(OfertaVuelo.destino_ciudad, func.count(OfertaVuelo.id_oferta))
         .group_by(OfertaVuelo.destino_ciudad)
@@ -317,22 +422,17 @@ def buscar_ofertas_publicas(
         .limit(8)
         .all()
     )
-    precio_min, precio_max_base = base.with_entities(
-        func.min(OfertaVuelo.precio_adulto), func.max(OfertaVuelo.precio_adulto)
-    ).one()
+    facetas = _facetas_ruta(en_fechas)
+    facetas["destinos"] = [{"nombre": n, "total": c} for n, c in destinos]
+    facetas["calendario"] = calendario_lista
 
     data = jsonable_encoder(
         {
-            "items": [_enriquecer(db, o) for o in ofertas],
+            "items": [_enriquecer(db, o) for o in pagina_items],
             "total": total,
             "pagina": pagina,
             "por_pagina": por_pagina,
-            "facetas": {
-                "aerolineas": [{"nombre": n, "total": c} for n, c in aerolineas],
-                "destinos": [{"nombre": n, "total": c} for n, c in destinos],
-                "precio_min": float(precio_min) if precio_min is not None else None,
-                "precio_max": float(precio_max_base) if precio_max_base is not None else None,
-            },
+            "facetas": facetas,
         }
     )
     set_cached(cache_key, data, ttl_seconds=60)

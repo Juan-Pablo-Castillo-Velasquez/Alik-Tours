@@ -161,7 +161,33 @@ export function hora(h?: string | null): string | null {
   return h ? h.slice(0, 5) : null;
 }
 
-export interface FacetaVuelo { nombre: string; total: number }
+export interface FacetaVuelo {
+  nombre: string;
+  total: number;
+  /** Precio por adulto más bajo de esa opción. */
+  precio_min?: number | null;
+  /** Valor para el filtro (p. ej. "0" en escalas, "manana" en franjas). */
+  clave?: string | null;
+}
+
+export interface DiaCalendarioVuelos { fecha: string; precio_min: number; total: number }
+export interface BarraPrecio { desde: number; hasta: number; total: number }
+
+export interface FacetasBusquedaVuelos {
+  aerolineas: FacetaVuelo[];
+  destinos: FacetaVuelo[];
+  escalas?: FacetaVuelo[];
+  franjas?: FacetaVuelo[];
+  clases?: FacetaVuelo[];
+  trayectos?: FacetaVuelo[];
+  con_equipaje?: number;
+  precio_min: number | null;
+  precio_max: number | null;
+  histograma?: BarraPrecio[];
+  calendario?: DiaCalendarioVuelos[];
+  mas_barato?: number | null;
+  mas_barato_directo?: number | null;
+}
 
 /** Ciudad/aeropuerto presente en las ofertas vigentes (sugerencias del buscador). */
 export interface LugarVuelo {
@@ -184,7 +210,7 @@ export interface BusquedaVuelos {
   total: number;
   pagina: number;
   por_pagina: number;
-  facetas: { aerolineas: FacetaVuelo[]; destinos: FacetaVuelo[]; precio_min: number | null; precio_max: number | null };
+  facetas: FacetasBusquedaVuelos;
 }
 export type OrdenVuelos = 'fecha' | 'precio' | 'precio_desc';
 export interface FiltrosBusquedaVuelos {
@@ -193,9 +219,17 @@ export interface FiltrosBusquedaVuelos {
   destino?: string;
   fecha_desde?: string;
   fecha_hasta?: string;
+  /** Una o varias, separadas por coma. */
   aerolinea?: string;
   trayecto?: 'solo_ida' | 'ida_regreso';
   solo_directos?: boolean;
+  /** "0", "1", "2" (2 = dos o más), separadas por coma. */
+  escalas?: string;
+  /** madrugada, manana, tarde, noche — separadas por coma. */
+  franja?: string;
+  clase?: string;
+  con_equipaje?: boolean;
+  precio_min?: number;
   precio_max?: number;
   orden?: OrdenVuelos;
   pagina?: number;

@@ -187,15 +187,40 @@ class OfertaVueloAdmin(OfertaVueloResponse):
 class FacetaVuelo(BaseModel):
     nombre: str
     total: int
+    precio_min: float | None = None
+    clave: str | None = None
+
+
+class DiaCalendarioVuelos(BaseModel):
+    fecha: str
+    precio_min: float
+    total: int
+
+
+class BarraPrecio(BaseModel):
+    desde: float
+    hasta: float
+    total: int
 
 
 class FacetasBusquedaVuelos(BaseModel):
-    """Opciones para filtrar, calculadas sobre todas las ofertas vigentes."""
+    """Opciones para filtrar. Los conteos y precios se calculan sobre la ruta
+    buscada (origen, destino, palabra clave y fechas), sin aplicar los
+    filtros del panel, para que cada opción diga cuántos vuelos tendría."""
 
     aerolineas: list[FacetaVuelo] = []
     destinos: list[FacetaVuelo] = []
+    escalas: list[FacetaVuelo] = []
+    franjas: list[FacetaVuelo] = []
+    clases: list[FacetaVuelo] = []
+    trayectos: list[FacetaVuelo] = []
+    con_equipaje: int = 0
     precio_min: float | None = None
     precio_max: float | None = None
+    histograma: list[BarraPrecio] = []
+    calendario: list[DiaCalendarioVuelos] = []
+    mas_barato: float | None = None
+    mas_barato_directo: float | None = None
 
 
 class LugarVuelo(BaseModel):
