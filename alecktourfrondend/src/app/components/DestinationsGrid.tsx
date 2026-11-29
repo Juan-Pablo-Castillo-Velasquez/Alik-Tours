@@ -1,21 +1,11 @@
 import { resolveFotoUrl } from "./admin/types";
-import { ArrowUpRight, Sparkles, Star } from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowRight, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useTema } from "../context/TemaContext";
 import HalloweenAccentDiscreto from "./HalloweenAccentDiscreto";
 import AdornoTarjeta from "./temporada/AdornoTarjeta";
 import { DestinoSeleccion, destinoService } from "../services/destino.service";
-
-const cardVariants = {
-    hidden: { opacity: 0, y: 24 },
-    visible: (i: number) => ({
-        opacity: 1,
-        y: 0,
-        transition: { delay: i * 0.1, duration: 0.55, ease: [0.22, 1, 0.36, 1] },
-    }),
-};
 
 export default function DestinationsGrid() {
     const { temaActivo } = useTema();
@@ -46,131 +36,59 @@ export default function DestinationsGrid() {
     if (!loading && destinations.length === 0) return null;
 
     return (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 bg-background transition-colors duration-300 overflow-hidden">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-                <div className="lg:col-span-5 flex flex-col justify-center h-full relative">
-                    <motion.div
-                        initial={{ opacity: 0, x: -20 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.6 }}
-                        className="mb-8 z-10"
-                    >
-                        <div className="flex items-center gap-2 mb-3">
-                            <span className="h-px w-8 bg-[var(--chart-2)]" />
-                            <span className="text-primary text-xs font-bold uppercase tracking-[0.2em]">
-                                Selección de la casa
-                            </span>
-                        </div>
-                        <h2
-                            className="text-4xl md:text-5xl text-foreground font-medium mb-4 leading-tight"
-                            style={{ fontFamily: "'Fraunces', serif" }}
-                        >
-                            Destinos que <br className="hidden md:block" />
-                            <span className="text-primary">enamoran</span>
-                        </h2>
-                        <p className="text-muted-foreground leading-relaxed mb-6 max-w-md">
-                            Cada hospedaje pasa por nuestra curaduría antes de llegar a esta lista. Calidad antes que cantidad. Reserva hoy y recibe beneficios.
-                        </p>
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0, y: 30 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.8, delay: 0.2 }}
-                        className="relative mt-auto flex h-[320px] w-full justify-center sm:h-[380px] lg:h-[450px]"
-                    >
-                        <div className="absolute bottom-10 h-64 w-64 rounded-full bg-[var(--chart-2)]/15 blur-3xl -z-10" />
-
-                        <img loading="lazy" decoding="async"
-                            src={esHalloween ? "/img/imagenpromocional-halloween.png" : "/img/imagenpromocional-removebg-preview.png"}
-                            alt={esHalloween ? "Personajes de Halloween de Alik Tours" : "Tres amigos con gorros de Navidad celebrando"}
-                            className="block h-full w-full object-contain object-bottom drop-shadow-2xl"
-                        />
-
-                        <motion.div
-                            animate={{ y: [0, -12, 0] }}
-                            transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                            className="absolute top-10 -right-2 lg:-right-6 bg-card border border-border shadow-xl rounded-2xl p-3.5 flex items-center gap-3 z-20"
-                        >
-                            <div className="bg-primary/10 p-2.5 rounded-full text-primary">
-                                <Sparkles className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Reserva fácil</p>
-                                <p className="text-sm font-bold text-foreground">Abona y paga después</p>
-                            </div>
-                        </motion.div>
-                    </motion.div>
+        <section aria-labelledby="titulo-hoteles-inicio" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <h2 id="titulo-hoteles-inicio" className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
+                        Hoteles recomendados
+                    </h2>
+                    <p className="mt-1.5 text-[15px] text-muted-foreground">
+                        Elegidos por nuestro equipo. Separa con un abono y paga el saldo después.
+                    </p>
                 </div>
+                <Link to="/search" className="inline-flex items-center gap-1 text-[15px] font-bold text-primary hover:underline">
+                    Ver todos los hoteles <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+            </div>
 
-                <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 mt-10 lg:mt-0">
-                    {loading ? (
-                        [0, 1, 2, 3].map((i) => (
-                            <div
-                                key={i}
-                                className="h-72 rounded-3xl esqueleto-brillo"
-                            />
-                        ))
-                    ) : (
-                        destinations.map((d, i) => (
-                            <motion.article
-                                key={d.id}
-                                custom={i}
-                                variants={cardVariants}
-                                initial="hidden"
-                                whileInView="visible"
-                                viewport={{ once: true, margin: "-60px" }}
-                                whileHover={{ y: -6 }}
-                                className="group bg-card text-card-foreground rounded-3xl overflow-hidden border border-border shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
-                            >
-                                <Link to={`/hotel/${d.id}`} className="flex flex-col flex-1 cursor-pointer">
-                                    <div className="relative h-48 overflow-hidden shrink-0">
-                                        <img loading="lazy" decoding="async"
-                                            src={resolveFotoUrl(d.img)}
-                                            alt={d.name}
-                                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                        />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-
-                                        {esHalloween && (
-                                            <HalloweenAccentDiscreto variante="calabaza" posicion="top-left" tamano="sm" />
-                                        )}
-                                        <AdornoTarjeta />
-
-                                        <div className="absolute top-3 right-3 w-9 h-9 rounded-full bg-background/90 backdrop-blur flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                            <ArrowUpRight className="w-4 h-4 text-primary" />
-                                        </div>
-
-                                        <div className="absolute bottom-3 left-3 flex items-center gap-1 bg-background/95 backdrop-blur px-2.5 py-1 rounded-full shadow-sm">
-                                            <Star className="w-3.5 h-3.5 fill-[var(--chart-2)] text-[var(--chart-2)]" />
-                                            <span className="text-xs font-semibold text-foreground">{d.rating}</span>
-                                        </div>
-                                    </div>
-
-                                    <div className="p-5 flex flex-col flex-1">
-                                        <h3 className="text-foreground font-semibold text-[17px] mb-1">{d.name}</h3>
-                                        <p className="text-muted-foreground text-sm mb-4">{d.tag}</p>
-
-                                        <div className="flex items-end justify-between pt-4 border-t border-border mt-auto">
-                                            <div>
-                                                <p className="text-[11px] text-muted-foreground mb-0.5">{d.nights}</p>
-                                                <p className="text-primary font-bold text-lg leading-none">
-                                                    ${d.price}
-                                                    <span className="text-muted-foreground text-xs font-normal"> COP</span>
-                                                </p>
-                                            </div>
-                                            <span className="text-[var(--chart-2)] text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                                Ver más
-                                            </span>
-                                        </div>
-                                    </div>
-                                </Link>
-                            </motion.article>
-                        ))
-                    )}
-                </div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {loading
+                    ? [0, 1, 2, 3].map((i) => <div key={i} className="esqueleto-brillo h-[380px] rounded-xl" />)
+                    : destinations.map((d) => (
+                          <Link
+                              key={d.id}
+                              to={`/hotel/${d.id}`}
+                              className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-shadow duration-300 hover:shadow-[0_14px_32px_-14px_rgba(40,10,20,0.35)]"
+                          >
+                              <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                                  <img
+                                      loading="lazy"
+                                      decoding="async"
+                                      src={resolveFotoUrl(d.img)}
+                                      alt={d.name}
+                                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                                  />
+                                  {esHalloween && <HalloweenAccentDiscreto variante="calabaza" posicion="top-left" tamano="sm" />}
+                                  <AdornoTarjeta />
+                              </div>
+                              <div className="flex flex-1 flex-col p-4">
+                                  <div className="flex items-start justify-between gap-3">
+                                      <h3 className="text-lg font-extrabold leading-tight text-foreground">{d.name}</h3>
+                                      <span className="inline-flex shrink-0 items-center gap-1 rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-primary-foreground">
+                                          <Star className="h-3 w-3 fill-current" aria-hidden /> {d.rating}
+                                      </span>
+                                  </div>
+                                  <p className="mt-0.5 text-[13px] text-muted-foreground">{d.tag}</p>
+                                  <div className="mt-auto flex items-end justify-between gap-2 border-t border-border pt-3">
+                                      <span>
+                                          <span className="block text-[11px] text-muted-foreground">{d.nights}</span>
+                                          <span className="block text-2xl font-extrabold tabular-nums tracking-tight text-foreground">{`$${d.price}`}</span>
+                                      </span>
+                                      <span className="shrink-0 whitespace-nowrap pb-1 text-sm font-bold text-primary">Ver hotel</span>
+                                  </div>
+                              </div>
+                          </Link>
+                      ))}
             </div>
         </section>
     );
