@@ -6,6 +6,7 @@ from app.core.database import get_db
 from app.core.security import require_admin
 from app.models.configuracion_model import ConfiguracionSistema
 from app.schemas.configuracion_schema import ConfiguracionCreate, ConfiguracionResponse, ConfiguracionUpdate
+from app.services.reglas_reserva import invalidar_cache_reglas
 
 router = APIRouter(prefix="/api/configuracion", tags=["Configuración"])
 
@@ -36,6 +37,7 @@ def crear_configuracion(
     db.commit()
     db.refresh(nuevo)
     delete_pattern(CONFIG_CACHE_KEY)
+    invalidar_cache_reglas()
     return nuevo
 
 
@@ -51,6 +53,7 @@ def actualizar_configuracion(
     db.commit()
     db.refresh(item)
     delete_pattern(CONFIG_CACHE_KEY)
+    invalidar_cache_reglas()
     return item
 
 
@@ -62,4 +65,5 @@ def eliminar_configuracion(id_config: int, db: Session = Depends(get_db), admin_
     db.delete(item)
     db.commit()
     delete_pattern(CONFIG_CACHE_KEY)
+    invalidar_cache_reglas()
     return {"message": "Parámetro eliminado"}

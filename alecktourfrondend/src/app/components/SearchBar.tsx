@@ -1,4 +1,5 @@
 import { useT } from "../i18n";
+import { useReglasReserva } from "../hooks/useReglasReserva";
 import {
   Building2,
   Calendar,
@@ -25,6 +26,7 @@ type ModoBusqueda = "hoteles" | "paquetes";
 export default function SearchBar() {
   const t = useT();
   const navigate = useNavigate();
+  const reglasReserva = useReglasReserva();
   const destinoWrapperRef = useRef<HTMLDivElement>(null);
 
   // Modo de búsqueda: hoteles (comportamiento original, sin cambios) o
@@ -247,7 +249,7 @@ export default function SearchBar() {
               <Segment label={t("buscar.entrada")} icon={Calendar}>
                 <input
                   type="date"
-                max="2100-12-31"
+                  max={reglasReserva.fecha_maxima_inicio}
                   value={startDate}
                   min={todayStr}
                   onChange={(e) => setStartDate(e.target.value)}

@@ -731,6 +731,12 @@ def cotizar(db: Session, sel, *, es_staff: bool = False, bloquear: bool = False)
     else:
         _cotizar_paquete(db, sel, cot, es_staff=es_staff, bloquear=bloquear)
 
+    # Anticipación máxima (configurable): no se reservan viajes a años vista.
+    from app.services.reglas_reserva import fuera_de_plazo, mensaje_fuera_de_plazo
+
+    if fuera_de_plazo(db, cot.fecha_inicio, es_staff=es_staff):
+        raise CotizacionError(mensaje_fuera_de_plazo(db), code="FUERA_DE_PLAZO")
+
     if sel.servicios_opcionales and sel.tipo_producto != "paquete":
         raise CotizacionError("Los servicios opcionales solo aplican a paquetes")
 

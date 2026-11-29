@@ -1,4 +1,5 @@
 import { TERMINOS_VERSION } from "../content/terminos";
+import { useReglasReserva } from "../hooks/useReglasReserva";
 import { rutaLoginConVuelta } from "../utils/volverTrasLogin";
 import { esCelularValido } from "../utils/validaciones";
 import { enlaceWhatsAppAgencia } from "../utils/whatsapp";
@@ -59,6 +60,7 @@ export default function Checkout() {
   const [searchParams] = useSearchParams();
   const idHabitacion = searchParams.get("habitacion");
   const navigate = useNavigate();
+  const reglasReserva = useReglasReserva();
   const { usuario, isAuthenticated } = useAuth();
   // Acento de temporada SOLO en el encabezado del resumen (ver más abajo)
   // -- nunca cerca del precio total ni del botón de pago, esa zona se deja
@@ -943,14 +945,14 @@ export default function Checkout() {
                     </div>
                     <div>
                       <h2 className="text-lg font-medium text-foreground">Fechas y huéspedes</h2>
-                      <p className="text-xs text-muted-foreground">Revisa el calendario de abajo: los días en rojo ya están ocupados.</p>
+                      <p className="text-xs text-muted-foreground">{`Revisa el calendario de abajo: los días en rojo ya están ocupados. Reservas con hasta ${reglasReserva.plazo} de anticipación.`}</p>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label htmlFor="checkout-checkin" className="block text-xs font-medium text-muted-foreground mb-1.5">Check-in</label>
                       <input id="checkout-checkin" type="date"
-                max="2100-12-31" required value={fechaInicio}
+                max={reglasReserva.fecha_maxima_inicio} required value={fechaInicio}
                         min={new Date().toISOString().split('T')[0]}
                         onChange={(e) => setFechaInicio(e.target.value)}
                         className="w-full px-3 py-2.5 rounded-xl border border-border bg-input-background text-foreground text-sm focus:ring-2 focus:ring-primary/40 focus:outline-none" />

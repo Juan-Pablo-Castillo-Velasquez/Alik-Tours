@@ -498,6 +498,20 @@ def borrar_foto_galeria_paquete(
 # ===================== RESERVAS CRUD =====================
 
 
+@router.get("/reservas/reglas")
+def reglas_reserva(db: Session = Depends(get_db)):
+    """Reglas públicas para armar los calendarios del sitio: hasta qué
+    fecha se puede empezar un viaje reservado en línea."""
+    from app.services.reglas_reserva import anticipacion_max_dias, describir_plazo, fecha_maxima_inicio
+
+    dias = anticipacion_max_dias(db)
+    return {
+        "anticipacion_max_dias": dias,
+        "plazo": describir_plazo(dias),
+        "fecha_maxima_inicio": fecha_maxima_inicio(db).isoformat(),
+    }
+
+
 @router.get("/reservas", response_model=list[ReservaResponse])
 def get_reservas(
     skip: int = Query(0, ge=0),
@@ -922,6 +936,12 @@ def create_reserva(
     es_staff = usuario_es_staff(authorization)
     if current_user.id_cliente != reserva.id_cliente and not es_staff:
         raise HTTPException(status_code=403, detail="No puedes crear una reserva a nombre de otro cliente")
+    if not reserva.tipo_producto:
+        from app.services.reglas_reserva import fuera_de_plazo, mensaje_fuera_de_plazo
+
+        inicio = reserva.fecha_inicio or min((h.fecha_checkin for h in (reserva.habitaciones or [])), default=None)
+        if fuera_de_plazo(db, inicio, es_staff=es_staff):
+            raise HTTPException(status_code=422, detail=mensaje_fuera_de_plazo(db))
     if reserva.tipo_producto:
         # Flujo nuevo: desglose congelado, viajeros, vuelo y cupos.
         try:
