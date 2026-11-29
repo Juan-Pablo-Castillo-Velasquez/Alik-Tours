@@ -1,4 +1,5 @@
 import { AlertTriangle, Baby, Bed, CalendarDays, CheckCircle2, Loader2, Minus, Plane, Plus, Sparkles, User, Users } from "lucide-react";
+import { cargarReglasReserva, fueraDePlazo, useReglasReserva } from "../hooks/useReglasReserva";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -111,7 +112,14 @@ export default function ReservarPaquete() {
           return;
         }
         setPkg(d);
-        const abiertas = (d.salidas ?? []).filter((s) => s.estado === "abierta" && s.fecha_salida >= HOY && (s.cupos_disponibles ?? 1) > 0);
+        const reglasActuales = await cargarReglasReserva();
+        const abiertas = (d.salidas ?? []).filter(
+          (s) =>
+            s.estado === "abierta" &&
+            s.fecha_salida >= HOY &&
+            (s.cupos_disponibles ?? 1) > 0 &&
+            !fueraDePlazo(s.fecha_salida, reglasActuales),
+        );
         if (abiertas.length) setIdSalida(abiertas[0].id_salida ?? null);
         if (d.min_viajeros && d.min_viajeros > 2) setAdultos(d.min_viajeros);
         if (d.vuelos?.length === 1) setIdOferta(d.vuelos[0].id_oferta);
@@ -147,6 +155,7 @@ export default function ReservarPaquete() {
   }, [usuario?.id_cliente]);
 
   const noches = pkg ? (pkg.noches ?? (pkg.duracion_dias ? pkg.duracion_dias - 1 : 0)) : 0;
+  const reglas = useReglasReserva();
   const salidas = useMemo(() => (pkg?.salidas ?? []).filter((s) => s.estado === "abierta" && s.fecha_salida >= HOY), [pkg]);
   const usaSalidas = (pkg?.salidas ?? []).length > 0;
   const salida = salidas.find((s) => s.id_salida === idSalida);
@@ -301,13 +310,20 @@ export default function ReservarPaquete() {
                       <div className="grid gap-2 sm:grid-cols-2">
                         {salidas.map((s) => {
                           const agotada = s.cupos_disponibles === 0;
+                          const lejana = fueraDePlazo(s.fecha_salida, reglas);
                           return (
-                            <button key={s.id_salida} type="button" disabled={agotada} onClick={() => setIdSalida(s.id_salida ?? null)}
+                            <button key={s.id_salida} type="button" disabled={agotada || lejana} onClick={() => setIdSalida(s.id_salida ?? null)}
                               className={`rounded-xl border p-3 text-left disabled:opacity-50 ${idSalida === s.id_salida ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
                               <p className="text-sm font-semibold">{fechaLarga(s.fecha_salida)}</p>
                               <p className="text-xs text-muted-foreground">Regreso: {fechaLarga(s.fecha_regreso || sumarDias(s.fecha_salida, noches))}</p>
-                              <p className={`mt-1 text-xs font-semibold ${agotada ? "text-destructive" : "text-success"}`}>
-                                {agotada ? "Agotada" : s.cupos_disponibles == null ? "Disponible" : `${s.cupos_disponibles} cupo(s) disponibles`}
+                              <p className={`mt-1 text-xs font-semibold ${agotada ? "text-destructive" : lejana ? "text-muted-foreground" : "text-success"}`}>
+                                {agotada
+                                  ? "Agotada"
+                                  : lejana
+                                    ? `Se abre para reservar el ${fechaLarga(sumarDias(s.fecha_salida, -reglas.anticipacion_max_dias))}`
+                                    : s.cupos_disponibles == null
+                                      ? "Disponible"
+                                      : `${s.cupos_disponibles} cupo(s) disponibles`}
                               </p>
                             </button>
                           );
@@ -318,7 +334,8 @@ export default function ReservarPaquete() {
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="text-sm">
                         <span className="mb-1 block font-medium">Fecha de inicio</span>
-                        <input type="date" min={pkg.vigencia_desde && pkg.vigencia_desde > HOY ? pkg.vigencia_desde : HOY} max={pkg.vigencia_hasta ?? undefined} value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5" />
+                        <input type="date" min={pkg.vigencia_desde && pkg.vigencia_desde > HOY ? pkg.vigencia_desde : HOY} max={pkg.vigencia_hasta && pkg.vigencia_hasta < reglas.fecha_maxima_inicio ? pkg.vigencia_hasta : reglas.fecha_maxima_inicio} value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="w-full rounded-xl border border-border bg-input-background px-3 py-2.5" />
+                        <span className="mt-1 block text-xs text-muted-foreground">{`Reservas en línea con hasta ${reglas.plazo} de anticipación.`}</span>
                       </label>
                       {fin && <p className="self-end text-sm text-muted-foreground">Regreso: <b className="text-foreground">{fechaLarga(fin)}</b></p>}
                     </div>
