@@ -17,7 +17,7 @@ const MODOS: { clave: Modo; nombre: string; icono: typeof Plane }[] = [
 ];
 
 const campo =
-  "h-12 w-full rounded-lg border border-[#d9cfd3] bg-white py-2 pl-9 pr-3 text-[15px] font-semibold text-[#2b1a1f] outline-none transition placeholder:font-normal placeholder:text-[#8a7880] hover:border-[#b9a8ae] focus:border-primary focus:ring-2 focus:ring-primary/15";
+  "h-12 w-full rounded-lg border border-[#d9cfd3] bg-white py-2 pl-9 pr-3 text-base font-semibold text-[#2b1a1f] outline-none sm:text-[15px] transition placeholder:font-normal placeholder:text-[#8a7880] hover:border-[#b9a8ae] focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
@@ -66,7 +66,7 @@ export default function BuscadorInicio() {
 
   useEffect(() => {
     vueloService.lugares().then(setLugares).catch(() => setLugares(null));
-    hotelService.getDestinosSugeridos("", 40).then(setCiudades).catch(() => setCiudades([]));
+    hotelService.getDestinosSugeridos("", 20).then(setCiudades).catch(() => setCiudades([]));
   }, []);
 
   const sugerirOrigen = useCallback(
@@ -200,6 +200,7 @@ export default function BuscadorInicio() {
               sugerir={sugerirCiudad}
               placeholder="Ciudad o destino"
               tituloVacio="Ciudades con hoteles"
+              textoSinResultados="No tenemos hoteles con ese nombre de ciudad. Prueba con otra o busca igual."
               claseCampo={campo}
             />
             <Fecha etiqueta="Entrada" valor={entrada} onCambio={setEntrada} min={hoy()} max={reglas.fecha_maxima_inicio} />
@@ -230,8 +231,9 @@ export default function BuscadorInicio() {
               onCambio={setLugar}
               onElegir={(s) => setLugar(s.valor)}
               sugerir={sugerirCiudad}
-              placeholder="Ciudad, país o déjalo vacío para ver todos"
+              placeholder="Ciudad o país (opcional)"
               tituloVacio="Destinos"
+              textoSinResultados="Sin coincidencias en la lista. Puedes buscar igual con ese texto."
               claseCampo={campo}
             />
             <Boton>Ver paquetes</Boton>

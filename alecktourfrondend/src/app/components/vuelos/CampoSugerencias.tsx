@@ -37,6 +37,8 @@ interface Props {
   maxLength?: number;
   /** Título de la lista cuando el campo está vacío. */
   tituloVacio?: string;
+  /** Mensaje cuando lo escrito no coincide con nada. */
+  textoSinResultados?: string;
   className?: string;
   claseCampo: string;
   extraDerecha?: ReactNode;
@@ -57,6 +59,7 @@ export default function CampoSugerencias({
   placeholder,
   maxLength = 80,
   tituloVacio = "Sugerencias",
+  textoSinResultados,
   className = "",
   claseCampo,
   extraDerecha,
@@ -175,7 +178,7 @@ export default function CampoSugerencias({
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
             style={{ transformOrigin: "top left" }}
-            className="absolute left-0 top-full z-50 mt-2 w-[min(26rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl shadow-primary/10"
+            className="absolute left-0 right-0 top-full z-[60] mt-2 max-h-[min(22rem,55vh)] overflow-y-auto sm:right-auto sm:w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-border bg-popover text-popover-foreground shadow-2xl shadow-primary/10"
           >
             {!valor.trim() && opciones.length > 0 && (
               <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{tituloVacio}</p>
@@ -242,7 +245,7 @@ export default function CampoSugerencias({
             {opciones.length === 0 && (
               <div className="flex items-center gap-3 px-4 py-4 text-sm text-muted-foreground">
                 <SearchX className="h-5 w-5 shrink-0" aria-hidden />
-                <span>{`No encontramos «${valor.trim()}». Prueba con la ciudad, el país o el código del aeropuerto (p. ej. BOG).`}</span>
+                <span>{textoSinResultados ?? `No encontramos «${valor.trim()}». Prueba con la ciudad, el país o el código del aeropuerto (p. ej. BOG).`}</span>
               </div>
             )}
           </motion.div>

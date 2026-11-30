@@ -275,7 +275,7 @@ export default function GuiaUso() {
         type="button"
         onClick={() => abrir(true)}
         aria-label={t("flot.abrirGuia")}
-        className="fixed bottom-[5.5rem] right-5 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl"
+        className="flotante-movil fixed bottom-[5.5rem] right-5 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl"
       >
         <span className="relative flex">
           <HelpCircle className="h-5 w-5 text-primary" />

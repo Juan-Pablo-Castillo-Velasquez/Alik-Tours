@@ -44,7 +44,7 @@ export default function WhatsAppButton() {
         <div className="fixed inset-0 z-40" onClick={() => setMenuAbierto(false)} />
       )}
 
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
+      <div className="flotante-movil fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
         {menuAbierto && !puedeChatear && (
           <div
             role="menu"

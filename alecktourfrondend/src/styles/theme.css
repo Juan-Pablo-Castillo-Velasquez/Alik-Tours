@@ -960,3 +960,21 @@
 @media (prefers-reduced-motion: reduce) {
   .esqueleto-brillo::after { animation: none; }
 }
+
+/* Celular: con el teclado abierto, los botones flotantes (WhatsApp, guía,
+   subir) tapan los campos y sus sugerencias; se esconden mientras se escribe. */
+@media (max-width: 767px) {
+  body:has(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, textarea:focus, select:focus) .flotante-movil {
+    display: none;
+  }
+}
+
+/* Celular: los campos de texto con letra menor a 16px hacen que el navegador
+   amplíe la página al tocarlos y el buscador queda cortado. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
