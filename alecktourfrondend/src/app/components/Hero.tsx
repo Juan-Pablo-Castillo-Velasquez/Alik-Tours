@@ -58,10 +58,10 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative isolate overflow-hidden bg-[#1d0b11]">
+    <section className="relative isolate z-20 bg-[#1d0b11]">
       {/* Fondo: video del tema (o el clip por defecto) con un velo oscuro
           para que el texto blanco siempre se lea. */}
-      <div className="absolute inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 overflow-hidden">
         {!videoFailed && (
           <motion.video
             key={heroVideoUrl}
@@ -83,8 +83,10 @@ export default function Hero() {
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[rgba(20,6,10,0.85)] to-transparent" />
       </div>
 
-      {esHalloween && <HalloweenAccents />}
-      {decoracionDeTema(temaActivo).efecto === "nieve" && <AcentosNavidad />}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+        {esHalloween && <HalloweenAccents />}
+        {decoracionDeTema(temaActivo).efecto === "nieve" && <AcentosNavidad />}
+      </div>
 
       <div className="relative mx-auto flex min-h-[620px] max-w-7xl flex-col justify-end px-4 pb-10 pt-24 sm:px-6 md:min-h-[680px] lg:px-8">
         <motion.div
