@@ -175,7 +175,7 @@ export function TarjetaVuelo({
           <div className="flex shrink-0 flex-row items-center justify-between gap-3 border-t border-border pt-3 sm:flex-col sm:items-end sm:border-0 sm:border-l sm:pl-5 sm:pt-0">
             <div className="sm:text-right">
               <p className="text-[11px] text-muted-foreground">Desde, por adulto</p>
-              <p className="text-2xl font-extrabold text-primary">{pesosVuelo(o.precio_adulto)}</p>
+              <p className="text-2xl font-extrabold text-foreground">{pesosVuelo(o.precio_adulto)}</p>
               <p className="text-[11px] text-muted-foreground">
                 {o.impuestos_incluidos === true
                   ? "Impuestos incluidos"

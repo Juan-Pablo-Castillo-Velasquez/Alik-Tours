@@ -219,7 +219,7 @@ export default function TabReservas({ reservas, loading, clienteData, reservaIdI
 
           {proxima && diasRestantes !== null && estadoViajeProxima && (
             <section aria-labelledby="titulo-proximo-viaje" className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-              <div className="flex flex-wrap items-center gap-4 bg-gradient-to-r from-primary to-primary/80 p-5 text-primary-foreground">
+              <div className="flex flex-wrap items-center gap-4 bg-gradient-to-r from-[var(--superficie-marca)] to-[color-mix(in_oklab,var(--superficie-marca)_80%,black)] p-5 text-primary-foreground">
                 <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
                   <span className="text-2xl font-extrabold leading-none">{Math.max(0, diasRestantes)}</span>
                   <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">

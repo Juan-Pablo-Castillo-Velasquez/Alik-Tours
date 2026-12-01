@@ -70,7 +70,7 @@ export default function ResumenCotizacion({ cotizacion, cargando, error, titulo 
           </ul>
           <div className="mt-2 flex items-baseline justify-between border-t border-border pt-3">
             <span className="text-sm font-semibold text-foreground">Total a pagar</span>
-            <span className="text-2xl font-bold text-primary">{pesos(cotizacion.total)}</span>
+            <span className="text-2xl font-bold text-foreground">{pesos(cotizacion.total)}</span>
           </div>
           <p className="mt-0.5 text-right text-[11px] text-muted-foreground">Pesos colombianos (COP)</p>
           {cotizacion.advertencias.length > 0 && (

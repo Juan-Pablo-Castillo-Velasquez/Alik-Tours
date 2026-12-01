@@ -282,7 +282,7 @@ export default function RevisionHotel({
             <p className="text-xs font-semibold text-muted-foreground">{modalidad === "full" ? "Total a pagar" : "Pagas ahora"}</p>
             {modalidad !== "full" && <p className="text-[11px] text-muted-foreground">El saldo ({pesos(total - aPagar)}) lo pagas después desde Mis reservas</p>}
           </div>
-          <p className="text-2xl font-extrabold text-primary">{pesos(aPagar)}</p>
+          <p className="text-2xl font-extrabold text-foreground">{pesos(aPagar)}</p>
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <ShieldCheck className="h-3.5 w-3.5 text-success" /> El precio lo calcula el sistema con la tarifa vigente de la habitación.

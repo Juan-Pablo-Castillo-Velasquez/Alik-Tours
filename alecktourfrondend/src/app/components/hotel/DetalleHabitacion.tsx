@@ -401,7 +401,7 @@ export default function DetalleHabitacion({ hab, fotoReferencia, hotel, onClose,
         <div className="flex items-center justify-between gap-3 border-t border-border bg-background px-4 sm:px-6 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div>
             <p className="text-[11px] text-muted-foreground">Precio por noche</p>
-            <p className="text-xl sm:text-2xl font-bold text-primary leading-tight">${Number(hab.precio_noche).toLocaleString("es-CO")}</p>
+            <p className="text-xl sm:text-2xl font-bold text-foreground leading-tight">${Number(hab.precio_noche).toLocaleString("es-CO")}</p>
             <p className="text-[10px] text-muted-foreground">El total con fechas se muestra antes de pagar</p>
           </div>
           {onElegir && (

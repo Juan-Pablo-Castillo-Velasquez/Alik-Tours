@@ -72,7 +72,7 @@ function Casilla({
       <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{etiqueta}</span>
       {faceta && (
         <span className="shrink-0 text-right leading-tight">
-          {faceta.precio_min != null && <span className="block text-xs font-bold text-primary">{pesosCorto(faceta.precio_min)}</span>}
+          {faceta.precio_min != null && <span className="block text-xs font-bold text-foreground">{pesosCorto(faceta.precio_min)}</span>}
           <span className="block text-[11px] text-muted-foreground">
             {faceta.total} {faceta.total === 1 ? "vuelo" : "vuelos"}
           </span>
@@ -231,7 +231,7 @@ export default function PanelFiltrosVuelos({ filtros, facetas, aplicar, palabraC
                   <Icono className={`h-4 w-4 ${activa ? "text-primary" : "text-muted-foreground"}`} aria-hidden />
                   <span className="mt-1 text-sm font-semibold text-foreground">{f.nombre}</span>
                   <span className="text-[11px] text-muted-foreground">{HORAS_FRANJA[f.clave ?? ""]}</span>
-                  {f.precio_min != null && <span className="mt-0.5 text-xs font-bold text-primary">{pesosCorto(f.precio_min)}</span>}
+                  {f.precio_min != null && <span className="mt-0.5 text-xs font-bold text-foreground">{pesosCorto(f.precio_min)}</span>}
                 </button>
               );
             })}
