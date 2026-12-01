@@ -3,13 +3,14 @@
 Todo sale de la base de datos real: aquí se siembra un escenario pequeño y
 se comprueba cada cifra a mano (reservas, cobros, cartera, canales...)."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
 from app.models.cliente_model import Cliente, Empleado
 from app.models.hotel_model import Habitacion, Hotel, TipoHabitacion
 from app.models.reserva_model import MetodoPago, Pago, Reserva, ReservaHabitacion
+from app.routes.dashboard_route import ZONA_NEGOCIO
 
 
 @pytest.fixture
@@ -90,7 +91,9 @@ def test_ventas_de_hoy_y_del_mes(resumen):
     assert resumen["ingresos_totales"] == 700000
     assert len(resumen["comercial_por_mes"]) == 6
     assert resumen["comercial_por_mes"][-1] == {
-        "mes": date.today().strftime("%Y-%m"),
+        # El panel agrupa por mes en hora de Colombia: entre las 7 p. m. y la
+        # medianoche del último día del mes, UTC ya está en el mes siguiente.
+        "mes": datetime.now(ZONA_NEGOCIO).strftime("%Y-%m"),
         "reservas": 4,
         "ingresos": 700000,
     }
