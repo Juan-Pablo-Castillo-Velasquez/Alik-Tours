@@ -7,7 +7,7 @@ from app.core.database import get_db
 from app.core.deps import get_current_usuario, require_permission
 from app.core.file_validation import validar_y_leer_archivo
 from app.core.image_storage import borrar_imagen, guardar_imagen
-from app.core.security import hash_password, verify_password
+from app.core.security import _roles_vigentes, hash_password, verify_password
 from app.models.auth_model import Permiso, Rol, RolPermiso, UsuarioRol
 from app.models.user_model import Usuario
 from app.schemas.user_schema import UsuarioResponse
@@ -29,6 +29,45 @@ roles_router = APIRouter(prefix="/api/roles", tags=["Roles"])
 # backend conoce (ver Permiso en auth_model.py). La usa el módulo "Roles y
 # permisos" del panel para pintar los checkboxes agrupados por categoría.
 permisos_router = APIRouter(prefix="/api/permisos", tags=["Permisos"])
+
+
+# Escalada de privilegios: un rol con "usuarios.gestionar" o
+# "roles.gestionar" (p. ej. un supervisor) podía darse a sí mismo el rol
+# admin, o darle a su propio rol todos los permisos. Solo un admin puede
+# crear admins, tocar cuentas de admin o repartir permisos que él mismo no
+# tiene.
+def _es_admin(db: Session, id_usuario: int) -> bool:
+    vigentes = _roles_vigentes(db, id_usuario)
+    return bool(vigentes and vigentes[0] and "admin" in vigentes[1])
+
+
+def _roles_de(db: Session, id_usuario: int) -> set[str]:
+    vigentes = _roles_vigentes(db, id_usuario)
+    return set(vigentes[1]) if vigentes else set()
+
+
+def _permisos_de(db: Session, id_usuario: int) -> set[str]:
+    return {
+        p.clave
+        for p in db.query(Permiso)
+        .join(RolPermiso, RolPermiso.id_permiso == Permiso.id_permiso)
+        .join(UsuarioRol, UsuarioRol.id_rol == RolPermiso.id_rol)
+        .filter(UsuarioRol.id_usuario == id_usuario)
+        .all()
+    }
+
+
+def _solo_admin_asigna_admin(db: Session, quien: int, roles_nuevos: list[str] | None, objetivo: int | None) -> None:
+    if _es_admin(db, quien):
+        return
+    if roles_nuevos is not None and "admin" in roles_nuevos:
+        raise HTTPException(status_code=403, detail="Solo un administrador puede asignar el rol de administrador.")
+    if objetivo is not None:
+        if objetivo == quien and roles_nuevos is not None:
+            raise HTTPException(status_code=403, detail="No puedes cambiar tus propios roles.")
+        if "admin" in _roles_de(db, objetivo):
+            raise HTTPException(status_code=403, detail="Solo un administrador puede modificar a otro administrador.")
+
 
 PUBLIC_PATH_PREFIX = "/uploads/perfiles"
 PERFILES_TIPOS_PERMITIDOS = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
@@ -76,6 +115,7 @@ def admin_get_usuarios(db: Session = Depends(get_db), _u: int = Depends(require_
 def admin_create_usuario(
     data: UsuarioAdminCreate, db: Session = Depends(get_db), _u: int = Depends(require_permission("usuarios.gestionar"))
 ):
+    _solo_admin_asigna_admin(db, _u, data.roles, None)
     # 409 (antes 400): mismo contrato que /auth/register para un dato repetido.
     if db.query(Usuario).filter(Usuario.username == data.username).first():
         raise HTTPException(status_code=409, detail="El nombre de usuario ya existe")
@@ -119,6 +159,7 @@ def admin_update_usuario(
     usuario = db.query(Usuario).filter(Usuario.id_usuario == usuario_id).first()
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    _solo_admin_asigna_admin(db, _u, data.roles, usuario_id)
 
     if data.activo is not None:
         usuario.activo = data.activo
@@ -264,6 +305,16 @@ def asignar_permisos_rol(
     rol = db.query(Rol).filter(Rol.id_rol == rol_id).first()
     if not rol:
         raise HTTPException(status_code=404, detail="Rol no encontrado")
+    if not _es_admin(db, _u):
+        if rol.nombre_rol == "admin" or rol.nombre_rol in _roles_de(db, _u):
+            raise HTTPException(
+                status_code=403, detail="No puedes cambiar los permisos de tu propio rol ni del rol admin."
+            )
+        ajenos = set(data.permisos) - _permisos_de(db, _u)
+        if ajenos:
+            raise HTTPException(
+                status_code=403, detail=f"No puedes dar permisos que tú no tienes: {', '.join(sorted(ajenos))}"
+            )
 
     permisos_validos = (
         {p.clave: p.id_permiso for p in db.query(Permiso).filter(Permiso.clave.in_(data.permisos)).all()}

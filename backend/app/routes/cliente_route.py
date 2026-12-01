@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.cache import delete_pattern, get_cached, set_cached
 from app.core.database import get_db
-from app.core.deps import exigir_propietario_o_admin, get_current_usuario, usuario_es_admin
+from app.core.deps import exigir_propietario_o_admin, get_current_usuario, usuario_es_admin, usuario_es_staff
 from app.core.exceptions import ClienteDependencyError, EmpleadoDependencyError, NotFoundError
 from app.core.security import hash_password, require_admin, require_empleado, verify_password
 from app.models.cliente_model import Cliente
@@ -141,13 +141,35 @@ def get_metodos_pago_cliente(cliente_id: int, db: Session = Depends(get_db), adm
 
 @router.post("/clientes", response_model=ClienteResponse, status_code=201)
 def create_cliente(
-    cliente: ClienteCreate, db: Session = Depends(get_db), current_user: Usuario = Depends(get_current_usuario)
+    cliente: ClienteCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_usuario),
+    authorization: str | None = Header(None),
 ):
+    # Un cliente sin rol de equipo solo crea SU perfil, una vez y con el
+    # correo de su cuenta: antes podía crear perfiles con la cédula o el
+    # correo de otra persona y bloquearle su propio registro.
+    if not usuario_es_staff(authorization, db):
+        if current_user.id_cliente:
+            raise HTTPException(status_code=409, detail="Tu cuenta ya tiene un perfil de cliente")
+        correo_cuenta = (current_user.correo_electronico or "").strip().lower()
+        if (cliente.correo or "").strip().lower() != correo_cuenta:
+            raise HTTPException(status_code=403, detail="El perfil debe usar el mismo correo de tu cuenta")
     if ClienteRepository.get_by_cedula(db, cliente.cedula):
         raise HTTPException(status_code=409, detail="Cliente con esa cédula ya existe")
     if cliente.correo and ClienteRepository.get_by_email(db, cliente.correo):
         raise HTTPException(status_code=409, detail="Email ya registrado")
     nuevo = ClienteRepository.create(db, cliente.model_dump())
+    if not usuario_es_staff(authorization, db) and not current_user.id_cliente:
+        # El perfil que un cliente crea queda vinculado a SU cuenta de una vez
+        # (el registro lo hace con el token provisional, antes de verificar
+        # el correo); así vincular-cliente ya no necesita aceptar cuentas sin
+        # verificar, que es lo que permitía quedarse con perfiles ajenos.
+        usuario_db = db.query(Usuario).filter(Usuario.id_usuario == current_user.id_usuario).first()
+        if usuario_db and not usuario_db.id_cliente:
+            usuario_db.id_cliente = nuevo.id_cliente
+            db.commit()
+            db.refresh(nuevo)
     delete_pattern("clientes:list:*")
     return nuevo
 
@@ -210,12 +232,15 @@ def vincular_cliente(
     # exige sesión, (2) solo puedes vincular tu PROPIO usuario, salvo que
     # seas admin, y (3) no puedes vincularte a un cliente que ya pertenece
     # a OTRO usuario existente (evita robar un perfil de cliente ajeno).
-    if current_user.id_usuario != usuario_id and not usuario_es_admin(authorization):
+    if current_user.id_usuario != usuario_id and not usuario_es_admin(authorization, db):
         raise HTTPException(status_code=403, detail="Solo puedes vincular tu propio usuario")
 
     usuario = db.query(Usuario).filter(Usuario.id_usuario == usuario_id).first()
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if usuario.id_cliente == data.id_cliente:
+        # Ya quedó vinculado al crear el perfil (POST /clientes): nada que hacer.
+        return {"message": "Cliente vinculado correctamente"}
 
     ya_vinculado = (
         db.query(Usuario).filter(Usuario.id_cliente == data.id_cliente, Usuario.id_usuario != usuario_id).first()
@@ -228,7 +253,12 @@ def vincular_cliente(
     # en la oficina) y desde ahí ver sus reservas y pagos. Quien no es admin
     # solo puede vincular un perfil con SU MISMO correo (es lo que hace el
     # registro: crea el perfil con el correo de la cuenta y lo vincula).
-    if not usuario_es_admin(authorization):
+    if not usuario_es_admin(authorization, db):
+        # Y con el correo YA verificado: si no, cualquiera registraba una
+        # cuenta con el correo de un cliente creado en la oficina (sin
+        # verificarlo) y se quedaba con su perfil, reservas y pagos.
+        if usuario.verificado is False:
+            raise HTTPException(status_code=403, detail="Verifica tu correo electrónico para continuar.")
         cliente = db.query(Cliente).filter(Cliente.id_cliente == data.id_cliente).first()
         correo_cliente = (cliente.correo or "").strip().lower() if cliente else ""
         if correo_cliente != (usuario.correo_electronico or "").strip().lower():

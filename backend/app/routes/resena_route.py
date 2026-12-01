@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -179,6 +179,13 @@ def crear_resena(
 
     if reserva.id_cliente != usuario.cliente.id_cliente:
         raise HTTPException(status_code=403, detail="No puedes reseñar una reserva que no es tuya")
+
+    # Solo se reseña una estadía que ocurrió: antes bastaba una reserva
+    # pendiente (sin pagar) para publicar 5 estrellas sobre cualquier hotel.
+    if reserva.estado not in ("confirmada", "finalizada") or (
+        reserva.fecha_inicio and reserva.fecha_inicio > date.today()
+    ):
+        raise HTTPException(status_code=422, detail="Podrás dejar tu reseña cuando hayas vivido la estadía.")
 
     if ResenaRepository.get_by_reserva(db, data.id_reserva):
         raise HTTPException(status_code=409, detail="Ya dejaste una reseña para esta reserva")

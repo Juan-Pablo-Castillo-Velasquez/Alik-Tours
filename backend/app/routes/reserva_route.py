@@ -744,7 +744,7 @@ def get_reserva(
         raise HTTPException(status_code=404, detail="Reserva no encontrada")
     exigir_propietario_o_admin(current_user, reserva.id_cliente, authorization)
     detalle = ReservaDetailAdminResponse.model_validate(reserva)
-    if not usuario_es_staff(authorization):
+    if not usuario_es_staff(authorization, db):
         detalle.notas_internas = None
         for v in detalle.viajeros:
             v.numero_documento = _enmascarar(v.numero_documento)
@@ -761,12 +761,56 @@ def cotizar_reserva(
     el checkout y el panel para mostrar el resumen). Mismo cálculo que
     POST /reservas: lo que se ve es lo que se cobra."""
     try:
-        cot = cotizar(db, seleccion, es_staff=usuario_es_staff(authorization), bloquear=False)
+        cot = cotizar(db, seleccion, es_staff=usuario_es_staff(authorization, db), bloquear=False)
         return cot.como_respuesta()
     except BaseAPIException as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail) from e
     finally:
         db.rollback()  # libera cualquier bloqueo de lectura
+
+
+MAX_NOCHES_CLIENTE = 30
+MAX_HABITACIONES_CLIENTE = 6
+
+
+def _validar_reserva_antigua_de_cliente(db: Session, reserva) -> None:
+    """Reglas del flujo antiguo (sin tipo_producto) para clientes: antes se
+    podía reservar una habitación de un hotel oculto, 290 noches seguidas,
+    con fechas en el pasado o distintas a las de la reserva, y así dejar sin
+    cupo el inventario sin pagar nada."""
+    from datetime import date as _date
+
+    from app.models.hotel_model import Habitacion, Hotel
+
+    habs = reserva.habitaciones or []
+    if len(habs) > MAX_HABITACIONES_CLIENTE:
+        raise HTTPException(status_code=422, detail=f"Máximo {MAX_HABITACIONES_CLIENTE} habitaciones por reserva.")
+    hoy = _date.today()
+    for h in habs:
+        if h.fecha_checkin < hoy:
+            raise HTTPException(status_code=422, detail="La fecha de entrada no puede estar en el pasado.")
+        if h.fecha_checkout <= h.fecha_checkin:
+            raise HTTPException(status_code=422, detail="La salida debe ser después de la entrada.")
+        if (h.fecha_checkout - h.fecha_checkin).days > MAX_NOCHES_CLIENTE:
+            raise HTTPException(
+                status_code=422, detail=f"Para más de {MAX_NOCHES_CLIENTE} noches escríbenos y te ayuda un asesor."
+            )
+        if (
+            reserva.fecha_inicio
+            and reserva.fecha_fin
+            and (h.fecha_checkin < reserva.fecha_inicio or h.fecha_checkout > reserva.fecha_fin)
+        ):
+            raise HTTPException(
+                status_code=422, detail="Las fechas de la habitación no coinciden con las de la reserva."
+            )
+        fila = (
+            db.query(Habitacion.publicada, Hotel.publicado)
+            .join(Hotel, Hotel.id_hotel == Habitacion.id_hotel)
+            .filter(Habitacion.id_habitacion == h.id_habitacion)
+            .first()
+        )
+        if fila is not None and (fila[0] is False or fila[1] is False):
+            raise HTTPException(status_code=404, detail="Esa habitación no está disponible para reservar.")
 
 
 def _id_empleado_de(db: Session, current_user: Usuario) -> int | None:
@@ -933,7 +977,7 @@ def create_reserva(
     # sesión podía crear reservas a nombre de otro cliente. El frontend
     # (Checkout.tsx) ya siempre manda el id_cliente del usuario logueado,
     # así que esto no cambia el comportamiento normal.
-    es_staff = usuario_es_staff(authorization)
+    es_staff = usuario_es_staff(authorization, db)
     if current_user.id_cliente != reserva.id_cliente and not es_staff:
         raise HTTPException(status_code=403, detail="No puedes crear una reserva a nombre de otro cliente")
     if not reserva.tipo_producto:
@@ -960,22 +1004,28 @@ def create_reserva(
         _invalidar_reservas()
         delete_pattern("kpi:dashboard:resumen")
         return nueva
+    if not es_staff:
+        _validar_reserva_antigua_de_cliente(db, reserva)
+    datos = reserva.model_dump(
+        include={
+            "id_cliente",
+            "id_empleado",
+            "id_paquete",
+            "fecha_inicio",
+            "fecha_fin",
+            "numero_personas",
+            "terminos_version",
+            "clave_idempotencia",
+            "habitaciones",
+        }
+    )
+    if not es_staff:
+        # El asesor responsable lo asigna la agencia, no el cliente.
+        datos["id_empleado"] = None
     try:
         nueva = ReservaRepository.create(
             db,
-            reserva.model_dump(
-                include={
-                    "id_cliente",
-                    "id_empleado",
-                    "id_paquete",
-                    "fecha_inicio",
-                    "fecha_fin",
-                    "numero_personas",
-                    "terminos_version",
-                    "clave_idempotencia",
-                    "habitaciones",
-                }
-            ),
+            datos,
         )
         if getattr(nueva, "_recien_creada", False):
             _avisar_reserva_creada(db, nueva)
@@ -1189,7 +1239,7 @@ def confirmar_pago(
     # NequiConfirmar.tsx. PSE y el resto siguen autoconfirmándose desde la
     # propia sesión del cliente, sin cambios.
     if pago.metodo_pago and pago.metodo_pago.codigo == "nequi":
-        if not usuario_es_staff(authorization):
+        if not usuario_es_staff(authorization, db):
             raise HTTPException(
                 status_code=403,
                 detail="Un asesor debe revisar el comprobante antes de confirmar un pago por Nequi.",
@@ -1396,7 +1446,7 @@ def get_pago(
     reserva = ReservaRepository.get_by_id(db, pago.id_reserva)
     if reserva:
         exigir_propietario_o_admin(current_user, reserva.id_cliente, authorization)
-    elif not usuario_es_staff(authorization):
+    elif not usuario_es_staff(authorization, db):
         raise HTTPException(status_code=403, detail="No tienes permiso para acceder a estos datos")
     return pago
 
