@@ -8,6 +8,10 @@ import { IdiomaProvider } from "./app/i18n";
 import { FavoritosProvider } from "./app/context/FavoritosContext";
 import { TemaProvider } from "./app/context/TemaContext";
 import "./styles/index.css";
+import { despertarServidor } from "./app/api/v1/api";
+
+// Arranca el backend (si estaba dormido) mientras la página termina de cargar.
+despertarServidor();
 
 createRoot(document.getElementById("root")!).render(
   // reducedMotion="user": si la persona activó "reducir movimiento" en su

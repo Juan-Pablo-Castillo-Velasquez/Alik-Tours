@@ -31,6 +31,16 @@ def test_el_formulario_de_contacto_tiene_limite(client):
     assert respuestas.index(429) == 5  # 5 envíos permitidos en la ventana
 
 
+def test_la_respuesta_429_lleva_cabeceras_cors(client):
+    # Sin CORS el navegador bloquea el 429 y la página solo ve "Failed to
+    # fetch" en vez del aviso de cuánto esperar.
+    origen = {"Origin": "http://localhost:5173"}
+    for i in range(6):
+        r = client.post("/api/contacto", json=_contacto(i), headers=origen)
+    assert r.status_code == 429
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
 def test_la_respuesta_429_dice_cuando_reintentar(client):
     for i in range(6):
         r = client.post("/api/contacto", json=_contacto(i))

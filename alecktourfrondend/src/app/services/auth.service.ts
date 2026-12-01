@@ -1,7 +1,7 @@
 // En producción, VITE_API_BASE_URL debe apuntar al backend real (variable de
 // entorno en Vercel/hosting). Sin la variable definida (dev local), usa
 // localhost como siempre — mismo criterio que src/app/api/v1/api.ts.
-import { BASE_URL } from '../api/v1/api';
+import { BASE_URL, esperarServidor, fetchConReintentos } from '../api/v1/api';
 
 export interface UsuarioCreate {
   username: string;
@@ -51,11 +51,14 @@ export interface AuthResponse {
 }
 
 async function authFetch<T>(endpoint: string, body: object): Promise<T> {
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  // Si el backend está dormido (Render gratis), primero se espera a que
+  // arranque; el envío en sí nunca se repite solo.
+  await esperarServidor();
+  const response = await fetchConReintentos(
+    `${BASE_URL}${endpoint}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+    false,
+  );
 
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
@@ -76,9 +79,11 @@ export const authService = {
     authFetch<AuthResponse>('/auth/login', data),
 
   verifyEmail: async (token: string) => {
-    const response = await fetch(
+    await esperarServidor();
+    const response = await fetchConReintentos(
       `${BASE_URL}/auth/verify-email?token=${encodeURIComponent(token)}`,
-      { method: 'POST', headers: { 'accept': 'application/json' } }
+      { method: 'POST', headers: { 'accept': 'application/json' } },
+      false,
     );
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));

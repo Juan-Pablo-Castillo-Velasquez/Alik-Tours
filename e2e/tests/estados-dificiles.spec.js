@@ -40,8 +40,10 @@ test.describe('Paquetes', () => {
     let intentos = 0;
     await page.route(API_PAQUETES, (route) => {
       intentos += 1;
+      // 503 en JSON = error real de la API (no se reintenta solo; el
+      // proxy de Render arrancando, sin JSON, sí se reintenta).
       return intentos === 1
-        ? route.fulfill({ status: 503, body: '' })
+        ? route.fulfill({ status: 503, contentType: 'application/json', body: '{"detail":"Servicio no disponible"}' })
         : route.fulfill({ json: [paquete(1, 'Cartagena Mágica', 'Cartagena', 1500000)] });
     });
     await page.goto('/packages');

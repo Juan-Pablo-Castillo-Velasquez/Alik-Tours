@@ -8,7 +8,7 @@ import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { API, CONTACTO_422_REAL } from "../../../test/msw/handlers";
 import { server } from "../../../test/msw/server";
-import { apiFetch, apiGetResenas, apiLogin } from "./api";
+import { apiFetch, apiGetResenas, apiLogin, EVENTO_DESPERTANDO, EVENTO_DESPIERTO, MENSAJE_SIN_CONEXION } from "./api";
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
@@ -152,14 +152,51 @@ describe("apiFetch: errores", () => {
   it("una respuesta que no es JSON (página de error de un proxy) no rompe el cliente", async () => {
     server.use(
       http.get(`${API}/api/hoteles/1`, () =>
-        new HttpResponse("<html><body>502 Bad Gateway</body></html>", {
-          status: 502,
+        new HttpResponse("<html><body>500 Internal Server Error</body></html>", {
+          status: 500,
           headers: { "Content-Type": "text/html" },
         }),
       ),
     );
 
     await expect(apiFetch("/hoteles/1")).rejects.toThrow("Error en la petición al servidor");
+  });
+});
+
+describe("apiFetch: backend dormido (arranque en frío)", () => {
+  it("una lectura se reintenta mientras el servidor arranca y avisa al terminar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let llamadas = 0;
+    const eventos: string[] = [];
+    const escuchar = (e: Event) => eventos.push(e.type);
+    window.addEventListener(EVENTO_DESPERTANDO, escuchar);
+    window.addEventListener(EVENTO_DESPIERTO, escuchar);
+    server.use(
+      http.get(`${API}/api/paises`, () => {
+        llamadas++;
+        return llamadas < 3 ? new HttpResponse("arrancando", { status: 503 }) : HttpResponse.json([{ id: 1 }]);
+      }),
+    );
+    const promesa = apiFetch("/paises");
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(promesa).resolves.toEqual([{ id: 1 }]);
+    expect(llamadas).toBe(3);
+    expect(eventos).toEqual([EVENTO_DESPERTANDO, EVENTO_DESPIERTO]);
+    window.removeEventListener(EVENTO_DESPERTANDO, escuchar);
+    window.removeEventListener(EVENTO_DESPIERTO, escuchar);
+    vi.useRealTimers();
+  });
+
+  it("un envío sin conexión no se repite y da un mensaje en español", async () => {
+    let llamadas = 0;
+    server.use(
+      http.post(`${API}/api/contacto`, () => {
+        llamadas++;
+        return HttpResponse.error();
+      }),
+    );
+    await expect(apiFetch("/contacto", { method: "POST", body: { nombre: "Ana" } })).rejects.toThrow(MENSAJE_SIN_CONEXION);
+    expect(llamadas).toBe(1);
   });
 });
 
