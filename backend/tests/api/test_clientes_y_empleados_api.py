@@ -47,15 +47,62 @@ class TestPerfilDeCliente:
         assert usuario.id_cliente == creado.json()["id_cliente"]
 
     @pytest.mark.parametrize(("campo", "valor"), [("cedula", "1020304050"), ("correo", "ana@correo.com")])
-    def test_cedula_o_correo_repetidos_responden_409(self, client, crear_usuario, campo, valor):
-        _, h = crear_usuario(con_cliente=False)
-        client.post("/api/clientes", json=_cliente(), headers=h)
+    def test_cedula_o_correo_repetidos_responden_409(self, client, admin, campo, valor):
+        # Lo hace el equipo desde el panel (un cliente solo crea su propio perfil).
+        client.post("/api/clientes", json=_cliente(), headers=admin)
         otro = _cliente(cedula="9999999999", correo="otra@correo.com")
         otro[campo] = valor
 
-        r = client.post("/api/clientes", json=otro, headers=h)
+        r = client.post("/api/clientes", json=otro, headers=admin)
 
         assert r.status_code == 409
+
+    def test_un_cliente_no_crea_perfiles_con_el_correo_de_otra_persona(self, client, crear_usuario):
+        # Antes podía crear el perfil con la cédula/correo de otro y bloquearle el registro.
+        _, h = crear_usuario(con_cliente=False)
+
+        r = client.post("/api/clientes", json=_cliente(correo="victima@correo.com"), headers=h)
+
+        assert r.status_code == 403
+
+    def test_una_cuenta_con_perfil_no_crea_otro(self, client, crear_usuario):
+        _, h = crear_usuario()
+
+        assert client.post("/api/clientes", json=_cliente(), headers=h).status_code == 409
+
+    def test_el_registro_sin_verificar_crea_y_vincula_su_propio_perfil(self, client, crear_usuario, db):
+        # Como RegisterModal: token provisional (correo aún sin verificar).
+        usuario, h = crear_usuario(con_cliente=False)
+        usuario.correo_electronico = "ana@correo.com"
+        usuario.verificado = False
+        db.commit()
+
+        creado = client.post("/api/clientes", json=_cliente(), headers=h)
+        vinculado = client.put(
+            f"/api/usuarios/{usuario.id_usuario}/vincular-cliente",
+            json={"id_cliente": creado.json()["id_cliente"]},
+            headers=h,
+        )
+
+        assert creado.status_code == 201
+        assert vinculado.status_code == 200
+        db.refresh(usuario)
+        assert usuario.id_cliente == creado.json()["id_cliente"]
+
+    def test_una_cuenta_sin_verificar_no_se_vincula_a_un_perfil_ajeno(self, client, crear_usuario, admin, db):
+        # Perfil creado en la oficina, sin cuenta. Alguien registra una cuenta
+        # con ese correo pero nunca lo verifica: no puede quedarse con el perfil.
+        perfil = client.post("/api/clientes", json=_cliente(), headers=admin).json()
+        usuario, h = crear_usuario(con_cliente=False)
+        usuario.correo_electronico = "ana@correo.com"
+        usuario.verificado = False
+        db.commit()
+
+        r = client.put(
+            f"/api/usuarios/{usuario.id_usuario}/vincular-cliente", json={"id_cliente": perfil["id_cliente"]}, headers=h
+        )
+
+        assert r.status_code == 403
 
     def test_un_celular_invalido_responde_422(self, client, crear_usuario):
         _, h = crear_usuario(con_cliente=False)

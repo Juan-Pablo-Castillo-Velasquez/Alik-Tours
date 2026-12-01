@@ -409,3 +409,30 @@ class TestRolesYPermisos:
         r = client.get("/api/usuarios", headers={"Authorization": f"Bearer {tokens['access_token']}"})
 
         assert r.status_code == 200
+
+    def test_un_supervisor_no_puede_darse_el_rol_admin(self, client, cuenta, db, roles, h):
+        # Escalada de privilegios: con "usuarios.gestionar" o "roles.gestionar"
+        # un supervisor podía hacerse admin o darle a su rol todos los permisos.
+        id_rol = client.post("/api/roles", json={"nombre_rol": "supervisor"}, headers=h).json()["id_rol"]
+        client.put(f"/api/roles/{id_rol}/permisos", json={"permisos": ["usuarios.gestionar"]}, headers=h)
+        u = cuenta(correo="sup2@alik.co")
+        db.execute(
+            text("UPDATE usuarios_roles SET id_rol = :r WHERE id_usuario = :u"), {"r": id_rol, "u": u.id_usuario}
+        )
+        db.commit()
+        tokens = client.post("/auth/login", json={"username": "sup2@alik.co", "password": CLAVE}).json()
+        sup = {"Authorization": f"Bearer {tokens['access_token']}"}
+        otro = cuenta(correo="otro@alik.co")
+
+        assert client.put(f"/api/usuarios/{u.id_usuario}", json={"roles": ["admin"]}, headers=sup).status_code == 403
+        assert client.put(f"/api/usuarios/{otro.id_usuario}", json={"roles": ["admin"]}, headers=sup).status_code == 403
+        assert (
+            client.post(
+                "/api/usuarios",
+                json={"username": "nuevo", "correo_electronico": "n@alik.co", "password": CLAVE, "roles": ["admin"]},
+                headers=sup,
+            ).status_code
+            == 403
+        )
+        # Sí puede gestionar cuentas que no son admin, sin darles admin.
+        assert client.put(f"/api/usuarios/{otro.id_usuario}", json={"activo": False}, headers=sup).status_code == 200

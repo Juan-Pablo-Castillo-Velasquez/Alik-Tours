@@ -84,37 +84,41 @@ def get_usuario_opcional(
         return None
 
 
-def usuario_es_admin(authorization: str | None) -> bool:
+def _roles_de_token(authorization: str | None, db: Session | None) -> list[str]:
+    """Roles de quien hace la petición. Con `db`, se leen de la base de datos
+    (no del JWT): si a un empleado le quitan el rol, deja de actuar como staff
+    en la siguiente petición y no cuando venza su token. Sin `db` se usan los
+    roles del token (endpoints de solo lectura que no tienen sesión a mano)."""
+    if not authorization:
+        return []
+    parts = authorization.split()
+    if len(parts) != 2 or parts[0].lower() != "bearer":
+        return []
+    payload = decode_access_token(parts[1])
+    if not payload:
+        return []
+    if db is None:
+        return list(payload.get("roles") or [])
+    try:
+        vigentes = _roles_vigentes(db, int(payload.get("sub")))
+    except (TypeError, ValueError):
+        return []
+    if vigentes is None or not vigentes[0]:
+        return []
+    return vigentes[1]
+
+
+def usuario_es_admin(authorization: str | None, db: Session | None = None) -> bool:
     """Mismo chequeo que require_admin (security.py) pero sin lanzar
     excepción — para combinarlo con un chequeo de propiedad ('el dueño del
     recurso O un admin'), en vez de exigir solo una de las dos cosas."""
-    if not authorization:
-        return False
-    parts = authorization.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return False
-    payload = decode_access_token(parts[1])
-    if not payload:
-        return False
-    return "admin" in (payload.get("roles") or [])
+    return "admin" in _roles_de_token(authorization, db)
 
 
-def usuario_es_staff(authorization: str | None) -> bool:
+def usuario_es_staff(authorization: str | None, db: Session | None = None) -> bool:
     """Igual que usuario_es_admin, pero también deja pasar a "empleado"
-    (asesor) -- para los mismos endpoints de solo lectura que ya usa el
-    admin y que ahora reutiliza el panel recortado del empleado (ver
-    require_empleado en security.py). usuario_es_admin se deja intacto: lo
-    siguen usando los pocos lugares que de verdad deben ser SOLO admin
-    (ej. vincular una cuenta de usuario a un cliente)."""
-    if not authorization:
-        return False
-    parts = authorization.split()
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        return False
-    payload = decode_access_token(parts[1])
-    if not payload:
-        return False
-    roles = payload.get("roles") or []
+    (asesor). Pasar `db` en todo lo que escribe (reservas, pagos, vínculos)."""
+    roles = _roles_de_token(authorization, db)
     return "admin" in roles or "empleado" in roles
 
 
