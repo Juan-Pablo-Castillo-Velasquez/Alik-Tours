@@ -147,19 +147,6 @@ def health_check(db: Session = Depends(get_db)):
 
 
 # ============================================================================
-# CORS
-# ============================================================================
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=get_cors_origins(),
-    allow_origin_regex=VERCEL_PREVIEW_REGEX,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# ============================================================================
 # MIDDLEWARES + MANEJADOR DE ERRORES GLOBAL
 # ============================================================================
 # La lógica de cada uno vive en su propio módulo (app/middlewares/ y
@@ -174,6 +161,24 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.middleware("http")(seguridad_middleware)
 app.exception_handler(Exception)(global_exception_handler)
 app.middleware("http")(log_requests)
+
+# ============================================================================
+# CORS
+# ============================================================================
+# Se registra DESPUÉS de los demás middlewares para que sea el más externo:
+# así también las respuestas que ellos generan (el 429 del límite de envíos)
+# llevan las cabeceras CORS. Antes el navegador las bloqueaba y la página
+# solo veía "Failed to fetch" en vez del mensaje de "espera un minuto".
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_cors_origins(),
+    allow_origin_regex=VERCEL_PREVIEW_REGEX,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 # ============================================================================
 # ROUTERS

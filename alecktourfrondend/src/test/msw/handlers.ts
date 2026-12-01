@@ -8,6 +8,8 @@ import { http, HttpResponse } from "msw";
 export const API = "http://api.test";
 
 export const handlers = [
+  // Chequeo de salud: los envíos de login/registro esperan a que el backend responda.
+  http.get(`${API}/health`, () => HttpResponse.json({ status: "ok" })),
   // GET /api/paquetes: lista pública (Packages.tsx)
   http.get(`${API}/api/paquetes`, () =>
     HttpResponse.json([

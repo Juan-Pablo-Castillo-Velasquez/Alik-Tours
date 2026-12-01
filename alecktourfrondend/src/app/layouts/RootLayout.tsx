@@ -4,6 +4,7 @@ import { Plane } from "lucide-react";
 import { Toaster } from "../components/ui/sonner";
 import ConfirmacionGlobal from "../components/ui/ConfirmacionGlobal";
 import AvisoLimiteEnvios from "../components/ui/AvisoLimiteEnvios";
+import AvisoServidorDespertando from "../components/ui/AvisoServidorDespertando";
 import PanelAccesibilidad from "../components/accesibilidad/PanelAccesibilidad";
 import SaltarContenido from "../components/accesibilidad/SaltarContenido";
 import AsistenteVoz from "../components/accesibilidad/AsistenteVoz";
@@ -37,6 +38,7 @@ export default function RootLayout() {
             <Toaster />
             <ConfirmacionGlobal />
             <AvisoLimiteEnvios />
+            <AvisoServidorDespertando />
             {/* La nieve (y demás partículas de temporada) va DETRÁS del
                 contenido: la capa del ambiente tiene z-index -1 (ver
                 temporada.css), así los copos solo se ven en el fondo y pasan

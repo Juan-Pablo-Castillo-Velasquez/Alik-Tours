@@ -19,11 +19,12 @@ export async function apiLogin(username: string, password: string) {
   // de Node, que no acepta el URLSearchParams de jsdom como cuerpo).
   const body = new URLSearchParams({ username, password }).toString();
 
-  const response = await fetch(`${BASE_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
+  await esperarServidor();
+  const response = await fetchConReintentos(
+    `${BASE_URL}/auth/login`,
+    { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body },
+    false,
+  );
 
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
@@ -85,6 +86,73 @@ const escriturasEnCurso = new Map<string, Promise<unknown>>();
 
 /** Evento global cuando el servidor corta por exceso de envíos (429). */
 export const EVENTO_LIMITE = "api:limite-envios";
+
+// ─── Arranque en frío del backend ────────────────────────────────────────────
+// En el plan gratuito de Render el backend se apaga tras ~15 min sin visitas
+// y tarda hasta un minuto en volver. Mientras arranca, las peticiones fallan
+// con "Failed to fetch" (o 502/503/504). Las LECTURAS se reintentan solas
+// durante ese minuto y se avisa una sola vez "estamos despertando el
+// servidor"; las escrituras nunca se repiten solas (no duplicar reservas).
+export const EVENTO_DESPERTANDO = "api:despertando";
+export const EVENTO_DESPIERTO = "api:despierto";
+export const MENSAJE_SIN_CONEXION =
+  "No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo en un momento.";
+const ESPERAS_REINTENTO_MS = [1500, 3000, 5000, 8000, 10000, 12000, 15000];
+const ESTADOS_ARRANCANDO = new Set([502, 503, 504]);
+let despertando = false;
+let ultimaRespuestaOk = 0;
+
+function avisarDespertando(activo: boolean) {
+  if (despertando === activo || typeof window === "undefined") return;
+  despertando = activo;
+  window.dispatchEvent(new Event(activo ? EVENTO_DESPERTANDO : EVENTO_DESPIERTO));
+}
+
+const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** fetch con reintentos para lecturas mientras el backend arranca. */
+export async function fetchConReintentos(url: string, init: RequestInit, reintentar: boolean): Promise<Response> {
+  for (let intento = 0; ; intento++) {
+    try {
+      const r = await fetch(url, init);
+      // Solo se reintenta el 502/503/504 del proxy de Render (HTML o vacío),
+      // no un error real de nuestra API, que siempre viene en JSON.
+      const esDelProxy = !(r.headers.get("content-type") ?? "").includes("application/json");
+      if (reintentar && ESTADOS_ARRANCANDO.has(r.status) && esDelProxy && intento < ESPERAS_REINTENTO_MS.length) {
+        avisarDespertando(true);
+        await dormir(ESPERAS_REINTENTO_MS[intento]);
+        continue;
+      }
+      avisarDespertando(false);
+      if (r.status < 500) ultimaRespuestaOk = Date.now();
+      return r;
+    } catch (e) {
+      // AbortError: la pantalla canceló la petición; no es un fallo de red.
+      if ((e as Error)?.name === "AbortError") throw e;
+      if (!reintentar || intento >= ESPERAS_REINTENTO_MS.length) {
+        avisarDespertando(false);
+        throw new Error(MENSAJE_SIN_CONEXION, { cause: e });
+      }
+      avisarDespertando(true);
+      await dormir(ESPERAS_REINTENTO_MS[intento]);
+    }
+  }
+}
+
+/** Antes de un envío (login, registro…): si no hemos oído al servidor en los
+ * últimos 2 minutos, espera a que /health responda, para no mandar el
+ * formulario a un backend que todavía está arrancando. */
+export async function esperarServidor(): Promise<void> {
+  if (Date.now() - ultimaRespuestaOk < 120_000) return;
+  await fetchConReintentos(`${BASE_URL}/health`, { cache: "no-store" }, true);
+}
+
+/** Despierta el backend apenas carga la página (sin esperar a que cada
+ * pantalla pida sus datos): así el arranque en frío empieza cuanto antes. */
+export function despertarServidor(): void {
+  if (typeof window === "undefined" || !BASE_URL) return;
+  fetch(`${BASE_URL}/health`, { method: "GET", cache: "no-store" }).catch(() => {});
+}
 
 export async function apiFetch<T>(
   endpoint: string,
@@ -165,7 +233,8 @@ async function apiFetchRed<T>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, { ...options, headers });
+  const metodoRed = (options.method || "GET").toUpperCase();
+  const response = await fetchConReintentos(url, { ...options, headers }, metodoRed === "GET" || metodoRed === "HEAD");
 
   if (!response.ok) {
     let errorData: any = {};
