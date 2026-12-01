@@ -49,7 +49,7 @@ export default function ProfileHero({ usuario, clienteData, reservas, bloqueado 
   ];
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-primary via-[color-mix(in_oklab,var(--primary)_85%,black)] to-[color-mix(in_oklab,var(--primary)_55%,black)] text-primary-foreground">
+    <section className="relative overflow-hidden bg-gradient-to-br from-[var(--superficie-marca)] via-[color-mix(in_oklab,var(--superficie-marca)_85%,black)] to-[color-mix(in_oklab,var(--superficie-marca)_55%,black)] text-primary-foreground">
       <div className="group absolute inset-0">
         <AdornoTarjeta tamano="lg" />
       </div>

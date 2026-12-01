@@ -80,7 +80,7 @@ export default function PackageResultCard({ pkg, index = 0 }: PackageResultCardP
           <div className="mt-3 flex items-end justify-between border-t border-border pt-3">
             <div>
               <p className="text-[10px] text-muted-foreground">Desde · por persona</p>
-              <p className="text-lg font-extrabold tracking-tight text-primary">
+              <p className="text-lg font-extrabold tracking-tight text-foreground">
                 ${pkg.precio_base.toLocaleString("es-CO")}
               </p>
             </div>

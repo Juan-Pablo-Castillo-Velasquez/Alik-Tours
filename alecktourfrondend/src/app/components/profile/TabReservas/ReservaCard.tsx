@@ -197,7 +197,7 @@ const ReservaCard = forwardRef<HTMLDivElement, Props>(function ReservaCard(
                   Pagado <b className="text-foreground">{pesos(pagado)}</b> de {pesos(total)}
                 </span>
                 {debe ? (
-                  <span className="font-semibold text-primary">Saldo {pesos(saldo)}</span>
+                  <span className="font-semibold text-foreground">Saldo {pesos(saldo)}</span>
                 ) : (
                   porcentaje >= 100 && <span className="font-semibold text-success">Pagada</span>
                 )}

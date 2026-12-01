@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { Tema, temaService } from "../services/tema.service";
+import { equilibrarColor, FRANJAS } from "../utils/equilibrarColor";
 
 interface TemaContextType {
   temaActivo: Tema | null;
@@ -93,21 +94,30 @@ function aplicarTemaEnDOM(tema: Tema | null): void {
     document.head.appendChild(styleTag);
   }
 
+  // Los colores del admin se llevan a la franja de la marca (mismo tono,
+  // menos saturación): un rojo navideño encendido no cubre toda la página.
+  const c = {
+    primarioClaro: equilibrarColor(tema.color_primario_claro, FRANJAS.primarioClaro),
+    primarioOscuro: equilibrarColor(tema.color_primario_oscuro, FRANJAS.primarioOscuro),
+    secundarioClaro: equilibrarColor(tema.color_secundario_claro, FRANJAS.secundarioClaro),
+    secundarioOscuro: equilibrarColor(tema.color_secundario_oscuro, FRANJAS.secundarioOscuro),
+  };
+
   const selector = `[${ATTR}="${tema.clave}"]`;
   styleTag.textContent = `
 ${selector} {
-  --primary: ${tema.color_primario_claro};
-  --primary-rgb: ${hexToRgb(tema.color_primario_claro)};
-  --gold: ${tema.color_secundario_claro};
-  --gold-rgb: ${hexToRgb(tema.color_secundario_claro)};
-  --gold-surface: ${tema.color_secundario_oscuro};
-  --gold-surface-rgb: ${hexToRgb(tema.color_secundario_oscuro)};
+  --primary: ${c.primarioClaro};
+  --primary-rgb: ${hexToRgb(c.primarioClaro)};
+  --gold: ${c.secundarioClaro};
+  --gold-rgb: ${hexToRgb(c.secundarioClaro)};
+  --gold-surface: ${c.secundarioOscuro};
+  --gold-surface-rgb: ${hexToRgb(c.secundarioOscuro)};
 }
 .dark${selector} {
-  --primary: ${tema.color_primario_oscuro};
-  --primary-rgb: ${hexToRgb(tema.color_primario_oscuro)};
-  --gold: ${tema.color_secundario_oscuro};
-  --gold-rgb: ${hexToRgb(tema.color_secundario_oscuro)};
+  --primary: ${c.primarioOscuro};
+  --primary-rgb: ${hexToRgb(c.primarioOscuro)};
+  --gold: ${c.secundarioOscuro};
+  --gold-rgb: ${hexToRgb(c.secundarioOscuro)};
 }
 
 /* Antes esto también reteñía el FONDO de .navbar-surface con más

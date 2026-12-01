@@ -7,6 +7,11 @@
      aplicados, así el navbar puede invertir sus tokens y sus menús
      recuperar los originales. */
   --nav-bg: var(--primary);
+  /* Superficies grandes de color (navbar, cabecera del perfil). Con la
+     marca es el vino de siempre; con una temporada se oscurece hacia un
+     casi negro cálido para que el color del tema acompañe en vez de cubrir
+     toda la pantalla (ver la regla [data-tema-temporada] más abajo). */
+  --superficie-marca: var(--primary);
   --sitio-primary: var(--primary);
   --sitio-primary-rgb: var(--primary-rgb);
   --sitio-primary-foreground: var(--primary-foreground);
@@ -977,4 +982,12 @@
   textarea {
     font-size: max(16px, 1em);
   }
+}
+
+/* Temporada activa: el color del tema vive en acentos (botones, íconos,
+   franja superior) y las superficies grandes van más profundas. Evita que
+   un tema rojo pinte media pantalla y canse la vista. */
+[data-tema-temporada] {
+  --nav-bg: color-mix(in srgb, var(--primary) 62%, #17100f);
+  --superficie-marca: color-mix(in srgb, var(--primary) 62%, #17100f);
 }

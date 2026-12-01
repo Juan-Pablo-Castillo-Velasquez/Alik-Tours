@@ -792,7 +792,7 @@ export default function HotelDetail() {
                             <p className="text-xs text-muted-foreground font-medium mb-1">
                               Precio por 1 noche
                             </p>
-                            <p className="text-2xl font-bold text-primary mb-1">
+                            <p className="text-2xl font-bold text-foreground mb-1">
                               $
                               {Number(hab.precio_noche).toLocaleString("es-CO")}
                             </p>
@@ -957,7 +957,7 @@ export default function HotelDetail() {
                   <div className="border-t border-border pt-4 flex justify-between items-end">
                     <span className="font-bold text-foreground">{nochesBusqueda > 0 ? "Total" : "Por noche"}</span>
                     <div className="text-right">
-                      <span className="text-2xl font-black text-primary">
+                      <span className="text-2xl font-black text-foreground">
                         $
                         {(
                           (selectedHabitacion?.precio_noche ?? precioMin ?? 0) * Math.max(nochesBusqueda, 1)

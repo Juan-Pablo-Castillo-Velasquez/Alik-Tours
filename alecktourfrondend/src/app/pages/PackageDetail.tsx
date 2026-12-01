@@ -567,7 +567,7 @@ export default function PackageDetail() {
                     <div key={o.id_oferta} className="rounded-xl bg-muted/40 p-4 text-sm">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <p className="font-semibold text-foreground">{rutaOferta(o)}</p>
-                        {pkg.modalidad_vuelo === "opcional" && <p className="font-bold text-primary">+${Number(o.precio_adulto).toLocaleString("es-CO")} <span className="text-xs font-normal text-muted-foreground">por adulto</span></p>}
+                        {pkg.modalidad_vuelo === "opcional" && <p className="font-bold text-foreground">+${Number(o.precio_adulto).toLocaleString("es-CO")} <span className="text-xs font-normal text-muted-foreground">por adulto</span></p>}
                       </div>
                       <p className="text-muted-foreground">
                         Ida: {o.fecha_salida}{hora(o.hora_salida) ? ` · ${hora(o.hora_salida)}` : ""}
@@ -826,7 +826,7 @@ export default function PackageDetail() {
                   {pkg.unidad_precio === "por_paquete" ? "Precio del paquete" : "Precio por adulto"}
                 </p>
                 <div className="flex items-end gap-2">
-                  <span className="text-4xl font-bold text-primary">
+                  <span className="text-4xl font-bold text-foreground">
                     ${pkg.precio_base.toLocaleString("es-CO")}
                   </span>
                 </div>

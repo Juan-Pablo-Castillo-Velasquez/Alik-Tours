@@ -194,7 +194,7 @@ export default function VueloDetalle() {
           <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
             <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
               <p className="text-xs text-muted-foreground">Por adulto</p>
-              <p className="text-3xl font-bold text-primary">{pesosVuelo(o.precio_adulto)}</p>
+              <p className="text-3xl font-bold text-foreground">{pesosVuelo(o.precio_adulto)}</p>
               <p className="text-[11px] text-muted-foreground">
                 {o.precio_nino != null ? `Niño ${pesosVuelo(o.precio_nino)}` : "Niños pagan tarifa de adulto"}
                 {o.precio_infante != null ? ` · Infante ${o.precio_infante === 0 ? "sin costo" : pesosVuelo(o.precio_infante)}` : ""}

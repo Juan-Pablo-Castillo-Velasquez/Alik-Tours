@@ -208,8 +208,8 @@ export function Variacion({ t, invertir = false }: { t: TendenciaValor; invertir
     bueno == null
       ? "bg-muted text-muted-foreground"
       : bueno
-        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-        : "bg-rose-500/10 text-rose-600 dark:text-rose-400";
+        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+        : "bg-rose-500/10 text-rose-700 dark:text-rose-400";
   return (
     <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${color}`}>
       <Icono className="h-3 w-3" aria-hidden="true" />

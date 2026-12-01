@@ -148,7 +148,7 @@ export default function AgregarVuelo({ ciudad, checkin, checkout, seleccion, onC
                           </span>
                         </span>
                         <span className="text-right">
-                          <span className="block text-sm font-bold text-primary">{pesos(v.precio_adulto)}</span>
+                          <span className="block text-sm font-bold text-foreground">{pesos(v.precio_adulto)}</span>
                           <span className="block text-[11px] text-muted-foreground">por adulto</span>
                         </span>
                       </button>

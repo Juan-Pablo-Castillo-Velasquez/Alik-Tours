@@ -160,7 +160,7 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
     <div className="space-y-5">
       {totalPagado > 0 ? (
         <div className="rounded-xl border border-border p-4 text-sm">
-          <p>Ya pagaste <b>{pesos(totalPagado)}</b>. Falta el saldo de <b className="text-primary">{pesos(saldo)}</b>.</p>
+          <p>Ya pagaste <b>{pesos(totalPagado)}</b>. Falta el saldo de <b className="text-foreground">{pesos(saldo)}</b>.</p>
         </div>
       ) : (
         <fieldset className="space-y-2">

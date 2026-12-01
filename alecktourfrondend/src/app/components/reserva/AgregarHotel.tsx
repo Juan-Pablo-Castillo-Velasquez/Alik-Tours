@@ -167,7 +167,7 @@ export default function AgregarHotel({ ciudad, llegada, regreso, personas, onCam
                       </p>
                     </div>
                     <p className="text-right text-xs text-muted-foreground">
-                      desde <b className="block text-sm text-primary">{pesos(h.desde)}</b>
+                      desde <b className="block text-sm text-foreground">{pesos(h.desde)}</b>
                     </p>
                   </div>
                   <div className="divide-y divide-border">

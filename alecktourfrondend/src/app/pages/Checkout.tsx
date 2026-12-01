@@ -1168,7 +1168,7 @@ export default function Checkout() {
                     <div className="mt-4 rounded-xl border border-border bg-card p-4 text-sm">
                       <p className="flex items-center justify-between gap-2 font-bold">
                         <span>{`Vuelo ${vuelo.origen_ciudad} → ${vuelo.destino_ciudad}`}</span>
-                        <span className="text-primary">{`$${Math.round(totalVuelo).toLocaleString('es-CO')}`}</span>
+                        <span className="text-foreground">{`$${Math.round(totalVuelo).toLocaleString('es-CO')}`}</span>
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {`${vuelo.aerolinea || 'Aerolínea por confirmar'} · Ida ${formatFechaCorta(vuelo.fecha_salida)}${vuelo.fecha_regreso ? ` · Regreso ${formatFechaCorta(vuelo.fecha_regreso)}` : ''} · ${pasajerosVuelo.length} pasajeros`}
@@ -1251,7 +1251,7 @@ export default function Checkout() {
                               <span className="font-semibold text-sm md:text-base text-foreground">Pago diferido (50% anticipo)</span>
                               <Sparkles className="w-4 h-4 text-chart-2" />
                             </div>
-                            <span className="text-base md:text-lg font-bold text-primary">
+                            <span className="text-base md:text-lg font-bold text-foreground">
                               ${(totalPrice * 0.5).toLocaleString('es-CO')}
                             </span>
                           </div>
@@ -1610,7 +1610,7 @@ export default function Checkout() {
               <div className="mt-4 p-4 bg-primary/5 rounded-xl border border-primary/10">
                 <div className="flex justify-between items-center gap-2">
                   <span className="font-semibold text-xs md:text-sm text-foreground">Cargos actuales</span>
-                  <span className="text-xl md:text-2xl font-bold text-primary tracking-tight">
+                  <span className="text-xl md:text-2xl font-bold text-foreground tracking-tight">
                     ${paymentAmount.toLocaleString('es-CO')}
                   </span>
                 </div>
