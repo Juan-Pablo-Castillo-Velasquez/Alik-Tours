@@ -21,6 +21,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.core.agencia import fijar_agencia
 from app.core.database import get_db
 from app.core.deps import exigir_propietario_o_admin, get_usuario_verificado
 from app.core.security import require_admin
@@ -46,7 +47,7 @@ from app.services.pasarelas import (
     obtener_pasarela,
     stripe_activo,
 )
-from app.services.webhook_pagos import procesar_evento
+from app.services.webhook_pagos import agencia_del_evento, procesar_evento
 
 router = APIRouter(prefix="/api", tags=["Pagos con pasarela"])
 logger = logging.getLogger(__name__)
@@ -203,6 +204,12 @@ async def webhook_stripe(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(status_code=400, content={"detail": "Firma inválida"})
 
     try:
+        # La agencia sale del pago, no de la cabecera ni del dominio (Stripe
+        # llama siempre a la misma URL): se fija para todo lo que sigue
+        # (caché, notificaciones, facturación).
+        agencia = await run_in_threadpool(agencia_del_evento, db, "stripe", evento)
+        if agencia is not None:
+            fijar_agencia(agencia)
         resultado = await run_in_threadpool(procesar_evento, db, "stripe", evento)
     except Exception:
         db.rollback()

@@ -107,12 +107,13 @@ async def _ciclo_vencimiento_reservas() -> None:
     from fastapi.concurrency import run_in_threadpool
 
     from app.core.database import SessionLocal
-    from app.services.ciclo_pago import vencer_reservas_seguro
+    from app.services.ciclo_pago import vencer_reservas_todas_las_agencias
 
     def _una_pasada() -> None:
         db = SessionLocal()
         try:
-            vencer_reservas_seguro(db)
+            # Multi-agencia: una pasada por agencia, cada una con su contexto.
+            vencer_reservas_todas_las_agencias(db)
         finally:
             db.close()
 
