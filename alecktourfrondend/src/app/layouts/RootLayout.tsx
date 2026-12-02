@@ -9,6 +9,7 @@ import PanelAccesibilidad from "../components/accesibilidad/PanelAccesibilidad";
 import SaltarContenido from "../components/accesibilidad/SaltarContenido";
 import AsistenteVoz from "../components/accesibilidad/AsistenteVoz";
 import AnunciadorRuta from "../components/accesibilidad/AnunciadorRuta";
+import SeoRuta from "../components/seo/SeoRuta";
 import ImagenesRotas from "../components/ImagenesRotas";
 import { AuthModalProvider } from "../context/AuthModalContext";
 import WhatsAppButton from "../components/WhatsAppButton";
@@ -34,6 +35,7 @@ export default function RootLayout() {
         <AuthModalProvider>
             <SaltarContenido />
             <AnunciadorRuta />
+            <SeoRuta />
             <ImagenesRotas />
             <Toaster />
             <ConfirmacionGlobal />

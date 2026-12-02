@@ -33,6 +33,9 @@ import Navbar from "../components/Navbar";
 import PackageResultCard from "../components/PackageResultCard";
 import { resolveFotoUrl } from "../components/admin/types";
 import { useTema } from "../context/TemaContext";
+import { useSitio } from "../context/SitioContext";
+import { useSeoMeta } from "../hooks/useSeoMeta";
+import { esquemaMigas, esquemaPaquete, recortar } from "../utils/seo";
 import { HotelDetailResponse, hotelService } from "../services/hotel.service";
 import { ETIQUETA_CLASE, hora, rutaOferta } from "../services/vuelo.service";
 import {
@@ -223,6 +226,31 @@ export default function PackageDetail() {
       .then(setResenas)
       .catch(() => setResenas([]));
   }, [pkg]);
+
+  // SEO: título, descripción, imagen y datos estructurados (TouristTrip con
+  // su oferta + migas). Antes la ficha del paquete no tenía título propio.
+  const { sitio } = useSitio();
+  const fotosSeo = pkg
+    ? [pkg.imagen_url, ...pkg.imagenes.map((i) => i.url)].filter(Boolean).map((u) => resolveFotoUrl(u) ?? String(u))
+    : [];
+  useSeoMeta({
+    title: pkg ? pkg.nombre_paquete : notFound ? "Paquete no encontrado" : "Paquete",
+    description: pkg ? recortar(pkg.descripcion, 160) : undefined,
+    path: id ? `/package/${id}` : undefined,
+    imagen: fotosSeo[0],
+    tipo: pkg ? "product" : "website",
+    noIndex: notFound,
+    jsonLd: pkg
+      ? [
+          esquemaPaquete({ ...pkg, imagenes: fotosSeo }, sitio),
+          esquemaMigas([
+            { nombre: "Inicio", ruta: "/" },
+            { nombre: "Paquetes", ruta: "/packages" },
+            { nombre: pkg.nombre_paquete, ruta: `/package/${pkg.id_paquete}` },
+          ]),
+        ]
+      : null,
+  });
 
   if (loading) {
     return (

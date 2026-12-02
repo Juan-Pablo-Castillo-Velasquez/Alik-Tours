@@ -1,5 +1,8 @@
 import Footer from "../components/Footer";
+import { useSeoMeta } from "../hooks/useSeoMeta";
 export default function NotFound() {
+    // Un 404 nunca debe indexarse (el SPA responde 200 en cualquier ruta).
+    useSeoMeta({ title: "Página no encontrada", noIndex: true });
     return (
         <>
         <main id="contenido-principal" tabIndex={-1} className="flex min-h-screen outline-none w-full flex-col items-center justify-center bg-background px-6 text-center">
