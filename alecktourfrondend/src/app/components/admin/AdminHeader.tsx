@@ -1,5 +1,5 @@
 import BrandLogo from "../BrandLogo";
-import { BRAND } from "../../config/brand";
+import { useSitio } from "../../context/SitioContext";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
@@ -77,6 +77,7 @@ export default function AdminHeader({
   onNavigate,
   searchData,
 }: AdminHeaderProps) {
+  const nombreSitio = useSitio().sitio.nombre_comercial;
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [fotoError, setFotoError] = useState(false);
@@ -170,7 +171,7 @@ export default function AdminHeader({
         <span className="bg-white rounded-full p-0.5">
           <BrandLogo size={32} />
         </span>
-        <span className="text-white font-bold text-lg hidden sm:block">{BRAND.name}</span>
+        <span className="text-white font-bold text-lg hidden sm:block">{nombreSitio}</span>
       </Link>
 
       {/* Breadcrumb dinámico */}

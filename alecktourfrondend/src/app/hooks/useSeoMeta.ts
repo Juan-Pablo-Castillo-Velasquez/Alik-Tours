@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useSitio } from "../context/SitioContext";
 
 interface SeoMetaOptions {
   title: string;
@@ -7,7 +8,9 @@ interface SeoMetaOptions {
   path?: string;
 }
 
-const SITE_NAME = "Alik Tours";
+// El nombre del sitio (sufijo del <title> y og:site_name) es el nombre
+// comercial que el admin configura en "Sitio web" (SitioContext); por
+// defecto, "Alik Tours".
 // Dominio real donde está desplegado el sitio hoy (Vercel) — el mismo que
 // se verificó en Google Search Console. Si más adelante se conecta un
 // dominio propio (ej. Alik Tours.com), actualizar este valor junto con
@@ -43,9 +46,11 @@ function setCanonical(href: string) {
 // Google se ve distinto) y para que Search Console indexe contenido único
 // en vez de páginas que parecen duplicadas entre sí.
 export function useSeoMeta({ title, description, path }: SeoMetaOptions) {
+  const nombreSitio = useSitio().sitio.nombre_comercial;
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+    const fullTitle = title ? `${title} | ${nombreSitio}` : nombreSitio;
     document.title = fullTitle;
+    setMetaByAttr("property", "og:site_name", nombreSitio);
 
     setMetaByAttr("property", "og:title", fullTitle);
     setMetaByAttr("name", "twitter:title", fullTitle);
@@ -61,5 +66,5 @@ export function useSeoMeta({ title, description, path }: SeoMetaOptions) {
       setCanonical(url);
       setMetaByAttr("property", "og:url", url);
     }
-  }, [title, description, path]);
+  }, [title, description, path, nombreSitio]);
 }
