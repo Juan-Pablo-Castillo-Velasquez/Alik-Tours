@@ -42,13 +42,17 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = join(__dirname, "..", "dist");
-const SITE_URL = "https://alik-tours.vercel.app";
+// Dominio de las canónicas: VITE_SITE_URL en el build (cada agencia el suyo).
+const SITE_URL = (process.env.VITE_SITE_URL || process.env.SITE_URL || "https://alik-tours.vercel.app").replace(/\/+$/, "");
 const SITE_NAME = "Alik Tours";
 
 // path -> { title, description } | null
 // null = todavía sin copy propio -- solo se corrige canonical/og:url.
 const ROUTES = {
   "/search": null,
+  "/vuelos": null,
+  "/como-reservar": null,
+  "/accesibilidad": null,
   "/packages": {
     title: "Paquetes de viaje",
     description:
