@@ -373,6 +373,7 @@ export default function TabMensajes({ reservas = [], reservaIdInicial = null }: 
               </button>
               <div className="flex-1 flex flex-col gap-1">
                 <textarea maxLength={2000}
+                  aria-label="Escribe tu mensaje"
                   ref={textareaRef}
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}

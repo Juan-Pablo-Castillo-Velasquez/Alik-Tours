@@ -647,6 +647,7 @@ export default function SearchResults() {
 
           <input maxLength={100}
             type="text"
+            aria-label="Buscar ciudad"
             value={ciudadSearch}
             onChange={(e) =>
               setCiudadSearch(e.target.value)

@@ -1448,6 +1448,8 @@ export default function Checkout() {
                     <div className="relative w-full max-w-[160px]">
                       <input
                         type={showPin ? 'text' : 'password'} inputMode="numeric" placeholder="••••"
+                        aria-label="PIN de seguridad"
+                        autoComplete="off"
                         value={securityPin}
                         onChange={(e) => setSecurityPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                         maxLength={6}
@@ -1472,6 +1474,8 @@ export default function Checkout() {
                       <div className="mt-3">
                         <input
                           type={showPin ? 'text' : 'password'} inputMode="numeric" placeholder="Repite el PIN"
+                          aria-label="Repite el PIN de seguridad"
+                          autoComplete="off"
                           value={securityPinConfirm}
                           onChange={(e) => setSecurityPinConfirm(e.target.value.replace(/\D/g, '').slice(0, 6))}
                           maxLength={6}
