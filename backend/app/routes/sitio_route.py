@@ -9,7 +9,7 @@ Administración (require_admin), bajo /api/admin/...: ver cada ruta.
 Cada escritura invalida la caché pública al instante.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -17,9 +17,12 @@ from sqlalchemy.orm import Session
 from app.core.cache import delete_pattern, get_cached, set_cached
 from app.core.database import get_db
 from app.core.exceptions import NotFoundError
+from app.core.file_validation import validar_y_leer_archivo
+from app.core.image_storage import borrar_imagen, guardar_imagen
 from app.core.security import require_admin
 from app.models.sitio_model import Pagina
 from app.repositories.sitio_repository import (
+    SITIO_POR_DEFECTO,
     OrdenInvalidoError,
     PaginaRepository,
     ReglaPaginaError,
@@ -43,6 +46,7 @@ from app.schemas.sitio_schema import (
     SitioUpdate,
     validar_datos,
 )
+from app.services import marca
 
 router = APIRouter(prefix="/api", tags=["Sitio web"])
 
@@ -85,6 +89,7 @@ def get_sitio(db: Session = Depends(get_db)):
         return cached
     data = SitioResponse.model_validate(SitioRepository.get_o_defecto(db)).model_dump(mode="json")
     set_cached(SITIO_CACHE_KEY, data, ttl_seconds=SITIO_CACHE_TTL)
+    marca.recordar(data)
     return data
 
 
@@ -128,8 +133,90 @@ def get_sitio_admin(db: Session = Depends(get_db), admin_id: int = Depends(requi
 
 @router.put("/admin/sitio", response_model=SitioResponse)
 def update_sitio(datos: SitioUpdate, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
+    anterior = SitioRepository.get(db)
+    imagenes_previas = {c: getattr(anterior, c, None) for c in IMAGENES_SITIO.values()} if anterior else {}
     sitio = SitioRepository.guardar(db, datos.model_dump())
     delete_pattern("sitio:*")
+    marca.recordar(sitio)
+    # Si el admin quitó o cambió a mano la URL de una imagen subida, el
+    # archivo viejo ya no lo usa nadie: se borra (solo los de /uploads/sitio
+    # o Cloudinary; nunca un archivo público del frontend).
+    for campo, previa in imagenes_previas.items():
+        if previa and previa != getattr(sitio, campo):
+            _borrar_imagen_sitio(previa)
+    return sitio
+
+
+# ===================== ADMIN: logo y favicon por archivo =====================
+# PNG, JPG o WebP de hasta 1 MB. SVG se rechaza: puede llevar scripts y no
+# hay un saneador confiable en el proyecto. El tipo se comprueba con los
+# bytes reales del archivo (file_validation.py), no con lo que diga el
+# navegador. Se guarda con el mismo mecanismo que banners y hoteles
+# (Cloudinary si está configurado; si no, disco en /uploads/sitio).
+IMAGENES_SITIO = {"logo": "logo_url", "favicon": "favicon_url"}
+IMAGEN_SITIO_TIPOS = {"image/png", "image/jpeg", "image/jpg", "image/webp"}
+IMAGEN_SITIO_MAX_BYTES = 1024 * 1024
+IMAGEN_SITIO_CARPETA = "sitio"
+IMAGEN_SITIO_PREFIJO = "/uploads/sitio"
+MENSAJE_TIPO_IMAGEN = "Sube una imagen PNG, JPG o WebP (SVG no se admite por seguridad)."
+
+
+def _borrar_imagen_sitio(url: str | None) -> None:
+    if url and (url.startswith(IMAGEN_SITIO_PREFIJO + "/") or url.startswith("http")):
+        borrar_imagen(url, carpeta=IMAGEN_SITIO_CARPETA, public_path_prefix=IMAGEN_SITIO_PREFIJO)
+
+
+def _campo_imagen(tipo: str) -> str:
+    campo = IMAGENES_SITIO.get(tipo)
+    if campo is None:
+        raise HTTPException(status_code=404, detail="Solo se pueden subir el logo o el favicon")
+    return campo
+
+
+def _sitio_para_editar(db: Session):
+    sitio = SitioRepository.get(db)
+    if sitio is None:
+        sitio = SitioRepository.guardar(db, dict(SITIO_POR_DEFECTO))
+    return sitio
+
+
+@router.post("/admin/sitio/imagen/{tipo}", response_model=SitioResponse)
+async def subir_imagen_sitio(
+    tipo: str,
+    archivo: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    admin_id: int = Depends(require_admin),
+):
+    """Sube el logo o el favicon, lo deja guardado en la identidad y borra
+    el archivo anterior si también era una subida. Devuelve la identidad."""
+    campo = _campo_imagen(tipo)
+    contenido, extension = await validar_y_leer_archivo(
+        archivo,
+        tipos_permitidos=IMAGEN_SITIO_TIPOS,
+        mensaje_tipo=MENSAJE_TIPO_IMAGEN,
+        tamano_maximo_bytes=IMAGEN_SITIO_MAX_BYTES,
+    )
+    url = guardar_imagen(contenido, extension, carpeta=IMAGEN_SITIO_CARPETA, public_path_prefix=IMAGEN_SITIO_PREFIJO)
+    sitio = _sitio_para_editar(db)
+    previa = getattr(sitio, campo)
+    sitio = SitioRepository.guardar(db, {campo: url})
+    _borrar_imagen_sitio(previa)
+    delete_pattern("sitio:*")
+    marca.recordar(sitio)
+    return sitio
+
+
+@router.delete("/admin/sitio/imagen/{tipo}", response_model=SitioResponse)
+def quitar_imagen_sitio(tipo: str, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
+    """Quita el logo o el favicon (el sitio muestra la inicial o el ícono
+    por defecto) y borra el archivo si era una subida."""
+    campo = _campo_imagen(tipo)
+    sitio = _sitio_para_editar(db)
+    previa = getattr(sitio, campo)
+    sitio = SitioRepository.guardar(db, {campo: None})
+    _borrar_imagen_sitio(previa)
+    delete_pattern("sitio:*")
+    marca.recordar(sitio)
     return sitio
 
 
