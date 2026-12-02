@@ -10,7 +10,7 @@ interface Props {
 export default function Estrellas({ valor, onChange, size = 16 }: Props) {
   if (!onChange) {
     return (
-      <span className="inline-flex gap-0.5" aria-label={`${valor} de 5 estrellas`}>
+      <span className="inline-flex gap-0.5" role="img" aria-label={`${valor} de 5 estrellas`}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Star
             key={n}

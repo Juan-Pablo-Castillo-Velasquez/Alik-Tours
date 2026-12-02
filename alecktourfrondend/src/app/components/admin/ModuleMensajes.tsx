@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EnlaceAdjunto, ImagenAdjunto } from "../shared/AdjuntoChat";
+import ImageLightbox from "../ui/ImageLightbox";
 import { CalendarDays, Check, ChevronUp, Circle, Copy, CreditCard, Download, FileText, Info, Mail, MapPin, MessageCircle, Paperclip, Phone, Receipt, Search, Send, X, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
@@ -912,19 +913,14 @@ export default function ModuleMensajes({ reservas = [], clientes = [], pagos = [
         </div>
       </div>
 
-      <AnimatePresence>
-        {imagenAmpliada && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-6 cursor-zoom-out"
-            onClick={() => setImagenAmpliada(undefined)}
-          >
-            <img src={imagenAmpliada} alt="Captura ampliada" className="max-w-full max-h-full rounded-lg" />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Captura ampliada: el visor común (Escape, foco atrapado y de vuelta). */}
+      <ImageLightbox
+        images={imagenAmpliada ? [imagenAmpliada] : []}
+        index={imagenAmpliada ? 0 : null}
+        onClose={() => setImagenAmpliada(undefined)}
+        onIndexChange={() => {}}
+        alt="Captura ampliada"
+      />
     </div>
   );
 }

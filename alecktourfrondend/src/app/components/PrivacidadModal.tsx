@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { propsDialogo, useDialogo } from "../hooks/useDialogo";
 import { AvisoVersionLegal } from "./AvisoVersionLegal";
 import ModalBackdrop from "./ui/ModalBackdrop";
 
@@ -11,16 +11,9 @@ export default function PrivacidadModal({
   isOpen,
   onClose,
 }: PrivacidadModalProps) {
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
+  // Foco atrapado, Escape, foco de vuelta y scroll bloqueado con contador
+  // (antes se dejaba overflow "" al cerrar aunque el registro siguiera abierto).
+  const refDialogo = useDialogo<HTMLDivElement>({ abierto: isOpen, onCerrar: onClose });
 
   if (!isOpen) return null;
 
@@ -29,12 +22,15 @@ export default function PrivacidadModal({
       <div
         className="bg-card text-card-foreground rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden border border-border"
         onClick={(e) => e.stopPropagation()}
+        ref={refDialogo}
+        {...propsDialogo("privacidad-modal-titulo")}
       >
         {/* ── Header con el Granate de la Marca ── */}
         <div className="flex items-center justify-between px-6 py-4 bg-primary text-primary-foreground">
           <div className="flex items-center gap-3">
             <div className="bg-white/10 backdrop-blur-md rounded-md p-2 border border-white/10">
               <svg
+                aria-hidden="true"
                 className="w-5 h-5 text-primary-foreground"
                 fill="none"
                 stroke="currentColor"
@@ -49,7 +45,7 @@ export default function PrivacidadModal({
               </svg>
             </div>
             <div>
-              <h2 className="text-primary-foreground font-medium text-lg leading-tight">
+              <h2 id="privacidad-modal-titulo" className="text-primary-foreground font-medium text-lg leading-tight">
                 Política de Privacidad
               </h2>
               <p className="text-primary-foreground/70 text-xs">
@@ -63,6 +59,7 @@ export default function PrivacidadModal({
             className="bg-white/10 hover:bg-white/20 text-primary-foreground rounded-md p-2 transition-all duration-200"
           >
             <svg
+              aria-hidden="true"
               className="w-5 h-5"
               fill="none"
               stroke="currentColor"

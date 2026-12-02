@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import EncabezadoTab from "./EncabezadoTab";
 import { EnlaceAdjunto, ImagenAdjunto } from "../shared/AdjuntoChat";
+import ImageLightbox from "../ui/ImageLightbox";
 import {
   CalendarDays,
   ChevronUp,
@@ -16,7 +17,6 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { resolveFotoUrl, inputCls } from "../admin/types";
 import {
   MENSAJE_CONTENIDO_MAX_LENGTH,
@@ -406,19 +406,14 @@ export default function TabMensajes({ reservas = [], reservaIdInicial = null }: 
         )}
       </div>
 
-      <AnimatePresence>
-        {imagenAmpliada && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-6 cursor-zoom-out"
-            onClick={() => setImagenAmpliada(undefined)}
-          >
-            <img src={imagenAmpliada} alt="Captura ampliada" className="max-w-full max-h-full rounded-lg" />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Captura ampliada: el visor común (Escape, foco atrapado y de vuelta). */}
+      <ImageLightbox
+        images={imagenAmpliada ? [imagenAmpliada] : []}
+        index={imagenAmpliada ? 0 : null}
+        onClose={() => setImagenAmpliada(undefined)}
+        onIndexChange={() => {}}
+        alt="Captura ampliada"
+      />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useDialogo } from "../hooks/useDialogo";
 import { Banner, bannerService, resolveImagenBanner } from "../services/banner.service";
 
 const SESSION_KEY = "alectours_welcome_splash_visto";
@@ -88,13 +89,15 @@ export default function WelcomeSplash() {
     return () => clearInterval(id);
   }, [visible, total, pausado, ir]);
 
-  // Teclado: ← → para moverse, Esc para cerrar.
+  // Esc, foco atrapado y de vuelta, scroll bloqueado (useDialogo).
+  const refDialogo = useDialogo<HTMLDivElement>({ abierto: visible && total > 0, onCerrar: cerrar });
+
+  // Teclado: ← → para moverse.
   useEffect(() => {
     if (!visible) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") ir(1);
       else if (e.key === "ArrowLeft") ir(-1);
-      else if (e.key === "Escape") cerrar();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -132,6 +135,17 @@ export default function WelcomeSplash() {
             onClick={(e) => e.stopPropagation()}
             onMouseEnter={() => setPausado(true)}
             onMouseLeave={() => setPausado(false)}
+            // WCAG 2.2.2: el avance automático también se pausa con el foco
+            // del teclado dentro del anuncio, no solo con el mouse.
+            onFocus={() => setPausado(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPausado(false);
+            }}
+            ref={refDialogo}
+            role="dialog"
+            aria-modal="true"
+            aria-roledescription="carrusel"
+            aria-label="Promociones"
             className={`relative rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/10 ${
               // Folleto: SIN caja de fondo negro ni altura fija -- eso era lo
               // que generaba las franjas negras cuando la imagen no calzaba
@@ -143,11 +157,12 @@ export default function WelcomeSplash() {
             }`}
           >
             <button
+              type="button"
               onClick={cerrar}
               aria-label="Cerrar"
               className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center transition-colors backdrop-blur-sm"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden />
             </button>
 
             <AnimatePresence mode="wait" initial={false} custom={direccion}>
@@ -247,14 +262,14 @@ export default function WelcomeSplash() {
                   aria-label="Anterior"
                   className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-colors"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-5 h-5" aria-hidden />
                 </button>
                 <button
                   onClick={() => ir(1)}
                   aria-label="Siguiente"
                   className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center backdrop-blur-sm transition-colors"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-5 h-5" aria-hidden />
                 </button>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5 backdrop-blur-sm">
                   {items.map((it, i) => (
@@ -265,6 +280,7 @@ export default function WelcomeSplash() {
                         setIndex(i);
                       }}
                       aria-label={`Ver ${i + 1} de ${total}`}
+                      aria-current={i === index ? "true" : undefined}
                       className={`h-1.5 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-1.5 bg-white/55 hover:bg-white/80"}`}
                     />
                   ))}

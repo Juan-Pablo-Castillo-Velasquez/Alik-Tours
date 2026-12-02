@@ -1,0 +1,4 @@
+1 estrella|1 star
+{n} estrellas|{n} stars
+Promociones|Promotions
+carrusel|carousel

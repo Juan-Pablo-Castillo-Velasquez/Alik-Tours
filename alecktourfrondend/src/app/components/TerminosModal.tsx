@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { propsDialogo, useDialogo } from "../hooks/useDialogo";
 import { AvisoVersionLegal } from "./AvisoVersionLegal";
 import { TERMINOS_ES_BORRADOR, TERMINOS_FECHA, TERMINOS_SECCIONES, TERMINOS_VERSION } from "../content/terminos";
 import ModalBackdrop from "./ui/ModalBackdrop";
@@ -9,16 +9,9 @@ interface TerminosModalProps {
 }
 
 export default function TerminosModal({ isOpen, onClose }: TerminosModalProps) {
-    useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
-        return () => {
-            document.body.style.overflow = "";
-        };
-    }, [isOpen]);
+    // Foco atrapado, Escape, foco de vuelta y scroll bloqueado con contador
+    // (antes se dejaba overflow "" al cerrar aunque el registro siguiera abierto).
+    const refDialogo = useDialogo<HTMLDivElement>({ abierto: isOpen, onCerrar: onClose });
 
     if (!isOpen) return null;
 
@@ -45,6 +38,8 @@ export default function TerminosModal({ isOpen, onClose }: TerminosModalProps) {
                 <div
                     className="bg-card text-card-foreground rounded-2xl shadow-2xl dark:shadow-[0_10px_40px_rgba(0,0,0,0.6)] w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden border border-border dark:border-white/10"
                     onClick={(e) => e.stopPropagation()}
+                    ref={refDialogo}
+                    {...propsDialogo("terminos-modal-titulo")}
                 >
                     {/* ── Header Comercial Granate Agencia ── */}
                     <div className="relative flex items-center justify-between px-6 py-5 bg-gradient-to-r from-primary to-primary/90 text-primary-foreground border-b border-primary-foreground/10 overflow-hidden">
@@ -53,13 +48,13 @@ export default function TerminosModal({ isOpen, onClose }: TerminosModalProps) {
 
                         <div className="relative flex items-center gap-4">
                             <div className="bg-white/20 dark:bg-black/20 backdrop-blur-md rounded-xl p-2.5 border border-white/20 dark:border-white/10 shadow-sm">
-                                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg aria-hidden="true" className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5}
                                         d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                 </svg>
                             </div>
                             <div>
-                                <h2 className="text-white font-semibold text-xl tracking-tight">Términos y Condiciones</h2>
+                                <h2 id="terminos-modal-titulo" className="text-white font-semibold text-xl tracking-tight">Términos y Condiciones</h2>
                                 <p className="text-white/80 text-xs font-medium mt-0.5">Alik Tours · RNT 224224 · {TERMINOS_FECHA}</p>
                             </div>
                         </div>
@@ -67,9 +62,10 @@ export default function TerminosModal({ isOpen, onClose }: TerminosModalProps) {
                         <button
                             onClick={onClose}
                             className="relative bg-white/10 hover:bg-white/20 dark:bg-black/20 dark:hover:bg-black/40 text-white rounded-xl p-2 transition-all duration-200"
-                            aria-label="Cerrar modal"
+                            aria-label="Cerrar"
+                            type="button"
                         >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
                             </svg>
                         </button>
