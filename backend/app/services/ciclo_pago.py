@@ -256,11 +256,16 @@ def registrar_reembolso(
     estado: str = "pendiente",
     referencia_externa: str | None = None,
     id_empleado: int | None = None,
+    emitir_reverso: bool | None = None,
 ) -> Reembolso:
     """Registra dinero por devolver/devuelto de un pago. La primera vez que
     un pago APROBADO tiene reembolso se emite pago_reversado (una sola vez
-    por pago). No hace commit."""
-    ya_reversado = db.query(Reembolso.id_reembolso).filter(Reembolso.id_pago == pago.id_pago).first() is not None
+    por pago). `emitir_reverso` lo decide quien llama (True/False) cuando
+    sabe si el reembolso es total o parcial (reembolso manual del panel).
+    No hace commit."""
+    if emitir_reverso is None:
+        ya_reversado = db.query(Reembolso.id_reembolso).filter(Reembolso.id_pago == pago.id_pago).first() is not None
+        emitir_reverso = not ya_reversado
     reembolso = Reembolso(
         id_pago=pago.id_pago,
         id_reserva=pago.id_reserva,
@@ -281,9 +286,45 @@ def registrar_reembolso(
         id_referencia=pago.id_reserva,
         commit=False,
     )
-    if pago.estado == "pagado" and not ya_reversado:
+    if pago.estado == "pagado" and emitir_reverso:
         eventos_pago.pago_reversado(db, pago, motivo)
     return reembolso
+
+
+def total_reembolsado(db: Session, pago: Pago) -> Decimal:
+    """Suma de los reembolsos registrados de un pago (pendientes, en proceso,
+    completados y fallidos: un fallido se reintenta, sigue comprometido)."""
+    montos = db.query(Reembolso.monto).filter(Reembolso.id_pago == pago.id_pago).all()
+    return sum((dinero(m) for (m,) in montos), dinero(0))
+
+
+def reembolsar_pago(db: Session, pago: Pago, monto, motivo: str, id_empleado: int | None = None) -> Reembolso:
+    """Reembolso manual (total o parcial) de un pago aprobado, desde el panel.
+    Valida el saldo reembolsable y emite pago_reversado solo cuando con este
+    reembolso el pago queda devuelto por completo: la facturación responde a
+    ese evento con una nota crédito por el total, que no corresponde a una
+    devolución parcial. No hace commit."""
+    if pago.estado != "pagado":
+        raise ErrorCobro(409, "Solo se puede reembolsar un pago aprobado")
+    ya = total_reembolsado(db, pago)
+    disponible = dinero(pago.monto) - ya
+    monto = disponible if monto is None else dinero(monto)
+    if monto <= 0:
+        raise ErrorCobro(422, "El monto a reembolsar debe ser mayor que cero")
+    if disponible <= 0:
+        raise ErrorCobro(409, "Este pago ya tiene reembolsado todo su valor")
+    if monto > disponible:
+        raise ErrorCobro(422, f"El monto supera lo que queda por reembolsar de este pago ({pesos(disponible)})")
+    total = ya + monto >= dinero(pago.monto)
+    tipo = "total" if total else "parcial"
+    return registrar_reembolso(
+        db,
+        pago,
+        monto,
+        f"Reembolso {tipo} desde el panel: {motivo}",
+        id_empleado=id_empleado,
+        emitir_reverso=total,
+    )
 
 
 def resolver_pagos_por_cancelacion(
