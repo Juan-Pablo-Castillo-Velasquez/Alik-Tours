@@ -25,7 +25,7 @@ class Paquete(Base):
     nombre_paquete = Column(String(100), nullable=False)
     descripcion = Column(Text)
     duracion_dias = Column(Integer)
-    precio_base = Column(Numeric(10, 2), CheckConstraint("precio_base >= 0"), nullable=False)
+    precio_base = Column(Numeric(14, 2), CheckConstraint("precio_base >= 0"), nullable=False)
     activo = Column(Boolean, default=True)
     # Ciudad de SALIDA del viaje (vuelo/transporte incluido), distinta de la
     # ciudad de DESTINO (esa se deriva de paquete_hotel -> Hotel.ciudad). Sin
@@ -85,10 +85,10 @@ class Paquete(Base):
     # None = el niño paga tarifa de adulto; los infantes solo se aceptan si
     # hay tarifa de infante configurada (puede ser 0).
     precio_nino = Column(
-        Numeric(10, 2), CheckConstraint("precio_nino IS NULL OR precio_nino >= 0", name="ck_paquete_precio_nino")
+        Numeric(14, 2), CheckConstraint("precio_nino IS NULL OR precio_nino >= 0", name="ck_paquete_precio_nino")
     )
     precio_infante = Column(
-        Numeric(10, 2),
+        Numeric(14, 2),
         CheckConstraint("precio_infante IS NULL OR precio_infante >= 0", name="ck_paquete_precio_infante"),
     )
     min_viajeros = Column(Integer, CheckConstraint("min_viajeros IS NULL OR min_viajeros > 0", name="ck_paquete_min"))
@@ -278,6 +278,11 @@ class Reserva(Base):
     # clic, reintento tras un corte de red) se devuelve la reserva ya
     # creada en vez de crear otra. Única por cliente.
     clave_idempotencia = Column(String(64), nullable=True)
+    # Hasta cuándo se guarda una reserva 'pendiente' sin pago (UTC, sin
+    # zona). Se fija al crearla (regla `reservas_vencimiento_horas`, 48 h por
+    # defecto) y vencer_reservas_pendientes() la cancela y libera el cupo
+    # si para entonces no tiene pagos aprobados ni en proceso.
+    expira_en = Column(TIMESTAMP, nullable=True, index=True)
 
     # --- Ecosistema de reservas (nullable: las reservas anteriores no los tienen) ---
     # hotel | paquete | vuelo
@@ -345,6 +350,15 @@ class Reserva(Base):
     def saldo_pendiente(self) -> float:
         """Lo que falta por pagar (0 si ya está cubierta)."""
         return max(round(self.precio_total - self.total_pagado, 2), 0.0)
+
+    @property
+    def anticipo(self) -> float:
+        """Anticipo del 50% en pesos enteros (ROUND_HALF_UP): lo que cobra
+        POST /reservas/{id}/pagar con tipo_pago='parcial'. El saldo absorbe
+        la diferencia del redondeo. Ver app/services/ciclo_pago.py."""
+        from app.services.ciclo_pago import anticipo_de
+
+        return float(anticipo_de(self.precio_total))
 
     @property
     def nombre_paquete(self):
@@ -433,7 +447,7 @@ class ReservaHabitacion(Base):
     id_habitacion = Column(Integer, ForeignKey("habitaciones.id_habitacion"), primary_key=True)
     fecha_checkin = Column(Date)
     fecha_checkout = Column(Date)
-    precio_acordado = Column(Numeric(10, 2))
+    precio_acordado = Column(Numeric(14, 2))
 
     reserva = relationship("Reserva", back_populates="reserva_habitaciones")
     habitacion = relationship("Habitacion", back_populates="reserva_habitaciones")
@@ -446,7 +460,7 @@ class ReservaServicio(Base):
     id_servicio = Column(Integer, ForeignKey("servicios.id_servicio"), primary_key=True)
     fecha_servicio = Column(Date)
     numero_personas = Column(Integer)
-    precio_acordado = Column(Numeric(10, 2))
+    precio_acordado = Column(Numeric(14, 2))
 
     reserva = relationship("Reserva", back_populates="reserva_servicios")
     servicio = relationship("Servicio", back_populates="reserva_servicios")
@@ -535,7 +549,7 @@ class Pago(Base):
     id_pago = Column(Integer, primary_key=True, index=True)
     id_reserva = Column(Integer, ForeignKey("reservas.id_reserva"), nullable=False)
     id_metodo_pago = Column(Integer, ForeignKey("metodos_pago.id_metodo"), nullable=False)
-    monto = Column(Numeric(10, 2), CheckConstraint("monto >= 0"), nullable=False)
+    monto = Column(Numeric(14, 2), CheckConstraint("monto >= 0"), nullable=False)
     fecha_pago = Column(TIMESTAMP, server_default=func.now())
     referencia = Column(String(100))
     # 'procesando' es el estado intermedio que usan PSE y Nequi mientras se
@@ -562,6 +576,16 @@ class Pago(Base):
     # que un asesor/admin pueda verificar la transferencia real contra su
     # propia app Nequi antes de confirmar (ver confirmar_pago).
     celular_nequi = Column(String(15), nullable=True)
+    # Pasarela que procesa el pago: 'simulada' (Nequi/PayPal de prueba),
+    # 'stripe' o NULL (pagos registrados a mano por el equipo y pagos
+    # anteriores a esta columna). Ver app/services/pasarelas/.
+    pasarela = Column(String(20), nullable=True)
+    # Identificador del pago en la pasarela: id de la sesión de Checkout
+    # (cs_...) en Stripe. El webhook lo usa para cruzar el evento.
+    referencia_externa = Column(String(255), nullable=True, index=True)
+    # Id del cobro aprobado en la pasarela (payment_intent pi_... en
+    # Stripe): con él se cruzan los reembolsos (charge.refunded).
+    intento_externo = Column(String(255), nullable=True, index=True)
 
     reserva = relationship("Reserva", back_populates="pagos")
     metodo_pago = relationship("MetodoPago", back_populates="pagos")

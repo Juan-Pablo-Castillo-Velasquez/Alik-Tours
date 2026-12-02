@@ -38,6 +38,7 @@ from app.schemas.hotel_schema import (
     TipoHabitacionCreate,
     TipoHabitacionResponse,
 )
+from app.services.ciclo_pago import vencer_reservas_seguro
 
 router = APIRouter(prefix="/api/hoteles", tags=["Hoteles"])
 
@@ -118,6 +119,7 @@ def hoteles_disponibles_en_ciudad(
     y no se cruza con otra reserva activa."""
     if fecha_checkout <= fecha_checkin:
         raise HTTPException(status_code=400, detail="fecha_checkout debe ser posterior a fecha_checkin")
+    vencer_reservas_seguro(db)  # las reservas pendientes vencidas liberan su habitación
     cache_key = f"hoteles:combo:{ciudad.lower()}:{fecha_checkin}:{fecha_checkout}:{personas}"
     cached = get_cached(cache_key)
     if cached is not None:
@@ -292,6 +294,7 @@ def get_fechas_ocupadas(hotel_id: int, db: Session = Depends(get_db)):
     Nunca expone quién reservó, solo los rangos. No se cachea: la
     disponibilidad cambia con cada reserva nueva y esta consulta es liviana
     (una sola query, sin N+1)."""
+    vencer_reservas_seguro(db)
     fechas_por_habitacion = HotelRepository.get_fechas_ocupadas(db, hotel_id)
     return [{"id_habitacion": id_hab, "rangos": rangos} for id_hab, rangos in fechas_por_habitacion.items()]
 
@@ -487,6 +490,7 @@ def get_habitaciones_disponibles(
     hotel_id: int, skip: int = Query(0, ge=0), limit: int = Query(10, ge=1, le=100), db: Session = Depends(get_db)
 ):
     """Obtiene habitaciones disponibles de un hotel"""
+    vencer_reservas_seguro(db)
     hotel = HotelRepository.get_by_id(db, hotel_id)
     if not hotel:
         raise HTTPException(status_code=404, detail="Hotel no encontrado")

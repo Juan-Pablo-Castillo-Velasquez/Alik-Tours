@@ -76,6 +76,7 @@ def _rate_limit_config_for(path: str, method: str = "POST"):
 # (método, expresión de ruta, bucket, límite, ventana en segundos)
 RATE_LIMIT_RULES: list[tuple[str, re.Pattern, str, int, int]] = [
     ("POST", re.compile(r"^/api/reservas/\d+/pagar$"), "/pagar", 10, 60),
+    ("POST", re.compile(r"^/api/reservas/\d+/pagar/pasarela$"), "/pagar", 10, 60),
     ("POST", re.compile(r"^/api/metodos-pago-guardados/\d+/verificar$"), "/verificar-metodo-pago", 5, 60),
     ("POST", re.compile(r"^/api/contacto/?$"), "/contacto", 5, 600),
     ("POST", re.compile(r"^/api/solicitudes-corporativas/?$"), "/corporativo", 5, 600),
@@ -110,7 +111,16 @@ ESCRITURA_GENERAL = ("/escritura", 120, 60)
 _METODOS_ESCRITURA = {"POST", "PUT", "PATCH", "DELETE"}
 
 
+# Webhooks de pasarelas: llegan desde las IP de Stripe (todas a la misma
+# "identidad") en ráfagas y con reintentos; un 429 haría que Stripe los
+# reintente durante días. Los protege la firma y el límite de tamaño del
+# cuerpo (ver pago_pasarela_route.py), no el límite de envíos.
+RUTAS_SIN_LIMITE = frozenset({"/api/pagos/webhook/stripe"})
+
+
 def _rate_limit_base_config_for(path: str, method: str = "POST"):
+    if path in RUTAS_SIN_LIMITE:
+        return None
     if path in RATE_LIMITED_PATHS:
         if method == "GET":
             return None

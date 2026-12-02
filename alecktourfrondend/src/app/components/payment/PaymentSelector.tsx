@@ -13,6 +13,7 @@ const ICONS: Record<string, typeof CreditCard> = {
   pse: Building2,
   nequi: Smartphone,
   paypal: Wallet,
+  stripe: CreditCard,
 };
 
 export default function PaymentSelector({

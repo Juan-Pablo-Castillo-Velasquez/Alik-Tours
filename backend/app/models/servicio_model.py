@@ -36,7 +36,7 @@ class Servicio(Base):
     id_categoria = Column(Integer, ForeignKey("categoria_servicio.id_categoria"))
     id_destino = Column(Integer, ForeignKey("destinos.id_destino"))
     duracion_horas = Column(Numeric(4, 1))
-    precio_base = Column(Numeric(10, 2), CheckConstraint("precio_base >= 0"), nullable=False)
+    precio_base = Column(Numeric(14, 2), CheckConstraint("precio_base >= 0"), nullable=False)
     capacidad_maxima = Column(Integer, CheckConstraint("capacidad_maxima > 0"), nullable=False)
 
     categoria = relationship("CategoriaServicio", back_populates="servicios")
@@ -68,7 +68,7 @@ class ServicioProveedor(Base):
 
     id_servicio = Column(Integer, ForeignKey("servicios.id_servicio", ondelete="CASCADE"), primary_key=True)
     id_proveedor = Column(Integer, ForeignKey("proveedores.id_proveedor", ondelete="CASCADE"), primary_key=True)
-    precio_proveedor = Column(Numeric(10, 2))
+    precio_proveedor = Column(Numeric(14, 2))
     es_proveedor_principal = Column(Boolean, default=False)
 
     servicio = relationship("Servicio", back_populates="servicio_proveedor")

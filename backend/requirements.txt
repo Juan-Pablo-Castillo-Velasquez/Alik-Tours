@@ -35,3 +35,8 @@ sentry-sdk[fastapi]==2.18.0
 # en el entorno, el proyecto sigue guardando en disco local exactamente
 # como antes de este paquete: no es un requisito para levantar la app.
 cloudinary==1.46.2
+
+# Pasarela de pagos Stripe (Checkout alojado, modo de prueba). Solo se usa
+# con PASARELA_PAGOS=stripe y las llaves STRIPE_* en el entorno; sin ellas
+# la app funciona igual con la pasarela simulada. Ver docs/PAGOS-PASARELAS.md.
+stripe==17.1.0

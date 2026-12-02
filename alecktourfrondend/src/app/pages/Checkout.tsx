@@ -20,6 +20,8 @@ import RevisionHotel from "../components/reserva/RevisionHotel";
 import AgregarVuelo from "../components/reserva/AgregarVuelo";
 import FormPasajeros, { crearPasajeros, pasajeroIncompleto, pasajerosParaEnviar, redimensionarPasajeros, type Pasajero } from "../components/reserva/FormPasajeros";
 import { useCotizacion } from "../hooks/useCotizacion";
+import { METODO_STRIPE, useConfiguracionPagos } from "../hooks/useConfiguracionPagos";
+import { avisoVencimiento } from "../utils/vencimientoReserva";
 import type { OfertaVuelo } from "../services/vuelo.service";
 import type { SeleccionProducto, ViajeroInput } from "../data/reservaTypes";
 import { BorradorCheckoutHotel, borrarBorrador, claveBorradorHotel, guardarBorrador, haceCuanto, leerBorrador } from "../utils/borradorReserva";
@@ -207,14 +209,35 @@ export default function Checkout() {
   const totalHotel = precioPorNoche * nights;
   const totalVuelo = vuelo && cotizacionCombo ? Math.max(0, cotizacionCombo.total - totalHotel) : 0;
   const totalPrice = vuelo && cotizacionCombo ? cotizacionCombo.total : totalHotel;
-  const paymentAmount = paymentOption === 'full' ? totalPrice : totalPrice * 0.5;
+  // Anticipo del 50% calculado por el backend (pesos enteros, ROUND_HALF_UP):
+  // es exactamente lo que cobrará. Sin vuelo se cotiza solo el hotel.
+  const seleccionHotel: SeleccionProducto | null = useMemo(
+    () =>
+      !vuelo && habitacion && fechaInicio && fechaFin && fechaFin > fechaInicio
+        ? {
+            tipo_producto: 'hotel',
+            adultos: people,
+            ninos,
+            habitaciones: [{ id_habitacion: habitacion.id_habitacion, fecha_checkin: fechaInicio, fecha_checkout: fechaFin }],
+          }
+        : null,
+    [vuelo, habitacion, fechaInicio, fechaFin, people, ninos],
+  );
+  const { cotizacion: cotizacionHotel } = useCotizacion(seleccionHotel);
+  const anticipoBackend = vuelo ? cotizacionCombo?.anticipo : cotizacionHotel?.anticipo;
+  const paymentAmount = paymentOption === 'full' ? totalPrice : (anticipoBackend ?? Math.round(totalPrice / 2));
+  const { stripeActivo } = useConfiguracionPagos();
 
   // Restricción pedida por el negocio: en el checkout de autoservicio del
   // cliente solo se acepta Nequi o PayPal (nunca tarjeta/PSE/otro). El
   // catálogo completo (GET /metodos-pago) no cambia -- ModuleCrearReserva.tsx
   // (reservas creadas por un asesor) sigue pudiendo usar cualquier método;
   // esta restricción es solo para este flujo.
-  const metodosPermitidos = metodos.filter((m) => m.codigo === 'nequi' || m.codigo === 'paypal');
+  // Con Stripe activo se suma "Tarjeta (Stripe)": pago real en la página de Stripe.
+  const metodosPermitidos = [
+    ...(stripeActivo ? [METODO_STRIPE] : []),
+    ...metodos.filter((m) => m.codigo === 'nequi' || m.codigo === 'paypal'),
+  ];
   const sinMetodosPermitidos = !loading && metodos.length > 0 && metodosPermitidos.length === 0;
 
   const metodoSeleccionado = metodosPermitidos.find((m) => m.id_metodo === metodoPago);
@@ -223,6 +246,7 @@ export default function Checkout() {
   const esPSE = codigoMetodo === 'pse';
   const esNequi = codigoMetodo === 'nequi';
   const esPayPal = codigoMetodo === 'paypal';
+  const esStripe = codigoMetodo === 'stripe';
 
   // Método guardado (billetera real del cliente, ver MetodoPagoGuardado en
   // el backend) para el TIPO de pago actualmente elegido. Si existe, su
@@ -245,6 +269,7 @@ export default function Checkout() {
   // un hueco real: dejaba enviar el formulario sin Nequi/PayPal
   // realmente elegidos. Ahora exige explícitamente esNequi o esPayPal.
   const metodoValido =
+    esStripe ||
     usandoMetodoGuardado ||
     (esNequi && isNequiValueValid(nequiValue)) ||
     esPayPal; // PayPal no pide datos adicionales en este entorno simulado
@@ -257,9 +282,9 @@ export default function Checkout() {
   // Si es un método guardado ya existente, basta con escribir el PIN una
   // vez (se verifica contra el hash en el backend); si es la primera vez,
   // exige que las dos casillas coincidan antes de dejar avanzar.
-  const pinCompletado = usandoMetodoGuardado
+  const pinCompletado = esStripe || (usandoMetodoGuardado
     ? securityPin.length >= 4
-    : securityPin.length >= 4 && securityPin === securityPinConfirm;
+    : securityPin.length >= 4 && securityPin === securityPinConfirm);
 
   // Datos del viajero (Paso 1) — antes no había ninguna validación acá:
   // se podía pasar a "Fechas y huéspedes" con nombre, correo, celular o
@@ -492,11 +517,19 @@ export default function Checkout() {
   // 'procesando' y se confirman aparte (simula la respuesta asíncrona del
   // banco/app); tarjeta/PayPal/otros resuelven al instante, como antes.
   const ejecutarPago = async (reservaId: number) => {
+    if (esStripe) {
+      // Stripe Checkout: el cliente paga en la página de Stripe y vuelve a
+      // /pago/resultado; el pago lo aprueba el webhook, no esta página.
+      const { url } = await reservaService.pagarConPasarela(reservaId, paymentOption === 'full' ? 'completo' : 'parcial');
+      if (!url) throw new Error('No pudimos abrir la página de pago. Intenta de nuevo.');
+      window.location.assign(url);
+      return;
+    }
     // Si el cliente ya tiene un método guardado de este tipo, se paga con él:
     // el backend (pagar_reserva) carga su info real y NO confía en los campos
     // de pago que se manden desde el navegador (ver PagarRequest.id_metodo_guardado).
     const pagoConGuardado = metodoGuardadoDelTipo ? metodoGuardadoDelTipo.id_metodo_guardado : undefined;
-    const { pago, reserva: reservaActualizada } = await reservaService.pagar(reservaId, {
+    const { pago, reserva: reservaActualizada, requiere_confirmacion_equipo } = await reservaService.pagar(reservaId, {
       id_metodo_pago: metodoPago,
       tipo_pago: paymentOption === 'full' ? 'completo' : 'parcial',
       ...(pagoConGuardado ? { id_metodo_guardado: pagoConGuardado } : construirDatosMetodo()),
@@ -509,6 +542,13 @@ export default function Checkout() {
         // verdad que ya transfirió (ver NequiConfirmar.tsx / handleConfirmarNequi)
         // en vez de auto-confirmarse solo tras una espera fija.
         setPagoPendienteId(pago.id_pago);
+        return;
+      }
+      if (requiere_confirmacion_equipo) {
+        // Sin pagos simulados instantáneos: un asesor verifica y confirma.
+        borrarBorrador(claveBorrador);
+        setReservaActual(reservaActualizada);
+        setPaymentStatus('pendiente_verificacion');
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 2200));
@@ -562,11 +602,11 @@ export default function Checkout() {
       toast.error('Debes aceptar los términos y condiciones para confirmar la reserva.');
       return;
     }
-    if (securityPin.length < 4) {
+    if (!esStripe && securityPin.length < 4) {
       toast.error('Ingresa tu PIN de seguridad (mínimo 4 dígitos).');
       return;
     }
-    if (!usandoMetodoGuardado && securityPin !== securityPinConfirm) {
+    if (!esStripe && !usandoMetodoGuardado && securityPin !== securityPinConfirm) {
       toast.error('Los dos PIN que escribiste no coinciden.');
       return;
     }
@@ -577,7 +617,9 @@ export default function Checkout() {
     // de método, el PIN que acaba de escribir se guarda ahora como su
     // método real — ya no hay ningún valor fijo con qué comparar.
     try {
-      if (metodoGuardadoDelTipo) {
+      if (esStripe) {
+        // Stripe autentica la tarjeta en su propia página (3DS): sin PIN local.
+      } else if (metodoGuardadoDelTipo) {
         const { valido } = await metodoPagoGuardadoService.verificarClave(
           metodoGuardadoDelTipo.id_metodo_guardado,
           securityPin,
@@ -1203,6 +1245,7 @@ export default function Checkout() {
                       state={paymentStatus}
                       amount={paymentAmount}
                       onRetry={paymentStatus === 'rejected' ? handleRetryPago : undefined}
+                      aviso={paymentStatus === 'pendiente_verificacion' && reservaActual ? avisoVencimiento(reservaActual) : null}
                     />
                     )
                   ) : (
@@ -1285,16 +1328,17 @@ export default function Checkout() {
                               Preseleccionamos tu método de pago predeterminado — puedes cambiarlo si prefieres usar otro.
                             </>
                           ) : (
-                            'Por ahora aceptamos pagos con Nequi o PayPal.'
+                            stripeActivo ? 'Puedes pagar con tarjeta (Stripe), Nequi o PayPal.' : 'Por ahora aceptamos pagos con Nequi o PayPal.'
                           )}
                         </p>
                         {/* Los pagos en línea son SIMULADOS (payment_service.py: ninguna
                             pasarela real conectada). Se dice claramente para no
                             presentar una transacción simulada como un cobro real. */}
                         <div role="note" className="mb-4 rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-xs text-foreground">
-                          <b className="block mb-0.5">Pagos en línea en modo de prueba</b>
-                          Este sitio todavía no está conectado a una pasarela bancaria: al confirmar no se realiza
-                          ningún cobro. Tu reserva queda registrada y un asesor te contacta para indicarte cómo pagar.
+                          <b className="block mb-0.5">{stripeActivo ? 'Nequi y PayPal en modo de prueba' : 'Pagos en línea en modo de prueba'}</b>
+                          {stripeActivo
+                            ? 'Con Nequi o PayPal no se realiza ningún cobro en línea: un asesor te contacta para indicarte cómo pagar. Con tarjeta pagas en la página segura de Stripe.'
+                            : 'Este sitio todavía no está conectado a una pasarela bancaria: al confirmar no se realiza ningún cobro. Tu reserva queda registrada y un asesor te contacta para indicarte cómo pagar.'}
                           {" "}
                           <a
                             href={enlaceWhatsAppAgencia(`Hola ${BRAND.name}, quiero pagar mi reserva.`)}
@@ -1313,6 +1357,12 @@ export default function Checkout() {
                   {/* Datos específicos del método elegido — cada uno vive en su propio
                       componente aislado dentro de components/payment/ */}
                   <AnimatePresence>
+                    {esStripe && (
+                      <p className="flex items-start gap-2 rounded-xl border border-border bg-card p-4 text-xs text-muted-foreground">
+                        <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                        Al confirmar te llevamos a la página segura de Stripe para pagar con tu tarjeta. Tus datos de tarjeta no pasan por nuestro sitio.
+                      </p>
+                    )}
                     {(esTarjeta || esPSE || esNequi || esPayPal) && (
                       <motion.div
                         initial={{ opacity: 0, height: 0 }}
@@ -1379,7 +1429,8 @@ export default function Checkout() {
                     )}
                   </AnimatePresence>
 
-                  {/* Paso 3: PIN de seguridad */}
+                  {/* Paso 3: PIN de seguridad (no aplica a Stripe: autentica en su página) */}
+                  {!esStripe && (
                   <div className="bg-card rounded-xl border border-border p-6 shadow-xs">
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-9 h-9 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/20">
@@ -1436,6 +1487,7 @@ export default function Checkout() {
                       </div>
                     )}
                   </div>
+                  )}
 
                   {/* Badge SSL */}
                   <div className="flex items-center gap-3 p-4 bg-green-500/5 rounded-xl border border-green-500/10 transition-colors">

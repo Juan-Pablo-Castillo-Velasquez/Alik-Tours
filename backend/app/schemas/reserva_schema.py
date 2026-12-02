@@ -1,7 +1,7 @@
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
 from app.schemas.hotel_schema import ImagenGaleriaResponse
 from app.schemas.validadores import FechaValida
@@ -318,6 +318,8 @@ class PagoResponse(BaseModel):
     comprobante_url: str | None = None
     celular_nequi: str | None = None
     metodo_pago: MetodoPagoResponse | None = None
+    # 'simulada', 'stripe' o None (registrado a mano por el equipo).
+    pasarela: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -442,6 +444,8 @@ class CotizacionResponse(BaseModel):
     infantes: int
     conceptos: list[ConceptoResponse]
     total: float
+    # Anticipo del 50% en pesos enteros (el mismo que cobrará el backend).
+    anticipo: float = 0
     estado_vuelo: str | None = None
     advertencias: list[str] = []
 
@@ -586,8 +590,22 @@ class ReservaResponse(BaseModel):
     id_oferta_vuelo: int | None = None
     estado_vuelo: str | None = None
     solicitudes_especiales: str | None = None
+    # Vencimiento de la reserva pendiente sin pago (UTC) y anticipo del 50%
+    # en pesos enteros calculado en el backend (Reserva.anticipo).
+    expira_en: datetime | None = None
+    anticipo: float = 0
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_serializer("expira_en")
+    def _expira_en_utc(self, valor: datetime | None):
+        # Se guarda en UTC sin zona: se manda con 'Z' para que el navegador
+        # no lo lea como hora local.
+        if valor is None:
+            return None
+        return (
+            valor.replace(tzinfo=UTC).isoformat().replace("+00:00", "Z") if valor.tzinfo is None else valor.isoformat()
+        )
 
 
 class AsesorResponse(BaseModel):
@@ -636,6 +654,48 @@ class PagarRequest(BaseModel):
 class PagarResponse(BaseModel):
     pago: PagoResponse
     reserva: ReservaResponse
+    # True si el pago quedó 'procesando' y lo debe confirmar el equipo
+    # (Nequi siempre; el resto cuando PAGOS_SIMULADOS no está activo).
+    requiere_confirmacion_equipo: bool = False
+
+
+class PagarPasarelaRequest(BaseModel):
+    tipo_pago: Literal["completo", "parcial", "saldo"] = "completo"
+
+
+class PagarPasarelaResponse(BaseModel):
+    pago: PagoResponse
+    # Checkout alojado: el navegador redirige a esta URL.
+    url: str | None = None
+
+
+class ConfiguracionPagosResponse(BaseModel):
+    """Solo datos públicos: nunca la llave secreta ni la del webhook."""
+
+    pasarela: str
+    stripe_publishable_key: str | None = None
+
+
+class ReembolsoResponse(BaseModel):
+    id_reembolso: int
+    id_pago: int
+    id_reserva: int
+    monto: float
+    motivo: str
+    estado: str
+    referencia_externa: str | None = None
+    fecha_creacion: datetime | None = None
+    fecha_resolucion: datetime | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class EjecutarReembolsoRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    # Para pagos sin pasarela: referencia de la transferencia con la que el
+    # equipo devolvió el dinero. Con Stripe la pone la pasarela.
+    referencia: str | None = Field(None, max_length=255)
 
 
 class ReservaDetailResponse(ReservaResponse):

@@ -35,6 +35,7 @@ const ReservarVuelo = lazy(() => import("./pages/ReservarVuelo"));
 const Personalization = lazy(() => import("./pages/Personalization"));
 const ReservarPaquete = lazy(() => import("./pages/ReservarPaquete"));
 const PagarReserva = lazy(() => import("./pages/PagarReserva"));
+const PagoResultado = lazy(() => import("./pages/PagoResultado"));
 const PreferencesForm = lazy(() => import("./pages/PreferencesForm"));
 const Profile = lazy(() => import("./pages/Profile"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -116,6 +117,15 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <PagarReserva />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        // Vuelta desde la pasarela (Stripe Checkout).
+        path: "/pago/resultado",
+        element: (
+          <ProtectedRoute>
+            <PagoResultado />
           </ProtectedRoute>
         ),
       },

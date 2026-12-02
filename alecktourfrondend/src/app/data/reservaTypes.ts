@@ -36,6 +36,10 @@ export interface ReservaResponse {
   id_oferta_vuelo?: number | null;
   estado_vuelo?: string | null;
   solicitudes_especiales?: string | null;
+  /** Hasta cuándo se guarda la reserva pendiente sin pago (ISO en UTC). */
+  expira_en?: string | null;
+  /** Anticipo del 50% en pesos enteros calculado por el backend. */
+  anticipo?: number;
 }
 
 export type TipoProducto = 'hotel' | 'paquete' | 'vuelo';
@@ -91,6 +95,8 @@ export interface Cotizacion {
   infantes: number;
   conceptos: Concepto[];
   total: number;
+  /** Anticipo del 50% en pesos enteros (el mismo que cobra el backend). */
+  anticipo?: number;
   estado_vuelo?: string | null;
   advertencias: string[];
 }

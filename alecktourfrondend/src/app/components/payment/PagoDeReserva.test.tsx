@@ -6,9 +6,13 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { API } from "../../../test/msw/handlers";
 import { server } from "../../../test/msw/server";
 import PagoDeReserva from "./PagoDeReserva";
+import { reiniciarConfiguracionPagos } from "../../hooks/useConfiguracionPagos";
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  reiniciarConfiguracionPagos();
+});
 afterAll(() => server.close());
 
 const METODOS = [
@@ -108,5 +112,62 @@ describe("PagoDeReserva", () => {
     await userEvent.click(screen.getByRole("button", { name: /Pagar/ }));
 
     expect(await screen.findByText("Pago rechazado")).toBeInTheDocument();
+  });
+
+  it("muestra el anticipo que calcula el backend", async () => {
+    backend();
+    render(<PagoDeReserva idReserva={7} total={150001} totalPagado={0} anticipo={75001} />);
+    await screen.findByRole("radio", { name: /PayPal/ });
+    expect(screen.getByRole("radio", { name: /Anticipo del 50%/ }).closest("label")).toHaveTextContent("75.001");
+  });
+
+  it("si el pago queda para verificación del equipo no intenta autoconfirmarlo", async () => {
+    const confirmaciones: unknown[] = [];
+    backend({ estadoPago: "procesando" });
+    server.use(
+      http.post(`${API}/api/reservas/7/pagar`, () =>
+        HttpResponse.json({
+          pago: { id_pago: 1, id_reserva: 7, id_metodo_pago: 2, monto: 1000000, fecha_pago: "2030-01-01", referencia: "PAY-1", estado: "procesando", metodo_pago: METODOS[1] },
+          reserva: { id_reserva: 7 },
+          requiere_confirmacion_equipo: true,
+        }),
+      ),
+      http.post(`${API}/api/pagos/1/confirmar`, () => {
+        confirmaciones.push(1);
+        return HttpResponse.json({}, { status: 403 });
+      }),
+    );
+    render(<PagoDeReserva idReserva={7} total={1000000} totalPagado={0} avisoVence="Vence el 3 de diciembre si no se paga." />);
+    await userEvent.click(await screen.findByRole("radio", { name: /PayPal/ }));
+    const pins = document.querySelectorAll<HTMLInputElement>('input[inputmode="numeric"]');
+    await userEvent.type(pins[0], "1234");
+    await userEvent.type(pins[1], "1234");
+    await userEvent.click(screen.getByRole("button", { name: /Pagar/ }));
+
+    expect(await screen.findByText("Pago pendiente de verificación")).toBeInTheDocument();
+    expect(screen.getByText(/Vence el 3 de diciembre/)).toBeInTheDocument();
+    expect(confirmaciones).toHaveLength(0);
+  });
+
+  it("con Stripe activo ofrece tarjeta y redirige a la página de pago sin pedir PIN", async () => {
+    backend();
+    const abrirPagina = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign: abrirPagina });
+    let pedido: unknown = null;
+    server.use(
+      http.get(`${API}/api/pagos/configuracion`, () => HttpResponse.json({ pasarela: "stripe", stripe_publishable_key: "pk_test_x" })),
+      http.post(`${API}/api/reservas/7/pagar/pasarela`, async ({ request }) => {
+        pedido = await request.json();
+        return HttpResponse.json({ pago: { id_pago: 3, estado: "procesando" }, url: "https://checkout.stripe.test/c/1" });
+      }),
+    );
+    render(<PagoDeReserva idReserva={7} total={1000000} totalPagado={0} />);
+    await userEvent.click(await screen.findByRole("radio", { name: /Tarjeta \(Stripe\)/ }));
+    expect(document.querySelectorAll('input[inputmode="numeric"]')).toHaveLength(0);
+    await userEvent.click(screen.getByRole("button", { name: /con tarjeta/ }));
+
+    await waitFor(() => expect(abrirPagina).toHaveBeenCalledWith("https://checkout.stripe.test/c/1"));
+    expect(pedido).toEqual({ tipo_pago: "completo" });
+    vi.unstubAllGlobals();
   });
 });

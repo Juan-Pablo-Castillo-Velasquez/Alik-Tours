@@ -1,0 +1,31 @@
+Tarjeta (Stripe)|Card (Stripe)
+Vence el {0} si no se paga.|Expires on {0} if unpaid.
+Esta reserva venció por falta de pago.|This booking expired because it was not paid.
+Pago pendiente de verificación|Payment pending verification
+Registramos tu pago por ${0}. Un asesor lo verificará y se pondrá en contacto contigo para confirmar tu reserva.|We registered your payment of ${0}. An advisor will verify it and contact you to confirm your booking.
+Tu pago fue confirmado.|Your payment was confirmed.
+Pago de prueba: no se realizó ningún cobro real.|Test payment: no real charge was made.
+Redirigiendo a la confirmación de tu reserva…|Redirecting to your booking confirmation…
+Nequi y PayPal en modo de prueba|Nequi and PayPal in test mode
+Con Nequi o PayPal no se realiza ningún cobro en línea: un asesor te contacta para indicarte cómo pagar. Con tarjeta pagas en la página segura de Stripe.|With Nequi or PayPal no online charge is made: an advisor will contact you to explain how to pay. With a card you pay on Stripe's secure page.
+Puedes pagar con tarjeta (Stripe), Nequi o PayPal.|You can pay by card (Stripe), Nequi or PayPal.
+Al confirmar te llevamos a la página segura de Stripe para pagar con tu tarjeta. Tus datos de tarjeta no pasan por nuestro sitio.|When you confirm, we take you to Stripe's secure page to pay with your card. Your card details never pass through our site.
+Te llevamos a la página segura de Stripe para pagar con tu tarjeta. Tus datos de tarjeta no pasan por nuestro sitio.|We take you to Stripe's secure page to pay with your card. Your card details never pass through our site.
+Pagar {0} con tarjeta|Pay {0} by card
+No pudimos abrir la página de pago. Intenta de nuevo.|We couldn't open the payment page. Please try again.
+No se pudo iniciar el pago con tarjeta|The card payment could not be started
+Confirmando tu pago…|Confirming your payment…
+Esperamos la confirmación de la pasarela. No cierres esta ventana.|We're waiting for the payment gateway's confirmation. Don't close this window.
+¡Pago aprobado!|Payment approved!
+Recibimos tu pago de {0} para la reserva #{1}. Te enviamos la confirmación por correo.|We received your payment of {0} for booking #{1}. We've emailed you the confirmation.
+Ver mis reservas|View my bookings
+Tu pago está en proceso|Your payment is being processed
+La pasarela todavía no confirma el pago de {0}. Cuando llegue la confirmación verás tu reserva confirmada en Mis reservas; no hace falta pagar de nuevo.|The gateway hasn't confirmed the payment of {0} yet. Once it arrives you'll see your booking confirmed in My bookings; there's no need to pay again.
+Ir a mis reservas|Go to my bookings
+El pago no fue aprobado|The payment was not approved
+No se realizó el pago|The payment was not made
+Tu banco o la pasarela rechazó el cobro. Tu reserva sigue registrada: puedes intentar con otra tarjeta u otro medio.|Your bank or the gateway declined the charge. Your booking is still registered: you can try another card or payment method.
+Saliste de la página de pago sin pagar. Tu reserva sigue registrada y puedes pagarla cuando quieras.|You left the payment page without paying. Your booking is still registered and you can pay whenever you like.
+Intentar de nuevo|Try again
+No pudimos consultar tu pago|We couldn't check your payment
+Revisa el estado en Mis reservas o escríbenos por WhatsApp.|Check the status in My bookings or message us on WhatsApp.

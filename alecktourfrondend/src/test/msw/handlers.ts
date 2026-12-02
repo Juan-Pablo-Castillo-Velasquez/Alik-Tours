@@ -10,6 +10,8 @@ export const API = "http://api.test";
 export const handlers = [
   // Chequeo de salud: los envíos de login/registro esperan a que el backend responda.
   http.get(`${API}/health`, () => HttpResponse.json({ status: "ok" })),
+  // Pasarela activa: por defecto la simulada (sin Stripe).
+  http.get(`${API}/api/pagos/configuracion`, () => HttpResponse.json({ pasarela: "simulada", stripe_publishable_key: null })),
   // GET /api/paquetes: lista pública (Packages.tsx)
   http.get(`${API}/api/paquetes`, () =>
     HttpResponse.json([
