@@ -7,6 +7,7 @@ import { AuthProvider } from "./app/context/AuthContext";
 import { IdiomaProvider } from "./app/i18n";
 import { FavoritosProvider } from "./app/context/FavoritosContext";
 import { TemaProvider } from "./app/context/TemaContext";
+import { SitioProvider } from "./app/context/SitioContext";
 import "./styles/index.css";
 import { despertarServidor } from "./app/api/v1/api";
 
@@ -22,6 +23,8 @@ createRoot(document.getElementById("root")!).render(
   <AccesibilidadProvider>
   <AuthProvider>
     <FavoritosProvider>
+      {/* Identidad de la agencia (nombre, logo, contacto) editable en el panel. */}
+      <SitioProvider>
       <TemaProvider>
         <App />
         {/* Fuera de <App />/RouterProvider a propósito: es un overlay
@@ -30,6 +33,7 @@ createRoot(document.getElementById("root")!).render(
             solo Home -- y una sola vez por sesión (ver WelcomeSplash.tsx). */}
         <WelcomeSplash />
       </TemaProvider>
+      </SitioProvider>
     </FavoritosProvider>
   </AuthProvider>
   </AccesibilidadProvider>

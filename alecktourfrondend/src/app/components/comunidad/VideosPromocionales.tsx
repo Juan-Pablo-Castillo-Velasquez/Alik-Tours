@@ -1,7 +1,7 @@
 import { Clapperboard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { BRAND } from "../../config/brand";
+import { useSitio } from "../../context/SitioContext";
 import { useAuth } from "../../context/AuthContext";
 import { useAuthModal } from "../../context/AuthModalContext";
 import { usePuedeComentar } from "../../hooks/usePuedeComentar";
@@ -29,6 +29,7 @@ export default function VideosPromocionales({ idPaquete, inicio, titulo, subtitu
   const { isAuthenticated } = useAuth();
   const { openLogin } = useAuthModal();
   const puedeComentar = usePuedeComentar();
+  const nombreSitio = useSitio().sitio.nombre_comercial;
 
   useEffect(() => {
     let vigente = true;
@@ -50,7 +51,7 @@ export default function VideosPromocionales({ idPaquete, inicio, titulo, subtitu
         <div>
           <h2 id="videos-promocionales" className="text-2xl font-bold tracking-tight flex items-center gap-2" style={{ fontFamily: "'Fraunces', serif" }}>
             <Clapperboard className="w-6 h-6 text-primary" />
-            {titulo ?? `Viaja con ${BRAND.name} en video`}
+            {titulo || `Viaja con ${nombreSitio} en video`}
           </h2>
           {subtitulo && <p className="text-sm text-muted-foreground mt-1">{subtitulo}</p>}
         </div>

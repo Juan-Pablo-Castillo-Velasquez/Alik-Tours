@@ -57,6 +57,9 @@ const RUTAS_CACHEABLES = [
   /^\/resenas\/destacadas/,
   /^\/promociones/,
   /^\/banners/,
+  // Identidad y páginas públicas del constructor de sitio.
+  /^\/sitio$/,
+  /^\/paginas\//,
 ];
 // Vistas del panel: nunca desde caché.
 const PARAMETROS_SIN_CACHE = /(todos=true|incluir_inactivos=true)/;
@@ -286,12 +289,20 @@ async function apiFetchRed<T>(
       window.dispatchEvent(new Event("auth:session-expired"));
     }
 
-    throw new Error(msg || "Error en la petición al servidor");
+    // `status` permite distinguir un 404 real (p. ej. una página del sitio
+    // que no existe) de un fallo de red o del servidor.
+    throw Object.assign(new Error(msg || "Error en la petición al servidor"), { status: response.status });
   }
 
   if (response.status === 204) return {} as T;
 
   return response.json() as Promise<T>;
+}
+
+/** Código HTTP de un error lanzado por apiFetch (undefined si fue de red). */
+export function estadoHttp(error: unknown): number | undefined {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === "number" ? status : undefined;
 }
 
 // ─── Archivos privados (comprobantes de pago) ─────────────────────────────────

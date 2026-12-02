@@ -1,25 +1,25 @@
-import BannersPromocionales from "../components/BannersPromocionales";
-import BlogGuides from "../components/BlogGuides";
-import BannerVueloHotel from "../components/inicio/BannerVueloHotel";
-import FranjaConfianza from "../components/inicio/FranjaConfianza";
-import OfertasVuelosInicio from "../components/inicio/OfertasVuelosInicio";
-import VideosPromocionales from "../components/comunidad/VideosPromocionales";
-import DestinationsGrid from "../components/DestinationsGrid";
 import Footer from "../components/Footer";
-import Hero from "../components/Hero";
 import Navbar from "../components/Navbar";
 import Newsletter from "../components/Newsletter";
-import OffersHighlight from "../components/OffersHighlight";
-import PromocionAccordeon from "../components/PromocionAccordeon";
 import ScrollToTopButton from "../components/ScrollToTopButton";
-import Testimonials from "../components/Testimonials";
+import RenderSecciones from "../components/sitio/RenderSecciones";
+import { useSitio } from "../context/SitioContext";
+import { usePaginaInicio } from "../hooks/usePaginaInicio";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 
+// El inicio se arma con las secciones que el admin ordena, oculta o agrega
+// en el panel ("Sitio web" > Páginas > Inicio). Mientras carga, o si el API
+// falla, se pinta el orden de siempre (ver usePaginaInicio).
 export default function Home() {
+  const { sitio } = useSitio();
+  const { secciones, descripcion } = usePaginaInicio();
+  const rnt = sitio.rnt ? ` (RNT ${sitio.rnt})` : "";
+
   useSeoMeta({
-    title: "Agencia de Viajes en Colombia · RNT 224224",
+    title: `Agencia de Viajes en Colombia${sitio.rnt ? ` · RNT ${sitio.rnt}` : ""}`,
     description:
-      "Alik Tours, agencia de viajes en Colombia (RNT 224224): paquetes nacionales e internacionales, hoteles y viajes a tu medida con asesoría humana y pago por abonos.",
+      descripcion ||
+      `${sitio.nombre_comercial}, agencia de viajes en Colombia${rnt}: paquetes nacionales e internacionales, hoteles y viajes a tu medida con asesoría humana y pago por abonos.`,
     path: "/",
   });
 
@@ -27,26 +27,11 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground overflow-x-clip">
       <Navbar />
       <main id="contenido-principal" tabIndex={-1} className="outline-none">
-      <Hero />
-      <FranjaConfianza />
-      <OfertasVuelosInicio />
-      <BannerVueloHotel />
-      <DestinationsGrid />
-      <BannersPromocionales />
-      <PromocionAccordeon />
-      <OffersHighlight />
-      {/* Videos que el admin marca "Mostrar en el inicio" (si no hay, no ocupa espacio). */}
-      <VideosPromocionales
-        inicio
-        subtitulo="Lo que hacemos en cada viaje, contado por nuestro equipo."
-      />
-      <Testimonials />
-      <BlogGuides />
+        <RenderSecciones secciones={secciones} />
 
-      <div className="bg-card">
-        <Newsletter />
-      </div>
-
+        <div className="bg-card">
+          <Newsletter />
+        </div>
       </main>
       <Footer />
       <ScrollToTopButton />

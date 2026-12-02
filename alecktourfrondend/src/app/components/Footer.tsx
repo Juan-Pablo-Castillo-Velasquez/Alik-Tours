@@ -1,6 +1,7 @@
 import { useT } from "../i18n";
 import BrandLogo from "./BrandLogo";
-import { BRAND } from "../config/brand";
+import { useSitio } from "../context/SitioContext";
+import { whatsappAgencia } from "../utils/whatsapp";
 import { Link } from "react-router";
 import BotonWhatsApp from "./BotonWhatsApp";
 import HalloweenAccentDiscreto from "./HalloweenAccentDiscreto";
@@ -12,6 +13,14 @@ export default function Footer() {
   const t = useT();
   const { temaActivo } = useTema();
   const esHalloween = temaActivo?.clave === "halloween";
+  // Identidad, redes y páginas del menú: módulo "Sitio web" del panel.
+  const { sitio, menu: paginasMenu } = useSitio();
+  const redes = [
+    { nombre: "Instagram", url: sitio.instagram_url },
+    { nombre: "Facebook", url: sitio.facebook_url },
+    { nombre: "TikTok", url: sitio.tiktok_url },
+    { nombre: "YouTube", url: sitio.youtube_url },
+  ].filter((r): r is { nombre: string; url: string } => !!r.url);
 
   const footerLinks = {
     empresa: [
@@ -21,6 +30,7 @@ export default function Footer() {
       { name: t("footer.rewards"), href: "/benefits" },
       { name: t("footer.comunidad"), href: "/comunidad" },
       { name: t("footer.contacto"), href: "/contact" },
+      ...paginasMenu.map((p) => ({ name: p.titulo, href: `/p/${p.slug}` })),
     ],
     soporte: [
       { name: t("footer.comoReservar"), href: "/como-reservar" },
@@ -59,7 +69,7 @@ export default function Footer() {
               <span className="bg-white rounded-full p-0.5 shadow-lg group-hover:shadow-xl transition-all">
                 <BrandLogo size={44} />
               </span>
-              <span className="text-2xl font-bold text-white">{BRAND.name}</span>
+              <span className="text-2xl font-bold text-white">{sitio.nombre_comercial}</span>
             </Link>
 
             <p
@@ -71,18 +81,34 @@ export default function Footer() {
               paso.
             </p>
 
+            {(sitio.email_contacto || sitio.direccion || sitio.ciudad) && (
+              <address className="not-italic text-sm mb-6 space-y-1" style={{ color: "rgba(243,228,232,0.75)" }}>
+                {sitio.email_contacto && (
+                  <a href={`mailto:${sitio.email_contacto}`} className="footer-link block w-fit">
+                    {sitio.email_contacto}
+                  </a>
+                )}
+                {(sitio.direccion || sitio.ciudad) && (
+                  <span className="block">{[sitio.direccion, sitio.ciudad].filter(Boolean).join(", ")}</span>
+                )}
+              </address>
+            )}
+
             {/* Contacto directo: WhatsApp e Instagram oficiales (el bloque
                 "Social" estaba vacío). */}
             <div className="flex flex-wrap items-center gap-3">
-              <BotonWhatsApp texto="Escríbenos por WhatsApp" detalle={BRAND.whatsapp} />
-              <a
-                href={BRAND.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="footer-link text-sm font-semibold"
-              >
-                Instagram @aliktours
-              </a>
+              <BotonWhatsApp texto="Escríbenos por WhatsApp" detalle={whatsappAgencia()} />
+              {redes.map((red) => (
+                <a
+                  key={red.nombre}
+                  href={red.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="footer-link text-sm font-semibold"
+                >
+                  {red.nombre}
+                </a>
+              ))}
             </div>
           </div>
 
@@ -91,7 +117,7 @@ export default function Footer() {
             <h3 className="footer-heading mb-6">{t("footer.empresa")}</h3>
             <ul className="space-y-4">
               {footerLinks.empresa.map((link) => (
-                <li key={link.name}>
+                <li key={link.href}>
                   <Link to={link.href} className="footer-link text-sm">
                     {link.name}
                   </Link>
@@ -104,7 +130,7 @@ export default function Footer() {
             <h3 className="footer-heading mb-6">{t("footer.ayuda")}</h3>
             <ul className="space-y-4">
               {footerLinks.soporte.map((link) => (
-                <li key={link.name}>
+                <li key={link.href}>
                   <Link to={link.href} className="footer-link text-sm">
                     {link.name}
                   </Link>
@@ -117,7 +143,7 @@ export default function Footer() {
             <h3 className="footer-heading mb-6">{t("footer.cuenta")}</h3>
             <ul className="space-y-4">
               {footerLinks.cuenta.map((link) => (
-                <li key={link.name}>
+                <li key={link.href}>
                   <Link to={link.href} className="footer-link text-sm">
                     {link.name}
                   </Link>
@@ -135,7 +161,8 @@ export default function Footer() {
             className="text-sm text-center md:text-left"
             style={{ color: "rgba(243,228,232,0.55)" }}
           >
-            © {currentYear} {BRAND.name}. Todos los derechos reservados. · RNT {BRAND.rnt}
+            © {currentYear} {sitio.nombre_comercial}. Todos los derechos reservados.
+            {sitio.rnt ? ` · RNT ${sitio.rnt}` : ""}
             <span className="block mt-1">{t("footer.fundadores")}</span>
           </p>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
