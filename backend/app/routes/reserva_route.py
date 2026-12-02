@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core import image_storage
+from app.core.agencia import id_agencia_sql
 from app.core.cache import delete_pattern, get_cached, set_cached
 from app.core.database import get_db
 from app.core.deps import exigir_propietario_o_admin, get_current_usuario, get_usuario_verificado, usuario_es_staff
@@ -230,7 +231,11 @@ def get_paquetes(
 
 @router.get("/paquetes/populares")
 def get_paquetes_populares(limit: int = 6, db: Session = Depends(get_db)):
-    result = db.execute(text("SELECT * FROM vista_paquetes_populares LIMIT :limit"), {"limit": limit}).fetchall()
+    # Vista SQL: no pasa por el filtro central de agencia, se filtra a mano.
+    result = db.execute(
+        text("SELECT * FROM vista_paquetes_populares WHERE id_agencia = :ag LIMIT :limit"),
+        {"limit": limit, "ag": id_agencia_sql()},
+    ).fetchall()
     return [dict(r._mapping) for r in result]
 
 
