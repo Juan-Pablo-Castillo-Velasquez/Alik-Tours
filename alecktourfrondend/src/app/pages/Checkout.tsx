@@ -1549,6 +1549,9 @@ export default function Checkout() {
                       (versión {TERMINOS_VERSION}) y la{' '}
                       <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">
                         política de privacidad
+                      </a>. La factura electrónica se expide a mi nombre según la{' '}
+                      <a href="/politica-de-facturacion" target="_blank" rel="noopener noreferrer" className="text-primary font-medium hover:underline">
+                        política de facturación
                       </a>.
                     </span>
                   </label>

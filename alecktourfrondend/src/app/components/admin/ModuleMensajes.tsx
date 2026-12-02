@@ -684,7 +684,7 @@ export default function ModuleMensajes({ reservas = [], clientes = [], pagos = [
                       {pagosDelClienteActivo.length > 0 && (
                         <div className="mt-3 pt-2.5 border-t border-border/60">
                           <p className="text-[11px] font-medium text-muted-foreground mb-1.5">
-                            Pagos y facturas ({pagosDelClienteActivo.length})
+                            Pagos y comprobantes ({pagosDelClienteActivo.length})
                           </p>
                           <div className="space-y-1.5 max-h-32 overflow-y-auto">
                             {pagosDelClienteActivo.map((p) => (

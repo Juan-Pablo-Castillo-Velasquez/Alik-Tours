@@ -440,7 +440,8 @@ export default function ModulePagos({
                           <button
                             onClick={() => handleDescargarFactura(p)}
                             className="p-1.5 text-success/70 hover:text-success hover:bg-success/10 rounded-lg transition-all"
-                            title={`Descargar factura ${p.numero_factura}`}
+                            title={`Descargar comprobante de pago ${p.numero_factura}`}
+                            aria-label={`Descargar comprobante de pago ${p.numero_factura}`}
                           >
                             <FileText className="w-4 h-4" />
                           </button>
@@ -582,7 +583,7 @@ export default function ModulePagos({
                   className="mt-1.5 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border text-xs font-medium text-foreground hover:border-success/40 hover:text-success transition-all"
                 >
                   <FileText className="w-3.5 h-3.5" />
-                  Descargar factura {editing.numero_factura}
+                  Descargar comprobante {editing.numero_factura}
                 </button>
               ) : (
                 <p className="mt-1.5 text-[11px] text-muted-foreground">

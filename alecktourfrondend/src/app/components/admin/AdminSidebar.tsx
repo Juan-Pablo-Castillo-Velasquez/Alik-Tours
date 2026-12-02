@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Globe,
   Radio,
+  FileText,
 } from "lucide-react";
 import type { Module } from "./types";
 import { mensajeChatService } from "../../services/mensajeChat.service";
@@ -75,6 +76,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Finanzas",
     items: [
       { id: "pagos", label: "Pagos", icon: Wallet, ready: true },
+      { id: "facturacion", label: "Facturación", icon: FileText, ready: true },
     ],
   },
   {

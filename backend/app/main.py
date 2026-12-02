@@ -37,6 +37,7 @@ from app.routes.contacto_route import router as contacto_router
 from app.routes.dashboard_route import router as dashboard_router
 from app.routes.destino_route import router as destino_router
 from app.routes.empresa_route import router as empresa_router
+from app.routes.facturacion_route import router as facturacion_router
 from app.routes.favorito_route import router as favorito_router
 from app.routes.hotel_route import router as hotel_router
 from app.routes.iot_route import router as iot_router
@@ -270,6 +271,7 @@ app.include_router(comunidad_router)
 app.include_router(vuelo_router)
 app.include_router(iot_router)
 app.include_router(pqr_router)
+app.include_router(facturacion_router)
 
 # ============================================================================
 # ARCHIVOS ESTATICOS (fotos de perfil, etc.)

@@ -49,6 +49,7 @@ const Accesibilidad = lazy(() => import("./pages/Accesibilidad"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 // Páginas creadas por el admin en "Sitio web" (constructor de sitio).
 const PaginaPublica = lazy(() => import("./pages/PaginaPublica"));
+const PoliticaFacturacion = lazy(() => import("./pages/PoliticaFacturacion"));
 
 export const router = createBrowserRouter([
   {
@@ -85,6 +86,7 @@ export const router = createBrowserRouter([
       { path: "/accesibilidad", Component: Accesibilidad },
       { path: "/privacy", Component: PrivacyPolicy },
       { path: "/p/:slug", Component: PaginaPublica },
+      { path: "/politica-de-facturacion", Component: PoliticaFacturacion },
       { path: "*", Component: NotFound },
 
       // Rutas protegidas (requieren login)

@@ -29,6 +29,7 @@ export type Module =
   | "pqr"
   | "empresas"
   | "pagos"
+  | "facturacion"
   | "usuarios"
   | "notificaciones"
   | "comunidad"

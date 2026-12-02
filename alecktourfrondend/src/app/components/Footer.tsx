@@ -176,6 +176,9 @@ export default function Footer() {
             <Link to="/pqr" className="footer-link">
               {t("footer.pqr")}
             </Link>
+            <Link to="/politica-de-facturacion" className="footer-link">
+              {t("footer.facturacion")}
+            </Link>
             <Link to="/accesibilidad" className="footer-link">
               {t("footer.accesibilidad")}
             </Link>
