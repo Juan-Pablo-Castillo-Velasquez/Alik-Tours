@@ -2,8 +2,7 @@ import { TERMINOS_VERSION } from "../content/terminos";
 import { useReglasReserva } from "../hooks/useReglasReserva";
 import { rutaLoginConVuelta } from "../utils/volverTrasLogin";
 import { esCelularValido } from "../utils/validaciones";
-import { enlaceWhatsAppAgencia } from "../utils/whatsapp";
-import { BRAND } from "../config/brand";
+import { enlaceWhatsAppAgencia, whatsappAgencia } from "../utils/whatsapp";
 import { IconoWhatsApp } from "../components/BotonWhatsApp";
 import { Bed, Calendar, CheckCircle2, CreditCard, Eye, EyeOff, History, IdCard, Lock, Mail, MapPin, Phone, Shield, ShieldCheck, Smartphone, Sparkles, User, Users, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -48,6 +47,8 @@ import {
   cardLast4, emptyCardValue, emptyNequiValue, emptyPSEValue,
   isCardValueValid, isNequiValueValid, isPSEValueValid,
 } from "../components/payment/types";
+import NombreAgencia from "../components/marca/NombreAgencia";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 const STEPS = [
   { n: 1, label: "Datos del viajero" },
@@ -92,7 +93,7 @@ export default function Checkout() {
   const [loading, setLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   // Nequi ya no se auto-confirma solo tras una espera fija (como PSE) --
-  // se le pide al cliente que confirme que YA transfirió a NEQUI_DESTINO
+  // se le pide al cliente que confirme que YA transfirió al Nequi de la agencia (nequiDestino)
   // (ver NequiConfirmar.tsx). Este id es el Pago que quedó 'procesando'
   // esperando que un asesor/admin lo revise y confirme de verdad (ver
   // confirmar_pago, ahora exclusivo de staff para este método).
@@ -910,7 +911,7 @@ export default function Checkout() {
 
                   <div className="p-6 md:p-8">
                     <h2 className="text-xl font-medium text-foreground mb-1">Información del viajero</h2>
-                    <p className="text-xs text-muted-foreground mb-5">Estos datos vienen de tu perfil registrado en Alik Tours.</p>
+                    <p className="text-xs text-muted-foreground mb-5">Estos datos vienen de tu perfil registrado en <NombreAgencia />.</p>
 
                     <div className="flex items-start gap-3 bg-input-background border border-border/60 rounded-xl p-4 mb-5">
                       <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
@@ -1012,14 +1013,14 @@ export default function Checkout() {
                       {/* Antes "Soporte 24/7" sin forma de contactar: ahora abre el
                           chat de WhatsApp de la agencia. */}
                       <a
-                        href={enlaceWhatsAppAgencia(`Hola ${BRAND.name}, tengo una pregunta sobre mi reserva.`)}
+                        href={enlaceWhatsAppAgencia(`Hola ${nombreSitio()}, tengo una pregunta sobre mi reserva.`)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="border border-border rounded-xl p-3.5 hover:border-[#25D366] transition-colors"
                       >
                         <IconoWhatsApp className="w-4 h-4 text-[#25D366] mb-1.5" />
                         <b className="block text-xs text-foreground">¿Dudas? WhatsApp</b>
-                        <span className="text-[11px] text-muted-foreground">{BRAND.whatsapp}</span>
+                        <span className="text-[11px] text-muted-foreground">{whatsappAgencia()}</span>
                       </a>
                     </div>
                   </div>
@@ -1341,7 +1342,7 @@ export default function Checkout() {
                             : 'Este sitio todavía no está conectado a una pasarela bancaria: al confirmar no se realiza ningún cobro. Tu reserva queda registrada y un asesor te contacta para indicarte cómo pagar.'}
                           {" "}
                           <a
-                            href={enlaceWhatsAppAgencia(`Hola ${BRAND.name}, quiero pagar mi reserva.`)}
+                            href={enlaceWhatsAppAgencia(`Hola ${nombreSitio()}, quiero pagar mi reserva.`)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-semibold underline"

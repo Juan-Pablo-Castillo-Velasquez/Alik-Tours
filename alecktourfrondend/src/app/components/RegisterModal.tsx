@@ -19,6 +19,8 @@ import { useT } from "../i18n";
 import PanelMarcaAuth from "./auth/PanelMarcaAuth";
 import ModalBackdrop from "./ui/ModalBackdrop";
 import { DURACION, EASE_SUAVE } from "../utils/motion";
+import NombreAgencia from "./marca/NombreAgencia";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 interface RegisterModalProps {
     isOpen: boolean;
@@ -476,7 +478,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                 verificado: tokens.verificado,
                 activo: tokens.activo,
             });
-            toast.success("¡Cuenta verificada! Bienvenido a Alik Tours.");
+            toast.success(`¡Cuenta verificada! Bienvenido a ${nombreSitio()}.`);
             cerrarTrasRegistro();
             navigate("/profile");
         } catch (err: any) {
@@ -562,7 +564,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                                             : <Plane className="w-6 h-6 text-primary-foreground transform -rotate-12 md:text-primary" />}
                                     </div>
                                     <div>
-                                        <p className="text-primary-foreground/70 text-[11px] font-bold tracking-widest uppercase md:text-primary">Alik Tours</p>
+                                        <p className="text-primary-foreground/70 text-[11px] font-bold tracking-widest uppercase md:text-primary"><NombreAgencia /></p>
                                         <AnimatePresence mode="wait">
                                             <motion.h1
                                                 id="registro-titulo"
@@ -904,7 +906,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                                                             className="text-primary hover:underline font-bold transition-colors">
                                                             {t("registro.privacidad")}
                                                         </button>{" "}
-                                                        de Alik Tours
+                                                        de <NombreAgencia />
                                                     </span>
                                                 </label>
 

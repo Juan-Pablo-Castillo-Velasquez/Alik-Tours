@@ -6,12 +6,13 @@ import PublicacionCard from "../components/comunidad/PublicacionCard";
 import { AvisoContenidoEjemplo } from "../components/EtiquetaEjemplo";
 import PublicarModal from "../components/comunidad/PublicarModal";
 import VideoAgenciaCard from "../components/comunidad/VideoAgenciaCard";
-import { BRAND } from "../config/brand";
 import { useAuth } from "../context/AuthContext";
 import { useAuthModal } from "../context/AuthModalContext";
 import { usePuedeComentar } from "../hooks/usePuedeComentar";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import { comunidadService, PublicacionComunidad, VideoAgencia } from "../services/comunidad.service";
+import NombreAgencia from "../components/marca/NombreAgencia";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 const POR_PAGINA = 10;
 
@@ -25,7 +26,7 @@ const ESTADO_LABEL: Record<string, { texto: string; cls: string }> = {
 export default function Comunidad() {
   useSeoMeta({
     title: "Comunidad viajera y videos",
-    description: `Videos de ${BRAND.name} y experiencias reales de nuestros viajeros: reseñas, fotos y videos de sus viajes.`,
+    description: `Videos de ${nombreSitio()} y experiencias reales de nuestros viajeros: reseñas, fotos y videos de sus viajes.`,
     path: "/comunidad",
   });
 
@@ -114,7 +115,7 @@ export default function Comunidad() {
             Historias de viaje
           </h1>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-            Fotos, consejos y conversaciones de quienes ya viajaron con {BRAND.name}. Mira cómo se vive cada destino antes
+            Fotos, consejos y conversaciones de quienes ya viajaron con <NombreAgencia />. Mira cómo se vive cada destino antes
             de reservar.
           </p>
         </div>
@@ -130,7 +131,7 @@ export default function Comunidad() {
       {videos.length > 0 && (
         <section className="mx-auto max-w-6xl px-4 pb-12" aria-labelledby="videos-agencia">
           <h2 id="videos-agencia" className="mb-4 flex items-center gap-2 text-xl font-semibold">
-            <Clapperboard className="h-5 w-5 text-primary" /> Videos de {BRAND.name}
+            <Clapperboard className="h-5 w-5 text-primary" /> Videos de <NombreAgencia />
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {videos.map((v) => (

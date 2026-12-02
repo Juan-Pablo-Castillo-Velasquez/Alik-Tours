@@ -23,6 +23,7 @@ import ContadorCaracteres from "../ui/ContadorCaracteres";
 import { CampoArea, CampoTexto } from "../forms/Campos";
 import Pagination from "../ui/pagination";
 import EncabezadoTab, { PanelPerfil, VacioPerfil } from "./EncabezadoTab";
+import NombreAgencia from "../marca/NombreAgencia";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Reserva = any;
@@ -436,7 +437,7 @@ function FormularioPqr({
               className="mt-0.5 h-4 w-4 accent-[var(--primary)]"
             />
             <span className="text-sm text-foreground">
-              Autorizo a Alik Tours a usar mis datos para tramitar esta solicitud, según la{" "}
+              Autorizo a <NombreAgencia /> a usar mis datos para tramitar esta solicitud, según la{" "}
               <Link to="/privacy" target="_blank" className="font-semibold text-primary hover:underline">
                 política de privacidad
               </Link>

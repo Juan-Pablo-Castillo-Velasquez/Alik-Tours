@@ -49,6 +49,7 @@ import VideosPromocionales from "../components/comunidad/VideosPromocionales";
 import RespuestaAgencia from "../components/resenas/RespuestaAgencia";
 import { resenaService, ResenaResponse } from "../services/resena.service";
 import { getCityImage, getDefaultImage } from "../utils/cityImages";
+import NombreAgencia from "../components/marca/NombreAgencia";
 
 // Fotos reales por ciudad, solo como respaldo cuando ningún hotel del
 // paquete tiene foto propia todavía (ver getHotelImage) -- nunca inventamos
@@ -690,7 +691,7 @@ export default function PackageDetail() {
                         />
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">
-                            {r.nombre_cliente ?? "Huésped Alik Tours"}
+                            {r.nombre_cliente ?? "Huésped"}
                             {r.es_ejemplo && <EtiquetaEjemplo className="ml-2 align-middle" />}
                           </p>
                         </div>
@@ -739,7 +740,7 @@ export default function PackageDetail() {
 
             {/* Antes de reservar — el equivalente real de "Términos y
                 condiciones" / "Políticas de cancelación" de cualquier OTA,
-                pero con la política real de Alik Tours (ver
+                pero con la política real de <NombreAgencia /> (ver
                 TermsAndConditions.tsx): acá no hay una cancelación con
                 100% de penalidad fija por fecha, es una solicitud que un
                 asesor revisa y resuelve caso por caso. */}
@@ -803,7 +804,7 @@ export default function PackageDetail() {
                   </AccordionTrigger>
                   <AccordionContent className="text-muted-foreground">
                     Puedes solicitar la cancelación desde tu perfil después de reservar. Un
-                    asesor de Alik Tours revisa cada solicitud y te confirma las condiciones de
+                    asesor de <NombreAgencia /> revisa cada solicitud y te confirma las condiciones de
                     reembolso según el hotel y el tiempo restante hasta el viaje.
                   </AccordionContent>
                 </AccordionItem>

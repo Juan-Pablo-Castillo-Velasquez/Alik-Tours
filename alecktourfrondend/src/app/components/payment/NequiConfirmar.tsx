@@ -1,7 +1,7 @@
 // components/payment/NequiConfirmar.tsx
 // Paso posterior a NequiPayment.tsx: el pago quedó "procesando" en el
 // backend (ver payment_service.py / reserva_route.py) y aquí se le pide al
-// cliente que confirme que YA transfirió a NEQUI_DESTINO -- puede adjuntar
+// cliente que confirme que YA transfirió al Nequi de la agencia (nequiDestino) -- puede adjuntar
 // el comprobante ahí mismo (opcional) o simplemente guardarlo, porque un
 // asesor/admin va a revisar y confirmar el pago después de verificarlo
 // (ver confirmar_pago), no se aprueba solo como antes.

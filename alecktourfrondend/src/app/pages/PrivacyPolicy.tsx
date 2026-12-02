@@ -4,11 +4,16 @@ import { Link } from "react-router";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useSeoMeta } from "../hooks/useSeoMeta";
+import { useSitio } from "../context/SitioContext";
+import { datoOPendiente } from "../context/sitioIdentidad";
+import AvisoDatosLegales from "../components/marca/AvisoDatosLegales";
 
 export default function PrivacyPolicy() {
+  const { sitio } = useSitio();
+  const nombre = sitio.nombre_comercial;
   useSeoMeta({
     title: "Política de Privacidad",
-    description: "Cómo Alik Tours recolecta, usa y protege tus datos personales, incluyendo el uso de almacenamiento local del navegador.",
+    description: `Cómo ${nombre} recolecta, usa y protege tus datos personales, incluyendo el uso de almacenamiento local del navegador.`,
     path: "/privacy",
   });
 
@@ -26,6 +31,11 @@ export default function PrivacyPolicy() {
             Última actualización: vigente desde la publicación de esta página.
           </p>
 <AvisoVersionLegal />
+          <p className="mt-2 text-sm text-muted-foreground">
+            Responsable del tratamiento: {datoOPendiente(sitio.razon_social, "razón social")} ({nombre}) · NIT{" "}
+            {datoOPendiente(sitio.nit, "NIT")} · {datoOPendiente(sitio.email_contacto, "correo de contacto")}
+          </p>
+          <AvisoDatosLegales className="mt-3" />
         </div>
 
         <div className="space-y-8">
@@ -65,7 +75,7 @@ export default function PrivacyPolicy() {
               <h2 className="text-lg font-semibold text-foreground">3. Cookies y almacenamiento local</h2>
             </div>
             <div className="space-y-2.5 pl-12 text-sm text-muted-foreground leading-relaxed">
-              <p>Alik Tours usa el almacenamiento local de tu navegador (localStorage), no cookies de terceros para publicidad. Concretamente guardamos:</p>
+              <p>{nombre} usa el almacenamiento local de tu navegador (localStorage), no cookies de terceros para publicidad. Concretamente guardamos:</p>
               <ul className="list-disc list-inside space-y-1 ml-1">
                 <li>Tu sesión (token de acceso) para que no tengas que iniciar sesión en cada página.</li>
                 <li>Los datos básicos de tu cuenta (usuario, nombre, roles) para mostrarlos sin pedirlos de nuevo al servidor.</li>
@@ -113,7 +123,7 @@ export default function PrivacyPolicy() {
         </div>
 
         <p className="text-xs text-muted-foreground mt-10 leading-relaxed">
-          Este documento describe en lenguaje claro qué datos maneja Alik Tours hoy y cómo. Antes de tratarlo
+          Este documento describe en lenguaje claro qué datos maneja {nombre} hoy y cómo. Antes de tratarlo
           como política definitiva frente a una autoridad de protección de datos, te recomendamos que lo
           revise un abogado especializado en tratamiento de datos personales (en Colombia, Ley 1581 de 2012).
         </p>

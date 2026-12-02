@@ -20,6 +20,7 @@ import Navbar from "../components/Navbar";
 import ScrollToTopButton from "../components/ScrollToTopButton";
 import AdornoTarjeta from "../components/temporada/AdornoTarjeta";
 import { useSeoMeta } from "../hooks/useSeoMeta";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 // Guía paso a paso de cómo reservar. Los pasos son los MISMOS del panel
 // "¿Cómo funciona?" (GuiaUso.tsx, PASOS_RESERVA): una sola fuente, así la
@@ -50,7 +51,7 @@ export default function ComoReservar() {
   useSeoMeta({
     title: "Cómo reservar paso a paso",
     description:
-      "Guía para reservar en Alik Tours: crea tu cuenta, elige hotel, paquete o vuelo, confirma y paga en línea o con un asesor.",
+      `Guía para reservar en ${nombreSitio()}: crea tu cuenta, elige hotel, paquete o vuelo, confirma y paga en línea o con un asesor.`,
     path: "/como-reservar",
   });
   const sinMovimiento = useReducedMotion();

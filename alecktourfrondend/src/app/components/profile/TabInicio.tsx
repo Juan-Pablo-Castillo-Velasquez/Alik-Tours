@@ -30,6 +30,7 @@ import { IconoWhatsApp } from "../BotonWhatsApp";
 import StatusBadge from "../admin/ui/StatusBadge";
 import { diasHasta, nombreReserva, pesos, proximasReservas } from "./perfilUtils";
 import { fmt, nights } from "./TabReservas/utils";
+import { nombreSitio } from "../../context/sitioIdentidad";
 
 interface Props {
   reservas: any[];
@@ -227,7 +228,7 @@ export default function TabInicio({
     pendientes.push({
       icono: MessageCircle,
       texto: `Tienes ${noLeidosMensajes} mensaje${noLeidosMensajes === 1 ? "" : "s"} nuevo${noLeidosMensajes === 1 ? "" : "s"}`,
-      detalle: "Respuestas de tu asesor de Alik Tours",
+      detalle: `Respuestas de tu asesor de ${nombreSitio()}`,
       accion: "Leer",
       ir: () => onIr("mensajes"),
     });

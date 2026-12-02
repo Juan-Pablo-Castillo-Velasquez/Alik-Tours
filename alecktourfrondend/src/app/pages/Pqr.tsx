@@ -3,8 +3,8 @@ import { AvisoVersionLegal } from "../components/AvisoVersionLegal";
 import { Link } from "react-router";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
-import { BRAND } from "../config/brand";
-import { POLITICA_PQR, POLITICA_PQR_FECHA, PLAZOS_PQR } from "../content/politicaPqr";
+import { useSitio } from "../context/SitioContext";
+import { politicaPqr, POLITICA_PQR_FECHA, PLAZOS_PQR } from "../content/politicaPqr";
 import { useAuth } from "../context/AuthContext";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import { rutaLoginConVuelta } from "../utils/volverTrasLogin";
@@ -13,9 +13,11 @@ const DESTINO = "/profile?tab=pqr";
 
 export default function Pqr() {
   const { isAuthenticated } = useAuth();
+  const { sitio } = useSitio();
+  const POLITICA_PQR = politicaPqr(sitio.nombre_comercial);
   useSeoMeta({
     title: "Peticiones, quejas y reclamos (PQR)",
-    description: `Radica una petición, queja, reclamo, sugerencia o felicitación a ${BRAND.name}. Te respondemos por escrito dentro del plazo legal en días hábiles.`,
+    description: `Radica una petición, queja, reclamo, sugerencia o felicitación a ${sitio.nombre_comercial}. Te respondemos por escrito dentro del plazo legal en días hábiles.`,
     path: "/pqr",
   });
   const radicar = isAuthenticated ? DESTINO : rutaLoginConVuelta(DESTINO);
@@ -52,8 +54,11 @@ export default function Pqr() {
             </div>
             {!isAuthenticated && (
               <p className="mt-3 text-xs text-muted-foreground">
-                Te pedimos iniciar sesión para identificarte y avisarte por correo. ¿Prefieres hablar con alguien? Llama
-                al {BRAND.telefono} y un asesor la radica por ti.
+                Te pedimos iniciar sesión para identificarte y avisarte por correo. ¿Prefieres hablar con alguien? {sitio.telefono ? (
+                  <> Llama al {sitio.telefono} y un asesor la radica por ti.</>
+                ) : (
+                  <> Escríbenos por los canales de contacto y un asesor la radica por ti.</>
+                )}
               </p>
             )}
           </div>
@@ -135,7 +140,7 @@ export default function Pqr() {
         <h2 className="text-2xl font-bold tracking-tight text-foreground">Política de atención de PQR</h2>
 <AvisoVersionLegal />
         <p className="mt-1 text-sm text-muted-foreground">
-          {BRAND.name} · Versión del {POLITICA_PQR_FECHA} · Borrador pendiente de revisión jurídica
+          {sitio.nombre_comercial} · Versión del {POLITICA_PQR_FECHA} · Borrador pendiente de revisión jurídica
         </p>
 
         <nav aria-label="Contenido de la política" className="mt-6 rounded-2xl border border-border bg-card p-5">

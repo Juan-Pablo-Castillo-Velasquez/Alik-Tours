@@ -2,6 +2,8 @@
 // Tipos y helpers puros compartidos por los componentes de pago. Sin JSX,
 // sin llamadas a la API — solo formateo y validación de lo que el usuario
 // escribe, igual que hacía antes Checkout.tsx pero reutilizable por método.
+import { obtenerSitio } from "../../context/sitioIdentidad";
+import type { Sitio } from "../../services/sitio.service";
 
 export interface CardPaymentValue {
   number: string;
@@ -63,13 +65,22 @@ export function isNequiValueValid(v: NequiPaymentValue): boolean {
   return /^3\d{9}$/.test(v.celular.trim());
 }
 
-// Nequi real de Alik Tours al que el cliente transfiere en la simulación
-// (ver NequiPayment.tsx / NequiConfirmar.tsx) -- no hay pasarela conectada,
-// así que el flujo es "transfiere a este número y confírmalo aquí" como
-// hacen de verdad muchos negocios chicos en Colombia sin pasarela.
-export const NEQUI_DESTINO = "3228174200";
-export function formatNequiDestino(numero: string = NEQUI_DESTINO): string {
-  return numero.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3");
+// Nequi de la agencia al que el cliente transfiere en la simulación (ver
+// NequiPayment.tsx / NequiConfirmar.tsx) -- no hay pasarela conectada, así
+// que el flujo es "transfiere a este número y confírmalo aquí" como hacen
+// de verdad muchos negocios chicos en Colombia sin pasarela. Es el celular
+// de WhatsApp (o el teléfono) que el admin guarda en "Sitio web"; si no es
+// un celular colombiano, no hay número que mostrar (nunca el de otra agencia).
+export function nequiDestino(sitio: Pick<Sitio, "whatsapp" | "telefono"> = obtenerSitio()): string {
+  for (const numero of [sitio.whatsapp, sitio.telefono]) {
+    let digitos = (numero ?? "").replace(/\D/g, "");
+    if (digitos.length === 12 && digitos.startsWith("57")) digitos = digitos.slice(2);
+    if (/^3\d{9}$/.test(digitos)) return digitos;
+  }
+  return "";
+}
+export function formatNequiDestino(numero: string = nequiDestino()): string {
+  return numero ? numero.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : "Pídelo a la agencia por WhatsApp";
 }
 
 /** Estado visual del pago — coincide con PENDING/PROCESSING/APPROVED/REJECTED del brief.

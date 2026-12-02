@@ -17,6 +17,7 @@ import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import { ClienteResponse, clienteService } from "../services/cliente.service";
 import { contactoService } from "../services/contacto.service";
+import NombreAgencia from "../components/marca/NombreAgencia";
 
 export default function Contact() {
   const { usuario, isAuthenticated } = useAuth();
@@ -341,7 +342,7 @@ export default function Contact() {
                       </h3>
                       <p className="text-muted-foreground max-w-md mx-auto mb-8">
                         Gracias por escribirnos. Hemos registrado tu solicitud
-                        en el sistema de Alik Tours y un asesor te responderá al
+                        en el sistema de <NombreAgencia /> y un asesor te responderá al
                         correo electrónico en menos de 2 horas.
                       </p>
                       <motion.button

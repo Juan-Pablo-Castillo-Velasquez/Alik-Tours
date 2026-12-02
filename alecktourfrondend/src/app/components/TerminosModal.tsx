@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AvisoVersionLegal } from "./AvisoVersionLegal";
-import { TERMINOS_ES_BORRADOR, TERMINOS_FECHA, TERMINOS_SECCIONES, TERMINOS_VERSION } from "../content/terminos";
+import { TERMINOS_ES_BORRADOR, TERMINOS_FECHA, terminosSecciones, TERMINOS_VERSION } from "../content/terminos";
+import { useSitio } from "../context/SitioContext";
 import ModalBackdrop from "./ui/ModalBackdrop";
 
 interface TerminosModalProps {
@@ -9,6 +10,7 @@ interface TerminosModalProps {
 }
 
 export default function TerminosModal({ isOpen, onClose }: TerminosModalProps) {
+    const { sitio } = useSitio();
     useEffect(() => {
         if (isOpen) {
             document.body.style.overflow = "hidden";
@@ -60,7 +62,7 @@ export default function TerminosModal({ isOpen, onClose }: TerminosModalProps) {
                             </div>
                             <div>
                                 <h2 className="text-white font-semibold text-xl tracking-tight">Términos y Condiciones</h2>
-                                <p className="text-white/80 text-xs font-medium mt-0.5">Alik Tours · RNT 224224 · {TERMINOS_FECHA}</p>
+                                <p className="text-white/80 text-xs font-medium mt-0.5">{sitio.nombre_comercial}{sitio.rnt && ` · RNT ${sitio.rnt}`} · {TERMINOS_FECHA}</p>
                             </div>
                         </div>
 
@@ -83,7 +85,7 @@ export default function TerminosModal({ isOpen, onClose }: TerminosModalProps) {
                                 Borrador pendiente de revisión jurídica · Versión {TERMINOS_VERSION} · {TERMINOS_FECHA}
                             </p>
                         )}
-                        {TERMINOS_SECCIONES.map((s) => (
+                        {terminosSecciones(sitio).map((s) => (
                             <Section key={s.titulo} title={s.titulo}>
                                 {s.parrafos.map((p, i) => (
                                     <p key={i} className={i > 0 ? "mt-2" : undefined}>{p}</p>

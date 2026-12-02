@@ -46,6 +46,7 @@ import { resenaService, ResenaResponse } from "../services/resena.service";
 import { getCityImage, getDefaultImage } from "../utils/cityImages";
 import ImageLightbox from "../components/ui/ImageLightbox";
 import HotelCard from "../components/HotelCard";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 // ── Mapa de íconos de características con colores semánticos basados en tu tema ──
 const CARACTERISTICA_ICONS: Record<
@@ -244,7 +245,7 @@ export default function HotelDetail() {
   useSeoMeta({
     title: hotel ? `${hotel.nombre_hotel} en ${hotel.ciudad}` : "Hotel",
     description: hotel
-      ? `Reserva ${hotel.nombre_hotel} en ${hotel.ciudad}, ${hotel.pais} con Alik Tours.${
+      ? `Reserva ${hotel.nombre_hotel} en ${hotel.ciudad}, ${hotel.pais} con ${nombreSitio()}.${
           hotel.calificacion ? ` Calificación ${hotel.calificacion}/5.` : ""
         } Tarifas y disponibilidad real, reserva segura en línea.`
       : undefined,
@@ -867,7 +868,7 @@ export default function HotelDetail() {
                             />
                             <div className="min-w-0">
                               <p className="text-sm font-semibold text-foreground truncate">
-                                {r.nombre_cliente ?? "Huésped Alik Tours"}
+                                {r.nombre_cliente ?? "Huésped"}
                                 {r.es_ejemplo && <EtiquetaEjemplo className="ml-2 align-middle" />}
                               </p>
                               <p className="text-xs text-muted-foreground">

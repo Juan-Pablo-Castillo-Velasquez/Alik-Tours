@@ -63,14 +63,74 @@ export function obtenerSitio(): Sitio {
   return sitioActual;
 }
 
-function setMeta(propiedad: string, contenido: string) {
-  let el = document.head.querySelector<HTMLMetaElement>(`meta[property="${propiedad}"]`);
+/** Nombre comercial vigente (atajo para textos fuera de JSX). */
+export function nombreSitio(): string {
+  return sitioActual.nombre_comercial;
+}
+
+/** Datos legales que la agencia todavía no ha cargado en "Sitio web".
+ * Términos, privacidad, facturación y PDFs muestran un aviso en vez de
+ * inventarlos. */
+export function datosLegalesFaltantes(sitio: Sitio = sitioActual): string[] {
+  const faltan: string[] = [];
+  if (!sitio.razon_social?.trim()) faltan.push("razón social");
+  if (!sitio.nit?.trim()) faltan.push("NIT");
+  if (!sitio.rnt?.trim()) faltan.push("Registro Nacional de Turismo (RNT)");
+  if (!sitio.email_contacto?.trim()) faltan.push("correo de contacto");
+  if (!sitio.direccion?.trim() && !sitio.ciudad?.trim()) faltan.push("domicilio");
+  return faltan;
+}
+
+/** "[Pendiente: dato]": marca visible para un dato legal que falta. */
+export function pendiente(dato: string): string {
+  return `[Pendiente: ${dato}]`;
+}
+
+/** Valor del sitio o la marca de pendiente si está vacío. */
+export function datoOPendiente(valor: string | null | undefined, dato: string): string {
+  return valor?.trim() ? valor.trim() : pendiente(dato);
+}
+
+function setMeta(propiedad: string, contenido: string, atributo: "property" | "name" = "property") {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${atributo}="${propiedad}"]`);
   if (!el) {
     el = document.createElement("meta");
-    el.setAttribute("property", propiedad);
+    el.setAttribute(atributo, propiedad);
     document.head.appendChild(el);
   }
   el.setAttribute("content", contenido);
+}
+
+/** Cambia el nombre del build (index.html) por el de la agencia en un texto. */
+function cambiarNombre(texto: string, nombre: string): string {
+  return BRAND.name && nombre !== BRAND.name ? texto.split(BRAND.name).join(nombre) : texto;
+}
+
+let manifestUrl: string | null = null;
+
+/** Manifest de la PWA con el nombre y el ícono de la agencia (el archivo
+ * estático public/site.webmanifest lleva el nombre del build). */
+function aplicarManifest(sitio: Sitio): void {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  if (!link || typeof URL.createObjectURL !== "function") return;
+  const icono = sitio.favicon_url || sitio.logo_url;
+  const iconos = icono
+    ? [{ src: new URL(resolverUrlImagen(icono), window.location.origin).href, sizes: "any" }]
+    : [
+        { src: `${window.location.origin}/icon-192.png`, sizes: "192x192", type: "image/png" },
+        { src: `${window.location.origin}/icon-512.png`, sizes: "512x512", type: "image/png" },
+      ];
+  const manifest = {
+    name: sitio.nombre_comercial,
+    short_name: sitio.nombre_comercial.slice(0, 12),
+    description: sitio.eslogan ?? "",
+    start_url: `${window.location.origin}/`,
+    display: "standalone",
+    icons: iconos,
+  };
+  if (manifestUrl) URL.revokeObjectURL(manifestUrl);
+  manifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+  link.href = manifestUrl;
 }
 
 /** Favicon de la agencia; sin uno propio se deja el logo de siempre. */
@@ -92,8 +152,21 @@ export function aplicarFavicon(sitio: Sitio = sitioActual): void {
 
 export function aplicarSitio(sitio: Sitio): void {
   sitioActual = sitio;
-  setMeta("og:site_name", sitio.nombre_comercial);
+  const nombre = sitio.nombre_comercial;
+  setMeta("og:site_name", nombre);
+  setMeta("application-name", nombre, "name");
+  setMeta("apple-mobile-web-app-title", nombre, "name");
+  setMeta("publisher", nombre, "name");
+  // Título y descripciones estáticos de index.html (hasta que la página
+  // ponga los suyos con useSeoMeta): el nombre del build por el del sitio.
+  document.title = cambiarNombre(document.title, nombre);
+  for (const sel of ['meta[name="description"]', 'meta[property="og:title"]', 'meta[property="og:description"]', 'meta[name="twitter:title"]', 'meta[name="twitter:description"]']) {
+    const el = document.head.querySelector<HTMLMetaElement>(sel);
+    const actual = el?.getAttribute("content");
+    if (el && actual) el.setAttribute("content", cambiarNombre(actual, nombre));
+  }
   aplicarFavicon(sitio);
+  aplicarManifest(sitio);
 }
 
 /** Solo para tests: vuelve a la identidad por defecto. */

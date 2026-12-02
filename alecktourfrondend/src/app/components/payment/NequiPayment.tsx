@@ -1,11 +1,11 @@
 // components/payment/NequiPayment.tsx
 // Flujo simulado de Nequi: el cliente transfiere de verdad (o simula que
-// lo hace) al Nequi real de Alik Tours (ver NEQUI_DESTINO) y después lo
+// lo hace) al Nequi de la agencia (ver nequiDestino) y después lo
 // confirma en NequiConfirmar.tsx -- no depende de CardPayment, PSEPayment
 // ni PayPalPayment.
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { formatNequiDestino, NEQUI_DESTINO, NequiPaymentValue } from "./types";
+import { formatNequiDestino, nequiDestino, NequiPaymentValue } from "./types";
 
 export default function NequiPayment({
   value,
@@ -16,9 +16,10 @@ export default function NequiPayment({
 }) {
   const [copiado, setCopiado] = useState(false);
 
+  const destino = nequiDestino();
   const copiarNumero = async () => {
     try {
-      await navigator.clipboard.writeText(NEQUI_DESTINO);
+      await navigator.clipboard.writeText(destino);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 1800);
     } catch {
@@ -33,14 +34,14 @@ export default function NequiPayment({
         <p className="text-sm font-medium text-foreground">Transfiere el total de tu reserva a este Nequi:</p>
         <div className="flex items-center justify-between gap-3 bg-card rounded-lg border border-border px-3 py-2.5">
           <span className="font-mono font-semibold text-foreground tracking-wide">{formatNequiDestino()}</span>
-          <button
+          {destino && <button
             type="button"
             onClick={copiarNumero}
             className="flex items-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
           >
             {copiado ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             {copiado ? "Copiado" : "Copiar"}
-          </button>
+          </button>}
         </div>
         <p className="text-[11px] text-muted-foreground">
           Abre tu app Nequi, envía el valor total y luego confírmalo aquí. Una vez que confirmes, se crea tu reserva.

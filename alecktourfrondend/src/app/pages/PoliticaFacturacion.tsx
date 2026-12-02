@@ -3,7 +3,9 @@ import { Link } from "react-router";
 import { AvisoVersionLegal } from "../components/AvisoVersionLegal";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
-import { BRAND } from "../config/brand";
+import AvisoDatosLegales from "../components/marca/AvisoDatosLegales";
+import { useSitio } from "../context/SitioContext";
+import { datoOPendiente } from "../context/sitioIdentidad";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 
 // Política de facturación: texto en lenguaje claro, sin citas legales que no
@@ -11,12 +13,12 @@ import { useSeoMeta } from "../hooks/useSeoMeta";
 // revisión del contador de la agencia.
 const POLITICA_FACTURACION_FECHA = "1 de diciembre de 2026";
 
-const SECCIONES: { titulo: string; parrafos: string[] }[] = [
+const secciones = (nombre: string): { titulo: string; parrafos: string[] }[] => [
   {
     titulo: "1. Qué documentos recibes",
     parrafos: [
       "Por cada pago aprobado recibes un comprobante de pago: es la constancia de que recibimos tu dinero. El comprobante de pago no es una factura.",
-      `Además, ${BRAND.name} expide una factura electrónica de venta por ese pago, conforme al sistema de facturación electrónica de la DIAN. En tu perfil, pestaña «Comprobantes», verás las dos cosas por separado.`,
+      `Además, ${nombre} expide una factura electrónica de venta por ese pago, conforme al sistema de facturación electrónica de la DIAN. En tu perfil, pestaña «Comprobantes», verás las dos cosas por separado.`,
     ],
   },
   {
@@ -81,9 +83,10 @@ const SECCIONES: { titulo: string; parrafos: string[] }[] = [
 ];
 
 export default function PoliticaFacturacion() {
+  const { sitio } = useSitio();
   useSeoMeta({
     title: "Política de facturación",
-    description: `Cuándo y a nombre de quién ${BRAND.name} expide la factura electrónica, qué datos necesitamos, correcciones, notas crédito y reembolsos.`,
+    description: `Cuándo y a nombre de quién ${sitio.nombre_comercial} expide la factura electrónica, qué datos necesitamos, correcciones, notas crédito y reembolsos.`,
     path: "/politica-de-facturacion",
   });
 
@@ -96,8 +99,12 @@ export default function PoliticaFacturacion() {
             <h1 className="mb-2 text-3xl font-bold tracking-tight text-foreground md:text-4xl">Política de facturación</h1>
             <AvisoVersionLegal />
             <p className="text-sm text-muted-foreground">
-              {BRAND.name} · RNT {BRAND.rnt} · {POLITICA_FACTURACION_FECHA}
+              {sitio.nombre_comercial}{sitio.rnt && ` · RNT ${sitio.rnt}`} · {POLITICA_FACTURACION_FECHA}
             </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Emisor: {datoOPendiente(sitio.razon_social, "razón social")} · NIT {datoOPendiente(sitio.nit, "NIT")}
+            </p>
+            <AvisoDatosLegales className="mt-3" />
             <p className="mt-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-sm text-foreground">
               Borrador sujeto a revisión del contador de la agencia. Si algo de esta política no coincide con lo que
               diga la normativa vigente, prevalece la normativa.
@@ -105,7 +112,7 @@ export default function PoliticaFacturacion() {
           </div>
 
           <div className="space-y-6">
-            {SECCIONES.map((s) => (
+            {secciones(sitio.nombre_comercial).map((s) => (
               <section key={s.titulo} className="rounded-2xl border border-border bg-card p-6">
                 <div className="mb-3 flex items-center gap-3">
                   <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10">

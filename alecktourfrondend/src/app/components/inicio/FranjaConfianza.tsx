@@ -1,4 +1,5 @@
 import { BadgeCheck, CreditCard, Headphones, Wallet } from "lucide-react";
+import { nombreSitio } from "../../context/sitioIdentidad";
 
 const PUNTOS = [
   { icono: BadgeCheck, titulo: "Agencia registrada", detalle: "Registro Nacional de Turismo 224224" },
@@ -10,7 +11,7 @@ const PUNTOS = [
 /** Franja de datos verificables bajo el hero (nada de cifras de marketing). */
 export default function FranjaConfianza() {
   return (
-    <section aria-label="Por qué reservar con Alik Tours" className="border-b border-border bg-card">
+    <section aria-label={`Por qué reservar con ${nombreSitio()}`} className="border-b border-border bg-card">
       <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-5 px-4 py-6 sm:px-6 lg:grid-cols-4 lg:px-8">
         {PUNTOS.map(({ icono: Icono, titulo, detalle }) => (
           <li key={titulo} className="flex items-start gap-3">

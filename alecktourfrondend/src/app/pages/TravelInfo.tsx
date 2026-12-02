@@ -3,9 +3,13 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
+import { Link } from "react-router";
+import { useSitio } from "../context/SitioContext";
 
 export default function TravelInfo() {
   const [activeTab, setActiveTab] = useState("documentos");
+  const { sitio } = useSitio();
+  const telefono = sitio.telefono || sitio.whatsapp;
 
   const tabs = [
     { id: "documentos", label: "Documentos", icon: FileText },
@@ -146,7 +150,7 @@ export default function TravelInfo() {
       <div className="min-h-screen bg-background transition-colors duration-300">
         <Navbar />
 
-        {/* Hero Section - Granate de Alik Tours usando variables */}
+        {/* Hero Section - color primario de la agencia usando variables */}
         <section className="relative py-20 overflow-hidden bg-gradient-to-br from-primary to-primary/80">
           <div className="absolute inset-0">
             <motion.div
@@ -262,8 +266,22 @@ export default function TravelInfo() {
                     La información proporcionada es de carácter general. Te recomendamos verificar los requisitos específicos de tu destino en las páginas oficiales de migración y consulados. Los requisitos pueden cambiar sin previo aviso.
                   </p>
                   <p className="text-muted-foreground leading-relaxed">
-                    Para más información, contáctanos al <strong className="text-foreground">+57 (1) 800-ALECK</strong> o escríbenos a{" "}
-                    <strong className="text-primary">info@alektours.com</strong>
+                    Para más información,{" "}
+                    {telefono && (
+                      <>
+                        contáctanos al <strong className="text-foreground">{telefono}</strong> o{" "}
+                      </>
+                    )}
+                    escríbenos a{" "}
+                    {sitio.email_contacto ? (
+                      <a href={`mailto:${sitio.email_contacto}`} className="font-semibold text-primary hover:underline">
+                        {sitio.email_contacto}
+                      </a>
+                    ) : (
+                      <Link to="/contact" className="font-semibold text-primary hover:underline">
+                        nuestro formulario de contacto
+                      </Link>
+                    )}
                   </p>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AvisoVersionLegal } from "./AvisoVersionLegal";
 import ModalBackdrop from "./ui/ModalBackdrop";
+import { useSitio } from "../context/SitioContext";
 
 interface PrivacidadModalProps {
   isOpen: boolean;
@@ -11,6 +12,18 @@ export default function PrivacidadModal({
   isOpen,
   onClose,
 }: PrivacidadModalProps) {
+  const { sitio } = useSitio();
+  const nombre = sitio.nombre_comercial;
+  const correo = sitio.email_contacto;
+  // Sin correo cargado en "Sitio web" no se inventa uno: se indica el
+  // formulario de contacto y queda marcado como pendiente.
+  const enlaceCorreo = correo ? (
+    <a href={`mailto:${correo}`} className="text-primary hover:underline font-bold transition-colors">
+      {correo}
+    </a>
+  ) : (
+    <span className="font-bold">el formulario de contacto [Pendiente: correo de privacidad]</span>
+  );
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = "hidden";
@@ -53,7 +66,7 @@ export default function PrivacidadModal({
                 Política de Privacidad
               </h2>
               <p className="text-primary-foreground/70 text-xs">
-                Alik Tours — Última actualización: junio 2025
+                {nombre} — Última actualización: junio 2025
               </p>
             </div>
           </div>
@@ -83,7 +96,7 @@ export default function PrivacidadModal({
 <AvisoVersionLegal className="mt-0" />
           <Section title="1. Información que recopilamos">
             Al registrarte en{" "}
-            <strong className="text-foreground font-bold">alik tours</strong>,
+            <strong className="text-foreground font-bold">{nombre}</strong>,
             recopilamos información personal como tu nombre, correo electrónico,
             número de teléfono y datos de pago. También recopilamos datos de uso
             de la plataforma para mejorar tu experiencia.
@@ -97,13 +110,13 @@ export default function PrivacidadModal({
                 Enviarte notificaciones sobre tus viajes y ofertas
                 personalizadas.
               </li>
-              <li>Gestionar tu cuenta y el programa Alik Tours Rewards.</li>
+              <li>Gestionar tu cuenta y el programa {nombre} Rewards.</li>
               <li>Mejorar nuestros servicios mediante análisis de uso.</li>
             </ul>
           </Section>
 
           <Section title="3. Compartir información con terceros">
-            alik tours no vende ni arrienda tu información personal a terceros.
+            {nombre} no vende ni arrienda tu información personal a terceros.
             Solo compartimos datos con proveedores de servicios turísticos
             (aerolíneas, hoteles, etc.) en la medida necesaria para completar tu
             reserva, y con plataformas de pago seguras para procesar
@@ -127,12 +140,7 @@ export default function PrivacidadModal({
           <Section title="6. Tus derechos">
             Tienes derecho a acceder, corregir o eliminar tus datos personales
             en cualquier momento. Para ejercer estos derechos, escríbenos a{" "}
-            <a
-              href="mailto:privacidad@alektours.com"
-              className="text-primary hover:underline font-bold transition-colors"
-            >
-              privacidad@alektours.com
-            </a>{" "}
+            {enlaceCorreo}{" "}
             y gestionaremos tu solicitud en un plazo de 15 días hábiles.
           </Section>
 
@@ -146,18 +154,13 @@ export default function PrivacidadModal({
           <Section title="8. Cambios en esta política">
             Podemos actualizar esta política periódicamente. Te notificaremos
             cualquier cambio relevante mediante un aviso en la plataforma o por
-            correo electrónico. El uso continuado de Alik Tours tras los cambios
+            correo electrónico. El uso continuado de {nombre} tras los cambios
             implica tu aceptación.
           </Section>
 
           <Section title="9. Contacto">
             Para cualquier consulta sobre privacidad, contáctanos en{" "}
-            <a
-              href="mailto:privacidad@alektours.com"
-              className="text-primary hover:underline font-bold transition-colors"
-            >
-              privacidad@alektours.com
-            </a>
+            {enlaceCorreo}
             .
           </Section>
         </div>
