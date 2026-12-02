@@ -109,7 +109,7 @@ export default function Confirmation() {
                 <span className="text-sm font-medium text-foreground">
                   ID Reserva: <span className="font-mono text-muted-foreground">#{reserva.id_reserva}</span>
                   <span className="mx-1.5 text-border">·</span>
-                  Estado: <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-green-500/10 text-green-500 border border-green-500/20 capitalize">{reserva.estado}</span>
+                  Estado: <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-success/10 text-success border border-success/20 capitalize">{reserva.estado}</span>
                 </span>
               </div>
               {avisoVencimiento(reserva) && (
@@ -136,7 +136,7 @@ export default function Confirmation() {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Abonado hoy</span>
-                <span className="font-bold text-green-500">${paymentAmount.toLocaleString('es-CO')}</span>
+                <span className="font-bold text-success">${paymentAmount.toLocaleString('es-CO')}</span>
               </div>
 
               {paymentOption === 'partial' && (

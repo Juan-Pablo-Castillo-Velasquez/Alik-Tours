@@ -12,7 +12,7 @@ export default function UrgenciaBadge({ diasRestantes, estadoViaje }: Props) {
       ? {
           label: "Viaje en curso — ¡disfruta tu itinerario! 🧳",
           className:
-            "bg-gold/10 text-gold border-gold/20",
+            "bg-gold/10 text-[var(--gold-texto)] border-gold/20",
         }
       : estadoViaje === "finalizado"
         ? {

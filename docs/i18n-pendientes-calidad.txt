@@ -2,3 +2,4 @@
 {n} estrellas|{n} stars
 Promociones|Promotions
 carrusel|carousel
+Cerrar aviso|Close notice

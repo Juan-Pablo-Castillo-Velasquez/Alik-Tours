@@ -333,11 +333,12 @@ export default function Corporate() {
               </div>
 
               {enviado ? (
-                <div className="text-center py-8">
+                <div className="text-center py-8" role="status">
                   <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-500/15 flex items-center justify-center">
                     <Check className="w-8 h-8 text-emerald-600" />
                   </div>
-                  <h3 className="text-2xl font-bold text-foreground mb-2">¡Solicitud recibida!</h3>
+                  {/* El formulario desaparece: el foco pasa al título del éxito (WCAG 2.4.3 / 4.1.3). */}
+                  <h3 ref={(el) => el?.focus()} tabIndex={-1} className="text-2xl font-bold text-foreground mb-2 outline-none">¡Solicitud recibida!</h3>
                   <p className="text-muted-foreground">Nuestro equipo se pondrá en contacto contigo en menos de 24 horas.</p>
                 </div>
               ) : (
@@ -453,7 +454,7 @@ export default function Corporate() {
                   </div>
 
                   {error && (
-                    <p className="text-sm text-red-500 dark:text-red-400 flex items-center gap-2">
+                    <p role="alert" className="text-sm text-destructive flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 flex-shrink-0" /> {error}
                     </p>
                   )}

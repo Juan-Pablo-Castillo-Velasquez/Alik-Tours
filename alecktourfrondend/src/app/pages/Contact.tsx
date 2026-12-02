@@ -294,7 +294,7 @@ export default function Contact() {
                       </div>
 
                       {error && (
-                        <p role="alert" className="text-sm text-red-500 text-center">
+                        <p role="alert" className="text-sm text-destructive text-center">
                           {error}
                         </p>
                       )}
@@ -324,6 +324,7 @@ export default function Contact() {
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       className="text-center py-12 px-4"
+                      role="status"
                     >
                       <motion.div
                         initial={{ scale: 0 }}
@@ -337,7 +338,9 @@ export default function Contact() {
                       >
                         <CheckCircle2 className="w-12 h-12" />
                       </motion.div>
-                      <h3 className="text-2xl font-bold text-foreground mb-2">
+                      {/* El botón de enviar desaparece: el foco pasa al título del
+                          éxito para que el lector de pantalla lo lea (WCAG 2.4.3 / 4.1.3). */}
+                      <h3 ref={(el) => el?.focus()} tabIndex={-1} className="text-2xl font-bold text-foreground mb-2 outline-none">
                         ¡Mensaje enviado con éxito!
                       </h3>
                       <p className="text-muted-foreground max-w-md mx-auto mb-8">

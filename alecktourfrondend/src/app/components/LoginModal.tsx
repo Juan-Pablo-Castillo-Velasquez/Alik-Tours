@@ -296,7 +296,7 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
                                             {welcomeInfo.isAdmin ? <Shield className="h-8 w-8" aria-hidden /> : <User className="h-8 w-8" aria-hidden />}
                                         </div>
                                         <p className="text-lg font-bold text-foreground">{t("login.hola", { nombre: welcomeInfo.username })}</p>
-                                        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${welcomeInfo.isAdmin ? "bg-gold/15 text-gold" : "bg-primary/10 text-primary"}`}>
+                                        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${welcomeInfo.isAdmin ? "bg-gold/15 text-[var(--gold-texto)]" : "bg-primary/10 text-primary"}`}>
                                             {welcomeInfo.isAdmin ? t("login.admin") : t("login.cliente")}
                                         </span>
                                         <p className="text-sm text-muted-foreground">{t("login.redirigiendo")}</p>
