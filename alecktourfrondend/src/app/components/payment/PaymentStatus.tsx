@@ -8,11 +8,18 @@ export default function PaymentStatus({
   state,
   amount,
   onRetry,
+  aviso,
+  real = false,
 }: {
   state: "processing" | "approved" | "rejected" | "pendiente_verificacion";
   amount: number;
   onRetry?: () => void;
+  /** Aviso extra bajo el estado, p. ej. "Vence el … si no se paga". */
+  aviso?: string | null;
+  /** Cobro real de una pasarela (Stripe): no decir "pago de prueba". */
+  real?: boolean;
 }) {
+  const nota = aviso ? <p className="mt-3 text-xs font-medium text-foreground">{aviso}</p> : null;
   if (state === "pendiente_verificacion") {
     // Exclusivo de Nequi: el cliente ya confirmó que transfirió (ver
     // NequiConfirmar.tsx) pero todavía falta que un asesor/admin revise el
@@ -22,8 +29,9 @@ export default function PaymentStatus({
         <Clock className="w-8 h-8 text-primary mx-auto mb-4" />
         <p className="font-medium text-foreground">Pago pendiente de verificación</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Registramos tu reserva por ${amount.toLocaleString("es-CO")}. Un asesor revisará tu comprobante y se pondrá en contacto contigo para confirmarla.
+          Registramos tu pago por ${amount.toLocaleString("es-CO")}. Un asesor lo verificará y se pondrá en contacto contigo para confirmar tu reserva.
         </p>
+        {nota}
       </motion.div>
     );
   }
@@ -36,6 +44,7 @@ export default function PaymentStatus({
         <p className="text-xs text-muted-foreground mt-1">
           Esperando confirmación por ${amount.toLocaleString("es-CO")}. No cierres esta ventana.
         </p>
+        {nota}
       </motion.div>
     );
   }
@@ -46,7 +55,7 @@ export default function PaymentStatus({
         <CheckCircle2 className="w-8 h-8 text-success mx-auto mb-4" />
         <p className="font-medium text-foreground">Pago aprobado</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Pago de prueba: no se realizó ningún cobro real. Redirigiendo a la confirmación de tu reserva…
+          {real ? "Tu pago fue confirmado." : "Pago de prueba: no se realizó ningún cobro real."} Redirigiendo a la confirmación de tu reserva…
         </p>
       </motion.div>
     );

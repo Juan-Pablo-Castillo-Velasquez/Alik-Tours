@@ -6,6 +6,7 @@ import Navbar from "../components/Navbar";
 import AyudaReserva from "../components/reserva/AyudaReserva";
 
 import { codigoReserva } from "../utils/reservaPresentacion";
+import { avisoVencimiento } from "../utils/vencimientoReserva";
 
 export { codigoReserva };
 
@@ -110,6 +111,11 @@ export default function Confirmation() {
                   Estado: <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-green-500/10 text-green-500 border border-green-500/20 capitalize">{reserva.estado}</span>
                 </span>
               </div>
+              {avisoVencimiento(reserva) && (
+                <p role="note" className="rounded-lg bg-warning/10 px-3 py-2 text-xs font-medium text-foreground">
+                  {avisoVencimiento(reserva)}
+                </p>
+              )}
             </div>
           </motion.div>
 

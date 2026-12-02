@@ -11,6 +11,7 @@ import ResumenCotizacion, { pesos } from "../components/reserva/ResumenCotizacio
 import { useAuth } from "../context/AuthContext";
 import { clienteService } from "../services/cliente.service";
 import { ReservaDetail, reservaService } from "../services/reserva.service";
+import { avisoVencimiento } from "../utils/vencimientoReserva";
 
 /** Pagar una reserva ya creada (paquete, anticipo, saldo pendiente). */
 export default function PagarReserva() {
@@ -56,6 +57,7 @@ export default function PagarReserva() {
             reserva.fecha_inicio ? `${reserva.fecha_inicio} → ${reserva.fecha_fin}` : null,
             `Total ${pesos(Number(reserva.precio_total ?? 0))}`,
             `Saldo ${pesos(Number(reserva.saldo_pendiente ?? 0))}`,
+            avisoVencimiento(reserva),
           ].filter(Boolean)}
           pasos={["Reserva", "Pago", "Confirmación"]}
           paso={Number(reserva.saldo_pendiente ?? 0) <= 0 ? 2 : 1}
@@ -68,6 +70,8 @@ export default function PagarReserva() {
                 total={Number(reserva.precio_total ?? 0)}
                 totalPagado={Number(reserva.total_pagado ?? 0)}
                 celularCliente={celular}
+                anticipo={reserva.anticipo}
+                avisoVence={avisoVencimiento(reserva)}
                 onPagado={() => reservaService.getDetail(reserva.id_reserva).then(setReserva).catch(() => {})}
               />
             ) : (

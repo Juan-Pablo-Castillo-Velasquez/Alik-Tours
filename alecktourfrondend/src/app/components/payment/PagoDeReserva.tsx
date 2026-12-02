@@ -1,4 +1,4 @@
-import { CheckCircle2, Eye, EyeOff, Lock, Loader2 } from "lucide-react";
+import { CheckCircle2, CreditCard, Eye, EyeOff, Lock, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BRAND } from "../../config/brand";
@@ -12,6 +12,7 @@ import PaymentStatus from "./PaymentStatus";
 import PayPalPayment from "./PayPalPayment";
 import { emptyNequiValue, isNequiValueValid, NequiPaymentValue, PaymentOutcome } from "./types";
 import { pesos } from "../reserva/ResumenCotizacion";
+import { METODO_STRIPE, useConfiguracionPagos } from "../../hooks/useConfiguracionPagos";
 
 interface Props {
   idReserva: number;
@@ -19,6 +20,10 @@ interface Props {
   totalPagado: number;
   /** Celular del cliente para precargar Nequi. */
   celularCliente?: string | null;
+  /** Anticipo del 50% calculado por el backend (pesos enteros). */
+  anticipo?: number;
+  /** Aviso "Vence el … si no se paga" de la reserva pendiente. */
+  avisoVence?: string | null;
   onPagado?: (pago: PagoResponse) => void;
 }
 
@@ -28,7 +33,7 @@ interface Props {
  * línea son simulados y se dice claramente, y el PIN se verifica contra el
  * método guardado del cliente (o se crea en su primer pago).
  */
-export default function PagoDeReserva({ idReserva, total, totalPagado, celularCliente, onPagado }: Props) {
+export default function PagoDeReserva({ idReserva, total, totalPagado, celularCliente, anticipo, avisoVence, onPagado }: Props) {
   const [metodos, setMetodos] = useState<MetodoPago[]>([]);
   const [guardados, setGuardados] = useState<MetodoPagoGuardado[]>([]);
   const [metodoPago, setMetodoPago] = useState<number | null>(null);
@@ -44,7 +49,11 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
 
   const saldo = Math.max(Math.round((total - totalPagado) * 100) / 100, 0);
   const tipoPago: "completo" | "parcial" | "saldo" = totalPagado > 0 ? "saldo" : opcion;
-  const monto = tipoPago === "parcial" ? Math.round(total * 0.5 * 100) / 100 : saldo;
+  // El anticipo lo calcula el backend (50% redondeado a pesos enteros);
+  // Math.round da lo mismo si un backend viejo todavía no lo envía.
+  const montoAnticipo = anticipo ?? Math.round(total * 0.5);
+  const monto = tipoPago === "parcial" ? montoAnticipo : saldo;
+  const { stripeActivo } = useConfiguracionPagos();
 
   useEffect(() => {
     pagoService.getMetodos().then(setMetodos).catch(() => setMetodos([]));
@@ -55,7 +64,11 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
   }, [celularCliente]);
 
   // Mismo criterio que el checkout: en autoservicio solo Nequi o PayPal.
-  const permitidos = useMemo(() => metodos.filter((m) => m.codigo === "nequi" || m.codigo === "paypal"), [metodos]);
+  // Con Stripe activo se suma "Tarjeta (Stripe)" (pago real en la página de Stripe).
+  const permitidos = useMemo(() => {
+    const base = metodos.filter((m) => m.codigo === "nequi" || m.codigo === "paypal");
+    return stripeActivo ? [METODO_STRIPE, ...base] : base;
+  }, [metodos, stripeActivo]);
   useEffect(() => {
     if (!permitidos.length || metodoPago) return;
     const pred = guardados.find((g) => g.predeterminado && (g.tipo === "nequi" || g.tipo === "paypal"));
@@ -65,10 +78,24 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
   const metodo = permitidos.find((m) => m.id_metodo === metodoPago);
   const codigo = metodo?.codigo;
   const guardado = guardados.find((g) => g.tipo === codigo);
-  const datosValidos = !!guardado || codigo === "paypal" || (codigo === "nequi" && isNequiValueValid(nequi));
-  const pinValido = guardado ? pin.length >= 4 : pin.length >= 4 && pin === pin2;
+  const esStripe = codigo === "stripe";
+  const datosValidos = esStripe || !!guardado || codigo === "paypal" || (codigo === "nequi" && isNequiValueValid(nequi));
+  const pinValido = esStripe || (guardado ? pin.length >= 4 : pin.length >= 4 && pin === pin2);
+
+  async function pagarConStripe() {
+    setProcesando(true);
+    try {
+      const { url } = await reservaService.pagarConPasarela(idReserva, tipoPago);
+      if (!url) throw new Error("No pudimos abrir la página de pago. Intenta de nuevo.");
+      window.location.assign(url);
+    } catch (e: any) {
+      toast.error(e?.message || "No se pudo iniciar el pago con tarjeta");
+      setProcesando(false);
+    }
+  }
 
   async function pagar() {
+    if (esStripe) return pagarConStripe();
     if (!metodo || !datosValidos || !pinValido) return;
     setProcesando(true);
     try {
@@ -87,7 +114,7 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
         });
         setGuardados((g) => [...g, nuevo]);
       }
-      const { pago } = await reservaService.pagar(idReserva, {
+      const { pago, requiere_confirmacion_equipo } = await reservaService.pagar(idReserva, {
         id_metodo_pago: metodo.id_metodo,
         tipo_pago: tipoPago,
         ...(guardado
@@ -100,6 +127,11 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
         if (codigo === "nequi") {
           setPagoPendiente(pago.id_pago);
           setEstado("processing");
+          return;
+        }
+        if (requiere_confirmacion_equipo) {
+          // Un asesor verifica el pago antes de confirmarlo.
+          setEstado("pendiente_verificacion");
           return;
         }
         setEstado("processing");
@@ -151,6 +183,7 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
       <PaymentStatus
         state={estado as "processing" | "approved" | "rejected" | "pendiente_verificacion"}
         amount={monto}
+        aviso={estado === "pendiente_verificacion" ? avisoVence : null}
         onRetry={estado === "rejected" ? () => { setEstado("idle"); setPagoPendiente(null); } : undefined}
       />
     );
@@ -167,7 +200,7 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
           <legend className="mb-1 text-sm font-semibold">¿Cuánto pagas hoy?</legend>
           {([
             ["completo", "Pago completo", total, "Liquidas el 100% hoy."],
-            ["parcial", "Anticipo del 50%", Math.round(total * 0.5), "Aseguras tu reserva y pagas el saldo antes del viaje."],
+            ["parcial", "Anticipo del 50%", montoAnticipo, "Aseguras tu reserva y pagas el saldo antes del viaje."],
           ] as const).map(([valor, titulo, cuanto, ayuda]) => (
             <label key={valor} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${opcion === valor ? "border-primary bg-primary/5" : "border-border"}`}>
               <input type="radio" name="opcion-pago" checked={opcion === valor} onChange={() => setOpcion(valor)} className="mt-1" />
@@ -181,9 +214,10 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
       )}
 
       <div role="note" className="rounded-xl border border-warning/40 bg-warning/10 p-3.5 text-xs text-foreground">
-        <b className="mb-0.5 block">Pagos en línea en modo de prueba</b>
-        Este sitio todavía no está conectado a una pasarela bancaria: al confirmar no se realiza ningún cobro. Tu
-        reserva queda registrada y un asesor te contacta para indicarte cómo pagar.{" "}
+        <b className="mb-0.5 block">{stripeActivo ? "Nequi y PayPal en modo de prueba" : "Pagos en línea en modo de prueba"}</b>
+        {stripeActivo
+          ? "Con Nequi o PayPal no se realiza ningún cobro en línea: un asesor te contacta para indicarte cómo pagar. Con tarjeta pagas en la página segura de Stripe."
+          : "Este sitio todavía no está conectado a una pasarela bancaria: al confirmar no se realiza ningún cobro. Tu reserva queda registrada y un asesor te contacta para indicarte cómo pagar."}{" "}
         <a href={enlaceWhatsAppAgencia(`Hola ${BRAND.name}, quiero pagar mi reserva #${idReserva}.`)} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
           Escríbenos por WhatsApp
         </a>
@@ -200,7 +234,13 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
             <NequiPayment value={nequi} onChange={setNequi} />
           ) : codigo === "paypal" ? (
             <PayPalPayment amount={monto} />
+          ) : esStripe ? (
+            <p className="flex items-start gap-2 rounded-xl border border-border p-3 text-xs text-muted-foreground">
+              <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+              Te llevamos a la página segura de Stripe para pagar con tu tarjeta. Tus datos de tarjeta no pasan por nuestro sitio.
+            </p>
           ) : null}
+          {!esStripe && (
           <div className="grid gap-2 sm:grid-cols-2">
             <label className="block text-sm">
               <span className="mb-1 flex items-center gap-1 font-medium"><Lock className="h-3.5 w-3.5" /> {guardado ? "Tu PIN de seguridad" : "Crea un PIN de seguridad"}</span>
@@ -218,13 +258,14 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
               </label>
             )}
           </div>
+          )}
           <button
             type="button"
             onClick={pagar}
             disabled={procesando || !datosValidos || !pinValido}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50"
           >
-            {procesando && <Loader2 className="h-4 w-4 animate-spin" />} Pagar {pesos(monto)}
+            {procesando && <Loader2 className="h-4 w-4 animate-spin" />} {esStripe ? `Pagar ${pesos(monto)} con tarjeta` : `Pagar ${pesos(monto)}`}
           </button>
         </>
       )}

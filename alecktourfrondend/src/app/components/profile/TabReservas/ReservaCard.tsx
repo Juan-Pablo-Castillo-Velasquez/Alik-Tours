@@ -1,10 +1,11 @@
-import { BedDouble, CalendarDays, ChevronRight, CreditCard, MapPin, MessageCircle, Moon, Package, Plane, Share2, Star, Users, XCircle } from "lucide-react";
+import { BedDouble, CalendarDays, ChevronRight, Clock, CreditCard, MapPin, MessageCircle, Moon, Package, Plane, Share2, Star, Users, XCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { forwardRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { ClienteResponse } from "../../../services/cliente.service";
 import { codigoReserva, ETIQUETA_TIPO, porcentajePagado, tipoReserva, tituloReserva } from "../../../utils/reservaPresentacion";
+import { avisoVencimiento } from "../../../utils/vencimientoReserva";
 import { resolveFotoUrl } from "../../admin/types";
 import ComprobantePDF from "../ComprobantePDF";
 import { estadoConfig } from "./constants";
@@ -213,6 +214,12 @@ const ReservaCard = forwardRef<HTMLDivElement, Props>(function ReservaCard(
                 <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${porcentaje}%` }} />
               </div>
             </div>
+          )}
+
+          {!solicitudMotivo && avisoVencimiento(reserva) && (
+            <p className="flex items-center gap-1.5 rounded-lg bg-warning/10 px-3 py-2 text-xs font-medium text-foreground">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden /> {avisoVencimiento(reserva)}
+            </p>
           )}
 
           {solicitudMotivo && (

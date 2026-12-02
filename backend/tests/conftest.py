@@ -18,6 +18,8 @@ test individual haya importado (mismo import que usa
 app/core/database.py para construir su propio Base.metadata).
 """
 
+import os
+
 import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
@@ -32,6 +34,17 @@ from app.models.auth_model import Rol, UsuarioRol
 from app.models.cliente_model import Cliente
 from app.models.user_model import Usuario
 from tests.fakes import RedisEnMemoria, ServidorSMTPFalso
+
+# Pagos simulados con confirmación instantánea (tarjeta/PayPal de prueba se
+# aprueban al momento): muchas pruebas del flujo de pago dependen de eso.
+# Las pruebas del valor por defecto (todo queda 'procesando' hasta que el
+# equipo confirma) quitan la variable con monkeypatch.delenv. Y el ciclo de
+# vencimiento en segundo plano nunca corre en las pruebas (usaría la BD real).
+os.environ["PAGOS_SIMULADOS"] = "true"
+os.environ["VENCER_RESERVAS_EN_SEGUNDO_PLANO"] = "false"
+os.environ.pop("PASARELA_PAGOS", None)
+for _llave in ("STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PUBLISHABLE_KEY"):
+    os.environ.pop(_llave, None)
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
 # StaticPool (semana 4 del bootcamp): TestClient ejecuta las rutas síncronas

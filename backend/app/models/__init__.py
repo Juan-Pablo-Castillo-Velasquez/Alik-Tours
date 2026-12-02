@@ -19,6 +19,7 @@ from app.models.iot_model import DispositivoIoT, LecturaIoT
 from app.models.mensaje_chat_model import MensajeChat
 from app.models.metodo_pago_guardado_model import MetodoPagoGuardado
 from app.models.notificacion_model import Notificacion
+from app.models.pago_pasarela_model import EventoPasarela, Reembolso
 from app.models.pqr_model import Pqr, PqrActuacion
 from app.models.resena_model import Resena
 from app.models.reserva_model import (
@@ -49,6 +50,8 @@ from app.models.vuelo_model import OfertaVuelo, PaqueteVuelo
 # hasta que alguna ruta los importaba: la suite de pruebas las creaba o no
 # según el ORDEN de los tests, y el autogenerate de Alembic no las veía.
 __all__ = [
+    "EventoPasarela",
+    "Reembolso",
     "DispositivoIoT",
     "LecturaIoT",
     "Permiso",

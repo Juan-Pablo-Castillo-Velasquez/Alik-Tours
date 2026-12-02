@@ -1,5 +1,7 @@
+import contextlib
 import logging
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,6 +43,7 @@ from app.routes.iot_route import router as iot_router
 from app.routes.mensaje_chat_route import router as mensaje_chat_router
 from app.routes.metodo_pago_guardado_route import router as metodo_pago_guardado_router
 from app.routes.notificacion_route import router as notificacion_router
+from app.routes.pago_pasarela_route import router as pago_pasarela_router
 from app.routes.pqr_route import router as pqr_router
 from app.routes.preferencias_route import router as preferencias_router
 from app.routes.promociones_route import router as promociones_router
@@ -84,7 +87,58 @@ logger = logging.getLogger(__name__)
 # APP
 # ============================================================================
 
+# ============================================================================
+# TAREAS EN SEGUNDO PLANO: vencimiento de reservas pendientes
+# ============================================================================
+# Cada 10 minutos cancela las reservas pendientes sin pago que ya vencieron
+# (ver app/services/ciclo_pago.py). Además se vencen "perezosamente" antes
+# de cotizar, consultar disponibilidad y listar reservas, así que si este
+# ciclo no corre (varias réplicas, reinicios) nada queda bloqueado. Se
+# apaga con VENCER_RESERVAS_EN_SEGUNDO_PLANO=false (las pruebas lo hacen).
+INTERVALO_VENCIMIENTO_SEGUNDOS = 600
+
+
+async def _ciclo_vencimiento_reservas() -> None:
+    import asyncio
+
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.core.database import SessionLocal
+    from app.services.ciclo_pago import vencer_reservas_seguro
+
+    def _una_pasada() -> None:
+        db = SessionLocal()
+        try:
+            vencer_reservas_seguro(db)
+        finally:
+            db.close()
+
+    while True:
+        try:
+            await run_in_threadpool(_una_pasada)
+        except Exception:  # noqa: BLE001 - el ciclo nunca se detiene por un error
+            logger.exception("Falló la pasada de vencimiento de reservas")
+        await asyncio.sleep(INTERVALO_VENCIMIENTO_SEGUNDOS)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    import asyncio
+
+    tarea = None
+    if os.getenv("VENCER_RESERVAS_EN_SEGUNDO_PLANO", "true").strip().lower() not in ("0", "false", "no"):
+        tarea = asyncio.create_task(_ciclo_vencimiento_reservas())
+    try:
+        yield
+    finally:
+        if tarea is not None:
+            tarea.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await tarea
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Alik Tours API",
     description="API para gestión de hoteles y reservas",
     version="1.0.0",
@@ -187,6 +241,9 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(hotel_router)
 app.include_router(cliente_router)
+# Antes que reserva_router: /api/pagos/configuracion y /api/pagos/webhook/stripe
+# no deben chocar con /api/pagos/{pago_id}.
+app.include_router(pago_pasarela_router)
 app.include_router(reserva_router)
 app.include_router(preferencias_router)
 app.include_router(promociones_router)

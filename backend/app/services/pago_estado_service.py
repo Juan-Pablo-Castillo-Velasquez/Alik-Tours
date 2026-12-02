@@ -17,12 +17,16 @@ Reglas (todas verificadas en el backend, nunca en el navegador):
   un HistorialReserva, se asigna el número de comprobante (derivado del
   id_pago) y se notifica al admin y al cliente -- una sola vez, porque la
   transición a 'pagado' solo puede ocurrir una vez por pago.
+- Al pasar a 'pagado' se emite eventos_pago.pago_aprobado (facturación y
+  otros módulos se enganchan ahí), sea cual sea el camino: pasarela,
+  confirmación del equipo o modo simulado.
 - Nada de esto hace commit: el llamador confirma todo en UNA transacción.
 """
 
 from sqlalchemy.orm import Session
 
 from app.models.reserva_model import HistorialReserva, Pago, Reserva
+from app.services import eventos_pago
 from app.services.notificacion_service import crear_notificacion
 
 ESTADOS_FINALES = {"pagado", "rechazado", "cancelado"}
@@ -114,6 +118,7 @@ def cambiar_estado_pago(
             id_cliente=reserva.id_cliente,
             commit=False,
         )
+        eventos_pago.pago_aprobado(db, pago)
 
     if nuevo_estado == "rechazado":
         # Antes un pago rechazado no avisaba nada: el cliente solo lo veía si

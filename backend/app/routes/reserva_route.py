@@ -86,10 +86,12 @@ from app.schemas.reserva_schema import (
     SeleccionProducto,
 )
 from app.schemas.vuelo_schema import OfertaVueloResponse
-from app.services import payment_service
+from app.services import ciclo_pago
+from app.services.ciclo_pago import ErrorCobro
 from app.services.cotizacion_service import cotizar, cupos_usados_salida, sillas_usadas
 from app.services.notificacion_service import crear_notificacion
-from app.services.pago_estado_service import TransicionPagoInvalida, cambiar_estado_pago, total_pagado
+from app.services.pago_estado_service import TransicionPagoInvalida, cambiar_estado_pago
+from app.services.pasarelas import SimuladaPasarela, pagos_simulados_instantaneos
 from app.services.reserva_detail_service import ReservaDetailService
 
 router = APIRouter(prefix="/api", tags=["Reservas, Paquetes y Pagos"])
@@ -525,6 +527,7 @@ def get_reservas(
     una solicitud de cancelación (ver los `delete_pattern` en cada uno más
     abajo y en solicitud_cancelacion_route.py) — un TTL corto acota el
     impacto de cualquier camino de escritura que se nos escape."""
+    ciclo_pago.vencer_reservas_seguro(db)
     cache_key = f"reservas:list:{skip}:{limit}"
     cached = get_cached(cache_key)
     if cached is not None:
@@ -563,6 +566,7 @@ def buscar_reservas(
     cada rol puede modificar lo controlan los endpoints de escritura."""
     if fecha_desde and fecha_hasta and fecha_hasta < fecha_desde:
         raise HTTPException(status_code=422, detail="fecha_hasta debe ser igual o posterior a fecha_desde")
+    ciclo_pago.vencer_reservas_seguro(db)
     filtros = {
         "q": q,
         "estado": estado,
@@ -612,6 +616,7 @@ def get_reservas_cliente(
 ):
     """Obtiene reservas de un cliente"""
     exigir_propietario_o_admin(current_user, cliente_id, authorization)
+    ciclo_pago.vencer_reservas_seguro(db)
     return ReservaRepository.get_by_cliente(db, cliente_id, skip, limit)
 
 
@@ -626,6 +631,7 @@ def get_reservas_estado(
     """Obtiene reservas por estado"""
     if estado not in ["pendiente", "confirmada", "cancelada", "finalizada"]:
         raise HTTPException(status_code=400, detail="Estado inválido")
+    ciclo_pago.vencer_reservas_seguro(db)
     return ReservaRepository.get_by_estado(db, estado, skip, limit)
 
 
@@ -760,6 +766,8 @@ def cotizar_reserva(
     """Calcula el desglose y el total de una reserva SIN crearla (lo usan
     el checkout y el panel para mostrar el resumen). Mismo cálculo que
     POST /reservas: lo que se ve es lo que se cobra."""
+    # Las reservas pendientes vencidas liberan su cupo antes de cotizar.
+    ciclo_pago.vencer_reservas_seguro(db)
     try:
         cot = cotizar(db, seleccion, es_staff=usuario_es_staff(authorization, db), bloquear=False)
         return cot.como_respuesta()
@@ -980,6 +988,8 @@ def create_reserva(
     es_staff = usuario_es_staff(authorization, db)
     if current_user.id_cliente != reserva.id_cliente and not es_staff:
         raise HTTPException(status_code=403, detail="No puedes crear una reserva a nombre de otro cliente")
+    # Libera primero el cupo de las reservas pendientes que ya vencieron.
+    ciclo_pago.vencer_reservas_seguro(db)
     if not reserva.tipo_producto:
         from app.services.reglas_reserva import fuera_de_plazo, mensaje_fuera_de_plazo
 
@@ -1061,13 +1071,14 @@ def pagar_reserva(
     habitaciones/servicios ya guardados en la reserva — nunca se acepta un
     monto propuesto por el cliente.
 
-    Segun el metodo:
-    - Tarjeta / PayPal / otros: resuelve al instante (aprobado o rechazado
-      con los valores de prueba de payment_service).
-    - PSE / Nequi: el pago queda en estado 'procesando' y la reserva sigue
-      'pendiente' hasta que el frontend llama a
-      POST /api/pagos/{id}/confirmar (simula la confirmacion del banco o
-      la app, que en la vida real llega despues, de forma asincrona).
+    Segun el metodo (pasarela simulada, ver app/services/pasarelas/simulada.py):
+    - Sin PAGOS_SIMULADOS=true (por defecto): todo pago queda 'procesando'
+      hasta que el equipo verifica el dinero y lo confirma.
+    - Con PAGOS_SIMULADOS=true: tarjeta / PayPal / otros resuelven al
+      instante (aprobado o rechazado con los valores de prueba de
+      payment_service); PSE / Nequi quedan 'procesando' hasta
+      POST /api/pagos/{id}/confirmar.
+    El pago con tarjeta real va por POST /reservas/{id}/pagar/pasarela (Stripe).
     """
     # get_by_id_for_update (SELECT ... FOR UPDATE) en vez de get_by_id: sin
     # el lock, dos requests concurrentes para la misma reserva (doble clic,
@@ -1082,24 +1093,20 @@ def pagar_reserva(
     exigir_propietario_o_admin(current_user, reserva.id_cliente, authorization)
 
     # Se puede pagar una reserva 'pendiente' (primer pago) o una
-    # 'confirmada' que todavía tiene saldo (anticipo del 50% ya pagado).
-    # Antes, tras el anticipo la reserva quedaba 'confirmada' y este
-    # chequeo rechazaba cualquier pago nuevo: el saldo nunca se podía cobrar.
-    if reserva.estado not in ("pendiente", "confirmada"):
-        raise HTTPException(
-            status_code=409,
-            detail=f"Esta reserva está en estado '{reserva.estado}', no admite pagos",
-        )
-
-    # Idempotencia (Fase 1 del plan de mejora): un pago async (PSE/Nequi) deja
-    # la reserva en 'pendiente' mientras el Pago queda 'procesando' — sin este
-    # chequeo, un segundo clic o un reintento del frontend pasaba el chequeo
-    # de arriba igual y creaba un segundo Pago para la misma reserva.
-    if PagoRepository.existe_pago_en_proceso(db, reserva_id):
-        raise HTTPException(
-            status_code=409,
-            detail="Ya hay un pago en proceso para esta reserva. Espera a que se confirme antes de intentar de nuevo.",
-        )
+    # 'confirmada' que todavía tiene saldo (anticipo del 50% ya pagado), y
+    # nunca una pendiente que ya venció (ver ciclo_pago.reserva_vencida).
+    # Idempotencia: un pago abierto ('pendiente' o 'procesando': PSE/Nequi,
+    # Stripe o uno que registró el equipo) bloquea un segundo intento.
+    try:
+        ciclo_pago.exigir_reserva_pagable(reserva)
+        if ciclo_pago.existe_pago_abierto(reserva):
+            raise ErrorCobro(
+                409,
+                "Ya hay un pago en proceso para esta reserva. Espera a que se confirme antes de intentar de nuevo.",
+            )
+    except ErrorCobro as e:
+        db.rollback()
+        raise HTTPException(status_code=e.status_code, detail=e.detail) from e
 
     metodo = db.query(MetodoPago).filter(MetodoPago.id_metodo == data.id_metodo_pago).first()
     if not metodo:
@@ -1139,31 +1146,16 @@ def pagar_reserva(
             documento=None,
         )
 
-    total = reserva.precio_total
-    if total <= 0:
-        raise HTTPException(
-            status_code=422,
-            detail="Esta reserva no tiene habitaciones ni servicios asociados, no hay nada que cobrar",
-        )
-    pagado = total_pagado(reserva)
-    saldo = round(total - pagado, 2)
-    if saldo <= 0:
-        raise HTTPException(status_code=409, detail="Esta reserva ya está pagada en su totalidad")
+    # Monto calculado en el backend: anticipo del 50% en pesos enteros
+    # (ROUND_HALF_UP, ver ciclo_pago.anticipo_de) o el saldo completo.
+    try:
+        monto, concepto = ciclo_pago.monto_a_cobrar(reserva, data.tipo_pago)
+    except ErrorCobro as e:
+        db.rollback()
+        raise HTTPException(status_code=e.status_code, detail=e.detail) from e
 
-    if data.tipo_pago == "parcial":
-        # El anticipo del 50% (mismo cálculo de siempre) solo aplica como
-        # primer pago.
-        if pagado > 0:
-            raise HTTPException(status_code=409, detail="El anticipo ya fue pagado; ahora corresponde pagar el saldo")
-        monto = round(total * 0.5, 2)
-    else:
-        # 'completo' o 'saldo': lo que falta por pagar (el total si es el
-        # primer pago). Nunca un monto propuesto por el navegador.
-        monto = saldo
-    concepto = {"parcial": "anticipo (50%)", "saldo": "saldo", "completo": "completo"}[data.tipo_pago]
-
-    rechazo_simulado = payment_service.debe_simular_rechazo(metodo.codigo, datos_simulacion)
-    es_async = payment_service.es_pago_asincrono(metodo.codigo)
+    pasarela = SimuladaPasarela()
+    estado_inicial, rechazo_simulado = pasarela.decidir(metodo.codigo, datos_simulacion)
 
     pago = Pago(
         id_reserva=reserva_id,
@@ -1173,14 +1165,15 @@ def pagar_reserva(
         estado="pendiente",
         simular_rechazo=rechazo_simulado,
         celular_nequi=getattr(datos_simulacion, "celular", None) if metodo.codigo == "nequi" else None,
+        pasarela=pasarela.nombre,
     )
     db.add(pago)
     db.flush()
 
     estado_reserva_antes = reserva.estado
-    if es_async:
+    if estado_inicial == "procesando":
         cambiar_estado_pago(db, pago, reserva, "procesando", "")
-    elif rechazo_simulado:
+    elif estado_inicial == "rechazado":
         cambiar_estado_pago(db, pago, reserva, "rechazado", f"Pago {concepto} rechazado (simulado) por ${monto:,.0f}")
     else:
         cambiar_estado_pago(db, pago, reserva, "pagado", f"Pago {concepto} aprobado (simulado) por ${monto:,.0f}")
@@ -1199,7 +1192,12 @@ def pagar_reserva(
     if estado_reserva_antes != "confirmada" and reserva.estado == "confirmada":
         _notificar_confirmacion(reserva)
 
-    return PagarResponse(pago=pago, reserva=reserva)
+    return PagarResponse(
+        pago=pago,
+        reserva=reserva,
+        requiere_confirmacion_equipo=pago.estado == "procesando"
+        and pasarela.requiere_confirmacion_del_equipo(metodo.codigo),
+    )
 
 
 @router.post("/pagos/{pago_id}/confirmar", response_model=PagarResponse)
@@ -1210,42 +1208,59 @@ def confirmar_pago(
     authorization: str | None = Header(None),
 ):
     """
-    Confirma un pago que quedo 'procesando' (PSE/Nequi) — simula que el
-    banco o la app ya respondieron. El resultado (aprobado/rechazado) ya
-    fue decidido al iniciar el pago (ver `pagar_reserva`), aqui solo se
-    aplica y se actualiza la reserva + el historial.
+    Confirma un pago simulado que quedó 'procesando': el equipo verificó el
+    dinero (o, con PAGOS_SIMULADOS=true, PSE simula la respuesta del
+    banco). El resultado (aprobado/rechazado) ya fue decidido al iniciar el
+    pago (ver `pagar_reserva`); aquí se aplica con la reserva bloqueada:
+    409 si la reserva está cancelada o venció.
     """
-    # with_for_update(): sin el lock, dos confirmaciones concurrentes del
-    # mismo pago_id (doble clic, reintento tras timeout) podían leer
-    # estado='procesando' las dos antes de que cualquiera hiciera commit,
-    # duplicando el HistorialReserva y el correo de confirmación. Mismo
-    # criterio que pagar_reserva (ver ReservaRepository.get_by_id_for_update).
-    pago = db.query(Pago).filter(Pago.id_pago == pago_id).with_for_update().first()
+    # Bloqueo en el orden del módulo de pagos (reserva -> pago): sin él, dos
+    # confirmaciones concurrentes del mismo pago (doble clic, reintento)
+    # duplicaban historial y correo, y una cancelación simultánea podía
+    # terminar con un pago aprobado en una reserva cancelada.
+    pago, reserva = ciclo_pago.bloquear_pago_y_su_reserva(db, pago_id)
     if not pago:
         raise HTTPException(status_code=404, detail="Pago no encontrado")
+    if not reserva:
+        raise HTTPException(status_code=404, detail="Reserva no encontrada")
+    es_staff = usuario_es_staff(authorization, db)
+    if not es_staff:
+        exigir_propietario_o_admin(current_user, reserva.id_cliente, authorization)
     if pago.estado != "procesando":
         raise HTTPException(
             status_code=409,
             detail=f"Este pago ya está en estado '{pago.estado}', no hay nada que confirmar",
         )
+    if reserva.estado not in ("pendiente", "confirmada") or ciclo_pago.reserva_vencida(reserva):
+        raise HTTPException(
+            status_code=409,
+            detail="La reserva está cancelada o venció: este pago ya no se puede confirmar",
+        )
+    if pago.pasarela == "stripe":
+        raise HTTPException(
+            status_code=409,
+            detail="Este pago lo confirma la pasarela automáticamente cuando el cobro se aprueba",
+        )
 
-    reserva = ReservaRepository.get_by_id(db, pago.id_reserva)
-    if not reserva:
-        raise HTTPException(status_code=404, detail="Reserva no encontrada")
-
-    # Nequi ya no se autoconfirma solo: el cliente transfiere y queda
-    # "procesando" hasta que un asesor/admin revisa el comprobante (y el
-    # celular_nequi que quedó guardado) y confirma de verdad -- ver
-    # NequiConfirmar.tsx. PSE y el resto siguen autoconfirmándose desde la
-    # propia sesión del cliente, sin cambios.
-    if pago.metodo_pago and pago.metodo_pago.codigo == "nequi":
-        if not usuario_es_staff(authorization, db):
-            raise HTTPException(
-                status_code=403,
-                detail="Un asesor debe revisar el comprobante antes de confirmar un pago por Nequi.",
-            )
-    else:
-        exigir_propietario_o_admin(current_user, reserva.id_cliente, authorization)
+    # Nequi nunca se autoconfirma (un asesor revisa la transferencia y el
+    # celular_nequi guardado). Sin PAGOS_SIMULADOS=true, ningún método se
+    # autoconfirma: el equipo verifica que el dinero llegó.
+    codigo = pago.metodo_pago.codigo if pago.metodo_pago else "otro"
+    if SimuladaPasarela().requiere_confirmacion_del_equipo(codigo) and not es_staff:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Un asesor debe revisar el comprobante antes de confirmar un pago por Nequi."
+                if codigo == "nequi"
+                else "Un asesor debe verificar el pago antes de confirmarlo."
+            ),
+        )
+    if not pago.simular_rechazo:
+        # Nunca se aprueba más de lo que falta por pagar.
+        try:
+            ciclo_pago.validar_monto_contra_saldo(reserva, pago.monto, excluir_id_pago=pago.id_pago)
+        except ErrorCobro as e:
+            raise HTTPException(status_code=e.status_code, detail=e.detail) from e
 
     estado_reserva_antes = reserva.estado
     if pago.simular_rechazo:
@@ -1258,7 +1273,7 @@ def confirmar_pago(
             pago,
             reserva,
             "pagado",
-            f"Pago confirmado y aprobado (simulado) por ${pago.monto:,.0f}",
+            f"Pago confirmado y aprobado {'(simulado) ' if pagos_simulados_instantaneos() else 'por el equipo '}por ${pago.monto:,.0f}",
             id_empleado=current_user.id_empleado,
         )
 
@@ -1279,8 +1294,10 @@ def confirmar_pago(
 def update_reserva(
     reserva_id: int, reserva: ReservaUpdate, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)
 ):
-    """Actualiza una reserva existente"""
-    db_reserva = ReservaRepository.get_by_id(db, reserva_id)
+    """Actualiza una reserva existente. Cancelarla cancela también sus
+    pagos abiertos y registra el reembolso de los aprobados; volver a
+    'pendiente' le da un nuevo plazo de vencimiento."""
+    db_reserva = ReservaRepository.get_by_id_for_update(db, reserva_id)
     if not db_reserva:
         raise HTTPException(status_code=404, detail="Reserva no encontrada")
     estado_anterior = db_reserva.estado
@@ -1291,6 +1308,7 @@ def update_reserva(
         and nuevo_estado != estado_anterior
         and nuevo_estado not in TRANSICIONES_RESERVA.get(estado_anterior, set())
     ):
+        db.rollback()
         raise HTTPException(
             status_code=409,
             detail=f"No se puede pasar una reserva de '{estado_anterior}' a '{nuevo_estado}'",
@@ -1298,6 +1316,7 @@ def update_reserva(
     if db_reserva.conceptos and set(cambios) & {"id_paquete", "fecha_inicio", "fecha_fin", "numero_personas"}:
         # El desglose está congelado: cambiar producto, fechas o personas
         # cambiaría el precio sin trazabilidad. Se cancela y se crea otra.
+        db.rollback()
         raise HTTPException(
             status_code=409,
             detail=(
@@ -1305,15 +1324,29 @@ def update_reserva(
                 "cancélala y crea una nueva."
             ),
         )
+    admin = db.query(Usuario).filter(Usuario.id_usuario == admin_id).first()
+    id_empleado = _id_empleado_de(db, admin) if admin else None
+    historial_hecho = False
+    if nuevo_estado == "cancelada" and estado_anterior != "cancelada":
+        cambios.pop("estado")
+        ciclo_pago.cancelar_reserva(
+            db,
+            db_reserva,
+            f"Estado cambiado por la agencia: {estado_anterior} → cancelada",
+            "cancelada por la agencia",
+            id_empleado=id_empleado,
+        )
+        historial_hecho = True
+    elif nuevo_estado == "pendiente" and estado_anterior != "pendiente":
+        cambios["expira_en"] = ciclo_pago.calcular_expira_en(db)
     actualizada = ReservaRepository.update(db, reserva_id, cambios)
-    if actualizada and actualizada.estado != estado_anterior:
-        admin = db.query(Usuario).filter(Usuario.id_usuario == admin_id).first()
+    if actualizada and actualizada.estado != estado_anterior and not historial_hecho:
         db.add(
             HistorialReserva(
                 id_reserva=reserva_id,
                 estado_anterior=estado_anterior,
                 estado_nuevo=actualizada.estado,
-                id_empleado_responsable=_id_empleado_de(db, admin) if admin else None,
+                id_empleado_responsable=id_empleado,
                 comentarios=f"Estado cambiado por la agencia: {estado_anterior} → {actualizada.estado}",
             )
         )
@@ -1453,8 +1486,29 @@ def get_pago(
 
 @router.post("/pagos", response_model=PagoResponse, status_code=201)
 def create_pago(pago: PagoCreate, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
-    """Crea un nuevo pago"""
-    nuevo = PagoRepository.create(db, pago.model_dump())
+    """Registra un pago desde el panel (queda 'pendiente' hasta marcarlo
+    pagado). Con la reserva bloqueada: debe estar activa (pendiente sin
+    vencer o confirmada), sin otro pago abierto, y el monto no puede
+    superar el saldo pendiente."""
+    reserva = ReservaRepository.get_by_id_for_update(db, pago.id_reserva)
+    if not reserva:
+        raise HTTPException(status_code=404, detail="Reserva no encontrada")
+    if not db.query(MetodoPago).filter(MetodoPago.id_metodo == pago.id_metodo_pago).first():
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Método de pago no encontrado")
+    try:
+        ciclo_pago.exigir_reserva_pagable(reserva)
+        if ciclo_pago.existe_pago_abierto(reserva):
+            raise ErrorCobro(
+                409, "La reserva ya tiene un pago pendiente o en proceso: resuélvelo antes de registrar otro"
+            )
+        ciclo_pago.validar_monto_contra_saldo(reserva, pago.monto)
+    except ErrorCobro as e:
+        db.rollback()
+        raise HTTPException(status_code=e.status_code, detail=e.detail) from e
+    datos = pago.model_dump()
+    datos["monto"] = ciclo_pago.dinero(datos["monto"])
+    nuevo = PagoRepository.create(db, datos)
     delete_pattern(PAGOS_CACHE_PATTERN)
     # KPIs del dashboard dependen de reservas/pagos — invalida también su
     # caché corto (60s) para no mostrar cifras desactualizadas tras escribir.
@@ -1474,26 +1528,45 @@ def update_pago(
     mismas reglas que el flujo del cliente (pago_estado_service): marcar
     'pagado' confirma la reserva, deja historial, asigna comprobante y
     notifica; los estados finales no se reabren. El monto solo se puede
-    corregir mientras el pago no esté resuelto."""
-    db_pago = db.query(Pago).filter(Pago.id_pago == pago_id).with_for_update().first()
+    corregir mientras el pago no esté resuelto, y nunca por encima del
+    saldo pendiente (validado con la reserva bloqueada)."""
+    db_pago, reserva = ciclo_pago.bloquear_pago_y_su_reserva(db, pago_id)
     if not db_pago:
         raise HTTPException(status_code=404, detail="Pago no encontrado")
     cambios = pago.model_dump(exclude_unset=True)
+    nuevo_estado = cambios.get("estado")
+    if nuevo_estado == db_pago.estado:
+        nuevo_estado = None
 
-    if cambios.get("monto") is not None and float(cambios["monto"]) != float(db_pago.monto):
+    def _conflicto(detalle: str, codigo: int = 409):
+        db.rollback()
+        raise HTTPException(status_code=codigo, detail=detalle)
+
+    cambia_monto = cambios.get("monto") is not None and ciclo_pago.dinero(cambios["monto"]) != ciclo_pago.dinero(
+        db_pago.monto
+    )
+    if cambia_monto:
         if db_pago.estado not in ("pendiente", "procesando"):
-            raise HTTPException(
-                status_code=409, detail=f"No se puede cambiar el monto de un pago en estado '{db_pago.estado}'"
+            _conflicto(f"No se puede cambiar el monto de un pago en estado '{db_pago.estado}'")
+        if db_pago.pasarela == "stripe":
+            _conflicto("El monto de un pago con pasarela no se puede cambiar: cancélalo y crea otro")
+    if (cambia_monto or nuevo_estado == "pagado") and reserva is not None:
+        try:
+            ciclo_pago.exigir_reserva_pagable(reserva)
+            ciclo_pago.validar_monto_contra_saldo(
+                reserva, cambios["monto"] if cambia_monto else db_pago.monto, excluir_id_pago=db_pago.id_pago
             )
-        db_pago.monto = cambios["monto"]
+        except ErrorCobro as e:
+            _conflicto(e.detail, e.status_code)
+    if nuevo_estado == "pagado" and db_pago.pasarela == "stripe":
+        _conflicto("Este pago lo aprueba la pasarela cuando confirma el cobro; no se marca a mano")
+    if cambia_monto:
+        db_pago.monto = ciclo_pago.dinero(cambios["monto"])
     if cambios.get("referencia") is not None:
         db_pago.referencia = cambios["referencia"]
 
-    nuevo_estado = cambios.get("estado")
     estado_reserva_antes = None
-    reserva = None
-    if nuevo_estado and nuevo_estado != db_pago.estado:
-        reserva = ReservaRepository.get_by_id_for_update(db, db_pago.id_reserva)
+    if nuevo_estado:
         estado_reserva_antes = reserva.estado
         try:
             cambiar_estado_pago(
@@ -1513,7 +1586,7 @@ def update_pago(
     delete_pattern(PAGOS_CACHE_PATTERN)
     _invalidar_reservas()  # el estado de pago se ve en la tabla de Reservas
     delete_pattern("kpi:dashboard:resumen")
-    if reserva is not None and estado_reserva_antes != "confirmada" and reserva.estado == "confirmada":
+    if nuevo_estado and estado_reserva_antes != "confirmada" and reserva.estado == "confirmada":
         _notificar_confirmacion(reserva)
     return db_pago
 

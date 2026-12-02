@@ -14,7 +14,7 @@ from app.core.database import get_db
 from app.core.deps import exigir_propietario_o_admin, get_current_usuario, get_usuario_verificado
 from app.core.mail import send_cancellation_email, send_email
 from app.core.security import require_admin, require_empleado
-from app.models.reserva_model import HistorialReserva, Reserva
+from app.models.reserva_model import Reserva
 from app.models.user_model import Usuario
 from app.repositories.solicitud_cancelacion_repository import SolicitudCancelacionRepository
 from app.schemas.notificacion_schema import ActividadClienteItem
@@ -23,6 +23,7 @@ from app.schemas.solicitud_cancelacion_schema import (
     SolicitudCancelacionResolve,
     SolicitudCancelacionResponse,
 )
+from app.services.ciclo_pago import cancelar_reserva
 from app.services.notificacion_service import crear_notificacion, get_actividad_cliente
 
 router = APIRouter(prefix="/api", tags=["Solicitudes de cancelación"])
@@ -240,20 +241,21 @@ def admin_resolver_solicitud(
 
     reserva_recien_cancelada = None
     if data.estado == "aprobada":
-        reserva = db.query(Reserva).filter(Reserva.id_reserva == solicitud.id_reserva).first()
+        # Bloqueo (reserva -> pagos, mismo orden que el módulo de pagos): un
+        # webhook o una confirmación simultánea no puede aprobar un pago de
+        # esta reserva mientras se cancela. Los pagos abiertos se cancelan y
+        # los aprobados quedan con un reembolso pendiente (pago_reversado).
+        reserva = db.query(Reserva).filter(Reserva.id_reserva == solicitud.id_reserva).with_for_update().first()
         if reserva and reserva.estado not in ("cancelada", "finalizada"):
-            estado_anterior = reserva.estado
-            reserva.estado = "cancelada"
-            reserva_recien_cancelada = reserva
-            db.add(
-                HistorialReserva(
-                    id_reserva=reserva.id_reserva,
-                    estado_anterior=estado_anterior,
-                    estado_nuevo="cancelada",
-                    id_empleado_responsable=solicitud.id_empleado_resolutor,
-                    comentarios=f"Cancelación aprobada: {data.comentario_resolucion or solicitud.motivo}",
-                )
+            motivo = data.comentario_resolucion or solicitud.motivo
+            cancelar_reserva(
+                db,
+                reserva,
+                f"Cancelación aprobada: {motivo}",
+                f"solicitud de cancelación aprobada ({solicitud.motivo})",
+                id_empleado=solicitud.id_empleado_resolutor,
             )
+            reserva_recien_cancelada = reserva
 
     # Aviso al cliente con la decisión (una vez: una solicitud solo se
     # resuelve una vez, ver el 409 de arriba). Antes solo había correo, y
@@ -284,6 +286,8 @@ def admin_resolver_solicitud(
         delete_pattern("reservas:list:*")
         delete_pattern("paquetes:detalle:*")  # cupos liberados
         delete_pattern("vuelos:*")
+        delete_pattern("pagos:list:*")
+        delete_pattern("hoteles:combo:*")
         # Los KPIs del dashboard (tasa de cancelación, tendencia de
         # cancelaciones, etc.) también deben reflejar esta cancelación real.
         delete_pattern("kpi:dashboard:resumen")
