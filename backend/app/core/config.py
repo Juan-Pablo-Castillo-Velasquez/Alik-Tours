@@ -50,6 +50,15 @@ class Settings(BaseSettings):
     # plan gratis desde septiembre de 2025, pero no el 443 de HTTPS).
     BREVO_API_KEY: str = ""
 
+    # Pagos (app/services/pasarelas lee estos valores del entorno). Se
+    # declaran aquí para que un backend/.env copiado de .env.example no
+    # tumbe el arranque por llaves desconocidas.
+    PASARELA_PAGOS: str = "simulada"
+    PAGOS_SIMULADOS: str = ""
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_PUBLISHABLE_KEY: str = ""
+
     model_config = SettingsConfigDict(env_file=".env")
 
     @field_validator("SECRET_KEY")
