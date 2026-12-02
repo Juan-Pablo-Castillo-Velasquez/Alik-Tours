@@ -145,6 +145,7 @@ export default function Corporate() {
     <>
       <div className="min-h-screen bg-background transition-colors duration-300">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         {/* Hero Section */}
         <section className="relative py-24 overflow-hidden">
@@ -472,6 +473,7 @@ export default function Corporate() {
             </motion.div>
           </div>
         </section>
+        </main>
       </div>
       <Footer />
     </>

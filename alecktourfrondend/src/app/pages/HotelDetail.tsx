@@ -362,6 +362,7 @@ export default function HotelDetail() {
     <>
       <div className="min-h-screen bg-background text-foreground transition-colors duration-200 pb-20">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         <div className="max-w-7xl mx-auto px-4 py-8">
           {/* Breadcrumbs Comercial */}
@@ -1031,6 +1032,7 @@ export default function HotelDetail() {
             </section>
           )}
         </div>
+        </main>
       </div>
 
       <ImageLightbox

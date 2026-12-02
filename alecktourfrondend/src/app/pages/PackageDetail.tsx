@@ -286,6 +286,7 @@ export default function PackageDetail() {
   return (
     <div className="min-h-screen bg-background transition-colors duration-200">
       <Navbar />
+      <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
       {/* Breadcrumb — antes esta página no tenía ninguna forma de saber
           "dónde estás" ni de volver al catálogo salvo el botón atrás del
@@ -966,6 +967,7 @@ export default function PackageDetail() {
           </section>
         )}
       </div>
+      </main>
 
       <ImageLightbox
         images={fotosLightbox}

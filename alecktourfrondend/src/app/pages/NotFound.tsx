@@ -2,19 +2,19 @@ import Footer from "../components/Footer";
 export default function NotFound() {
     return (
         <>
-        <div className="flex min-h-screen w-full flex-col items-center justify-center bg-background px-6 text-center">
+        <main id="contenido-principal" tabIndex={-1} className="flex min-h-screen outline-none w-full flex-col items-center justify-center bg-background px-6 text-center">
 
             {/* 404 Estilo Tipográfico Minimalista */}
             {/* Usamos text-primary/20 para un granate muy sutil sobre el fondo negro */}
-            <h1 className="text-[150px] md:text-[200px] font-black text-primary/20 select-none leading-none tracking-tighter">
+            <p aria-hidden="true" className="text-[150px] md:text-[200px] font-black text-primary/20 select-none leading-none tracking-tighter">
                 404
-            </h1>
+            </p>
 
             {/* Mensaje de error con contraste alto */}
             <div className="-mt-10 md:-mt-16">
-                <h2 className="text-3xl md:text-4xl font-bold text-foreground">
+                <h1 className="text-3xl md:text-4xl font-bold text-foreground">
                     Página no encontrada
-                </h2>
+                </h1>
                 <p className="mt-4 max-w-sm text-muted-foreground mx-auto">
                     Lo sentimos, esta ruta no existe. Pero el granate siempre te guía a casa.
                 </p>
@@ -44,7 +44,7 @@ export default function NotFound() {
                 © 2026 Agencia
             </div>
 
-        </div>
+        </main>
         <Footer />
 
         </>

@@ -97,6 +97,7 @@ export default function Contact() {
     <>
       <div className="min-h-screen bg-background transition-colors duration-300">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         <div className="max-w-7xl mx-auto px-4 py-12">
           {/* Encabezado Principal */}
@@ -359,6 +360,7 @@ export default function Contact() {
             </div>
           </div>
         </div>
+        </main>
       </div>
       <Footer />
     </>

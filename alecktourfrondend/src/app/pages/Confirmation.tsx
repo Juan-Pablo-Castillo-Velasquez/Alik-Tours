@@ -37,6 +37,7 @@ export default function Confirmation() {
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
       <Navbar />
+      <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
       <div className="max-w-3xl mx-auto px-4 py-12 md:py-16">
 
@@ -192,6 +193,7 @@ export default function Confirmation() {
           </Link>
         </div>
       </div>
+      </main>
       <Footer />
     </div>
   );
