@@ -43,4 +43,7 @@ def get_db():
 
 # Importar todos los modelos DESPUÉS de crear Base
 # Esto es necesario para que SQLAlchemy registre todas las tablas
+# Filtro y asignación automática de agencia (multi-agencia): registra los
+# eventos de SQLAlchemy sobre toda Session. Ver app/core/agencia.py.
+import app.core.agencia  # noqa: E402, F401
 from app.models import *  # noqa: F403, E402 -- necesario para registrar todas las tablas en Base.metadata

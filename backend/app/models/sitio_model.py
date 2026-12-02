@@ -10,24 +10,35 @@ sin tocar código:
 - `secciones`: bloques ordenados de cada página. `datos` es JSON validado
   por tipo en app/schemas/sitio_schema.py: nunca se guarda HTML.
 
-`id_agencia` queda nulo en las tres por ahora: en la fase 2 (multi-agencia)
-cada fila pertenecerá a una agencia y las consultas filtrarán por ella.
+Las tres son por agencia (`id_agencia`, ver app/models/agencia_model.py):
+cada agencia tiene su identidad, sus páginas y sus secciones.
 """
 
-from sqlalchemy import JSON, TIMESTAMP, Boolean, CheckConstraint, Column, ForeignKey, Index, Integer, String
+from sqlalchemy import (
+    JSON,
+    TIMESTAMP,
+    Boolean,
+    CheckConstraint,
+    Column,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 ESTADOS_PAGINA = ("borrador", "publicada", "oculta")
 
 
-class SitioConfig(Base):
+class SitioConfig(DeAgencia, Base):
     __tablename__ = "sitio_config"
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)
     nombre_comercial = Column(String(80), nullable=False)
     razon_social = Column(String(150), nullable=True)
     nit = Column(String(20), nullable=True)
@@ -48,13 +59,16 @@ class SitioConfig(Base):
     fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 
 
-class Pagina(Base):
+class Pagina(DeAgencia, Base):
     __tablename__ = "paginas"
-    __table_args__ = (CheckConstraint("estado IN ('borrador', 'publicada', 'oculta')", name="ck_paginas_estado"),)
+    __table_args__ = (
+        CheckConstraint("estado IN ('borrador', 'publicada', 'oculta')", name="ck_paginas_estado"),
+        # El slug es único dentro de cada agencia (cada una tiene su /contacto).
+        UniqueConstraint("id_agencia", "slug", name="uq_paginas_agencia_slug"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)
-    slug = Column(String(80), nullable=False, unique=True, index=True)
+    slug = Column(String(80), nullable=False, index=True)
     titulo = Column(String(120), nullable=False)
     descripcion_seo = Column(String(300), nullable=True)
     estado = Column(String(20), nullable=False, default="borrador", server_default="borrador")
@@ -72,7 +86,7 @@ class Pagina(Base):
     )
 
 
-class Seccion(Base):
+class Seccion(DeAgencia, Base):
     __tablename__ = "secciones"
     __table_args__ = (Index("ix_secciones_pagina_orden", "id_pagina", "orden"),)
 

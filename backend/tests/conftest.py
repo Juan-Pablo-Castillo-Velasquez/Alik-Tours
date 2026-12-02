@@ -30,6 +30,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.core.security import create_access_token
 from app.models import *  # noqa: F401, F403
+from app.models.agencia_model import Agencia
 from app.models.auth_model import Rol, UsuarioRol
 from app.models.cliente_model import Cliente
 from app.models.user_model import Usuario
@@ -87,6 +88,10 @@ def db():
     """Base de datos SQLite en memoria fresca para cada test."""
     Base.metadata.create_all(bind=engine)
     session = TestingSessionLocal()
+    # Multi-agencia: la agencia 1 existe siempre (en producción la crea la
+    # migración f4a7c2d9e1b3). Las pruebas de aislamiento crean más.
+    session.add(Agencia(id_agencia=1, slug="aliktours", nombre="Alik Tours"))
+    session.commit()
     yield session
     session.rollback()
     # Hallazgo de la semana 1 (bootcamp): un test de test_mensajes_chat.py

@@ -1,14 +1,18 @@
-from sqlalchemy import TIMESTAMP, Boolean, Column, ForeignKey, Integer, String, Text
+from sqlalchemy import TIMESTAMP, Boolean, Column, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia, DeAgenciaOCompartido
 
 
-class Rol(Base):
+class Rol(DeAgenciaOCompartido, Base):
     __tablename__ = "roles"
+    __table_args__ = (UniqueConstraint("id_agencia", "nombre_rol", name="uq_roles_agencia_nombre"),)
 
     id_rol = Column(Integer, primary_key=True, index=True)
-    nombre_rol = Column(String(50), unique=True, nullable=False)
+    # Roles del sistema (admin, cliente, empleado, superadmin): id_agencia
+    # NULL, compartidos. Roles creados por una agencia: solo de ella.
+    nombre_rol = Column(String(50), nullable=False)
 
 
 class UsuarioRol(Base):
@@ -63,7 +67,7 @@ class Permiso(Base):
     categoria = Column(String(50), nullable=False)
 
 
-class RolPermiso(Base):
+class RolPermiso(DeAgencia, Base):
     """
     Qué permisos tiene cada rol -- mismo patrón many-to-many que
     UsuarioRol. El rol 'admin' recibe TODOS los permisos existentes desde
@@ -77,3 +81,6 @@ class RolPermiso(Base):
 
     id_rol = Column(Integer, ForeignKey("roles.id_rol", ondelete="CASCADE"), primary_key=True)
     id_permiso = Column(Integer, ForeignKey("permisos.id_permiso", ondelete="CASCADE"), primary_key=True)
+    # Cada agencia decide los permisos de sus roles (incluidos los del
+    # sistema): la agencia forma parte de la llave.
+    id_agencia = Column(Integer, ForeignKey("agencias.id_agencia", ondelete="CASCADE"), primary_key=True)

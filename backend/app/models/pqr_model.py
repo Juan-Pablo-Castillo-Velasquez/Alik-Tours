@@ -11,9 +11,10 @@ from sqlalchemy import TIMESTAMP, Boolean, Column, Date, ForeignKey, Integer, St
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Pqr(Base):
+class Pqr(DeAgencia, Base):
     __tablename__ = "pqrs"
 
     id_pqr = Column(Integer, primary_key=True, index=True)
@@ -82,7 +83,7 @@ class Pqr(Base):
     )
 
 
-class PqrActuacion(Base):
+class PqrActuacion(DeAgencia, Base):
     __tablename__ = "pqr_actuaciones"
 
     id_actuacion = Column(Integer, primary_key=True, index=True)

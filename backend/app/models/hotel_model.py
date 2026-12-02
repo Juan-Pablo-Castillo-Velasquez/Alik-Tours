@@ -15,9 +15,10 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Hotel(Base):
+class Hotel(DeAgencia, Base):
     __tablename__ = "hoteles"
 
     id_hotel = Column(Integer, primary_key=True, index=True)
@@ -100,7 +101,7 @@ class Hotel(Base):
         return round(sum(r.calificacion for r in visibles) / len(visibles), 1)
 
 
-class ImagenHotel(Base):
+class ImagenHotel(DeAgencia, Base):
     """Una foto de la galería de un hotel (distinta de Hotel.imagen_url, que
     es solo la portada) -- antes Hotel no tenía forma de guardar más de una
     imagen: la ficha pública rellenaba la galería con fotos de stock
@@ -130,7 +131,7 @@ class Caracteristica(Base):
     )
 
 
-class HotelCaracteristica(Base):
+class HotelCaracteristica(DeAgencia, Base):
     __tablename__ = "hotel_caracteristicas"
 
     id_hotel = Column(Integer, ForeignKey("hoteles.id_hotel", ondelete="CASCADE"), primary_key=True)
@@ -158,7 +159,7 @@ class TipoHabitacion(Base):
     habitaciones = relationship("Habitacion", back_populates="tipo_habitacion")
 
 
-class Habitacion(Base):
+class Habitacion(DeAgencia, Base):
     __tablename__ = "habitaciones"
 
     id_habitacion = Column(Integer, primary_key=True, index=True)
@@ -212,7 +213,7 @@ class Habitacion(Base):
     __table_args__ = (UniqueConstraint("id_hotel", "numero_habitacion", name="uq_hotel_numero"),)
 
 
-class ImagenHabitacion(Base):
+class ImagenHabitacion(DeAgencia, Base):
     """Fotos propias de una habitación (las sube el admin desde el panel).
     Sin fotos propias, la ficha muestra imágenes de referencia avisando
     que lo son."""

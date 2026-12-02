@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core import cache
+from app.core.agencia import agencia_actual
 from app.core.config import settings
 from app.core.cors import VERCEL_PREVIEW_REGEX, get_cors_origins
 from app.core.database import get_db
@@ -147,6 +148,10 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    # Multi-agencia: cada petición resuelve su agencia (cabecera X-Agencia,
+    # dominio, subdominio o la agencia 1) antes que cualquier otra
+    # dependencia. Ver app/core/agencia.py y docs/MULTI-AGENCIA.md.
+    dependencies=[Depends(agencia_actual)],
 )
 
 # ============================================================================

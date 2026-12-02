@@ -31,12 +31,13 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 TIPOS_DOCUMENTO = ("factura", "nota_credito", "nota_debito")
 ESTADOS_DOCUMENTO = ("borrador", "emitida", "aceptada", "rechazada", "anulada")
 
 
-class ConfigFacturacion(Base):
+class ConfigFacturacion(DeAgencia, Base):
     __tablename__ = "config_facturacion"
     __table_args__ = (
         CheckConstraint("tipo_persona IS NULL OR tipo_persona IN ('natural', 'juridica')", name="ck_cfgfac_persona"),
@@ -45,8 +46,10 @@ class ConfigFacturacion(Base):
     )
 
     id_config = Column(Integer, primary_key=True)
-    # Fase 2 (multi-agencia): una fila por agencia. Hoy siempre NULL.
-    id_agencia = Column(Integer, nullable=True, unique=True)
+    # Una sola fila por agencia (multi-agencia, ver agencia_model.py).
+    id_agencia = Column(
+        Integer, ForeignKey("agencias.id_agencia", ondelete="RESTRICT"), nullable=False, unique=True, index=True
+    )
 
     # --- Emisor ---
     razon_social = Column(String(200))
@@ -99,16 +102,16 @@ class ConfigFacturacion(Base):
     fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 
 
-class FacturaElectronica(Base):
+class FacturaElectronica(DeAgencia, Base):
     __tablename__ = "facturas_electronicas"
     __table_args__ = (
-        UniqueConstraint("prefijo", "consecutivo", name="uq_factura_prefijo_consecutivo"),
+        # La numeración es de cada agencia (cada una tiene su resolución DIAN).
+        UniqueConstraint("id_agencia", "prefijo", "consecutivo", name="uq_factura_prefijo_consecutivo"),
         CheckConstraint(f"tipo IN {TIPOS_DOCUMENTO}", name="ck_factura_tipo"),
         CheckConstraint(f"estado IN {ESTADOS_DOCUMENTO}", name="ck_factura_estado"),
     )
 
     id_factura = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True)
     tipo = Column(String(15), nullable=False, default="factura")
     # Un borrador (configuración incompleta) todavía no tiene número.
     prefijo = Column(String(6))
