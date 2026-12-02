@@ -36,15 +36,52 @@ COLUMNAS_DINERO = [
 ]
 
 
-def upgrade() -> None:
+def _vistas_dependientes() -> list[tuple[str, str]]:
+    """Vistas de Postgres que dependen de las tablas con columnas de dinero.
+
+    Postgres no deja cambiar el tipo de una columna usada por una vista
+    (vista_paquetes_populares usa paquetes.precio_base), así que se guardan
+    sus definiciones, se borran y se recrean después del cambio de tipo.
+    """
+    bind = op.get_bind()
+    if bind.dialect.name != "postgresql":
+        return []
+    tablas = sorted({t for t, _, _ in COLUMNAS_DINERO})
+    filas = bind.execute(
+        sa.text(
+            """
+            SELECT DISTINCT v.relname, pg_get_viewdef(v.oid, true)
+            FROM pg_depend d
+            JOIN pg_rewrite r ON r.oid = d.objid
+            JOIN pg_class v ON v.oid = r.ev_class
+            JOIN pg_class t ON t.oid = d.refobjid
+            WHERE v.relkind = 'v' AND t.relname = ANY(:tablas)
+              AND v.relnamespace = 'public'::regnamespace
+            """
+        ),
+        {"tablas": tablas},
+    ).fetchall()
+    return [(nombre, definicion) for nombre, definicion in filas]
+
+
+def _cambiar_tipo_dinero(desde: sa.Numeric, hacia: sa.Numeric) -> None:
+    vistas = _vistas_dependientes()
+    for nombre, _ in vistas:
+        op.execute(f'DROP VIEW IF EXISTS "{nombre}"')
     for tabla, columna, nula in COLUMNAS_DINERO:
         op.alter_column(
             tabla,
             columna,
-            existing_type=sa.Numeric(10, 2),
-            type_=sa.Numeric(14, 2),
+            existing_type=desde,
+            type_=hacia,
             existing_nullable=nula,
         )
+    for nombre, definicion in vistas:
+        op.execute(f'CREATE VIEW "{nombre}" AS {definicion}')
+
+
+def upgrade() -> None:
+    _cambiar_tipo_dinero(sa.Numeric(10, 2), sa.Numeric(14, 2))
 
     op.add_column("reservas", sa.Column("expira_en", sa.TIMESTAMP(), nullable=True))
     op.create_index("ix_reservas_expira_en", "reservas", ["expira_en"])
@@ -118,11 +155,4 @@ def downgrade() -> None:
     op.drop_index("ix_reservas_expira_en", table_name="reservas")
     op.drop_column("reservas", "expira_en")
     # Volver a (10,2) falla si ya hay montos que no caben: es intencional.
-    for tabla, columna, nula in COLUMNAS_DINERO:
-        op.alter_column(
-            tabla,
-            columna,
-            existing_type=sa.Numeric(14, 2),
-            type_=sa.Numeric(10, 2),
-            existing_nullable=nula,
-        )
+    _cambiar_tipo_dinero(sa.Numeric(14, 2), sa.Numeric(10, 2))
