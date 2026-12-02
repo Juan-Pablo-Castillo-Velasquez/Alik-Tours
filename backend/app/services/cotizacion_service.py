@@ -106,6 +106,8 @@ class Cotizacion:
         return max((self.fecha_fin - self.fecha_inicio).days, 0)
 
     def como_respuesta(self) -> dict:
+        from app.services.ciclo_pago import anticipo_de
+
         return {
             "tipo_producto": self.tipo_producto,
             "fecha_inicio": self.fecha_inicio,
@@ -126,6 +128,7 @@ class Cotizacion:
                 for linea in self.lineas
             ],
             "total": float(self.total),
+            "anticipo": float(anticipo_de(self.total)),
             "estado_vuelo": self.estado_vuelo,
             "advertencias": self.advertencias,
         }

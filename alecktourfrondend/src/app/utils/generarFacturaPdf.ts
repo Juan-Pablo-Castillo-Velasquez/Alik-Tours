@@ -102,7 +102,7 @@ export function generarFacturaPdf(pago: FacturaPago, reserva?: FacturaReserva, c
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.setTextColor(...INK);
-  doc.text("Facturado a", marginX, y);
+  doc.text("Pagado por", marginX, y);
   y += 6;
 
   doc.setFont("helvetica", "normal");

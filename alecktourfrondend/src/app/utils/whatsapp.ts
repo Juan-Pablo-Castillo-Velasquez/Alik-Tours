@@ -1,4 +1,5 @@
 import { BRAND } from "../config/brand";
+import { obtenerSitio } from "../context/sitioIdentidad";
 
 /**
  * Número listo para wa.me: solo dígitos y con indicativo de país.
@@ -21,7 +22,16 @@ export function enlaceWhatsApp(numero: string | null | undefined, mensaje?: stri
   return mensaje ? `https://wa.me/${n}?text=${encodeURIComponent(mensaje)}` : `https://wa.me/${n}`;
 }
 
-/** Chat de WhatsApp con la agencia (BRAND.whatsapp). */
-export function enlaceWhatsAppAgencia(mensaje = `Hola ${BRAND.name}, quiero información sobre un viaje.`): string {
-  return enlaceWhatsApp(BRAND.whatsapp, mensaje) as string;
+/** Número de WhatsApp vigente de la agencia (módulo "Sitio web"); si el
+ * admin lo dejó vacío se usa el teléfono, y si tampoco hay, el de siempre. */
+export function whatsappAgencia(): string {
+  const sitio = obtenerSitio();
+  return sitio.whatsapp || sitio.telefono || BRAND.whatsapp;
+}
+
+/** Chat de WhatsApp con la agencia (número e identidad de SitioContext). */
+export function enlaceWhatsAppAgencia(
+  mensaje = `Hola ${obtenerSitio().nombre_comercial}, quiero información sobre un viaje.`,
+): string {
+  return (enlaceWhatsApp(whatsappAgencia(), mensaje) ?? enlaceWhatsApp(BRAND.whatsapp, mensaje)) as string;
 }

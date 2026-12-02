@@ -8,6 +8,7 @@ import {
 } from "react";
 import { Tema, temaService } from "../services/tema.service";
 import { equilibrarColor, FRANJAS } from "../utils/equilibrarColor";
+import { aplicarFavicon } from "./sitioIdentidad";
 
 interface TemaContextType {
   temaActivo: Tema | null;
@@ -46,17 +47,13 @@ export function sincronizarThemeColorMeta(): void {
   if (primario) meta.setAttribute("content", primario);
 }
 
-// El favicon es SIEMPRE el logo oficial, también con un tema de temporada
-// activo: es lo que se ve en la pestaña y en los resultados de Google, y la
-// marca debe reconocerse igual todo el año (antes Halloween lo cambiaba por
-// un fantasma). Se reescriben los href por si quedó uno viejo en caché.
+// El favicon es SIEMPRE el de la agencia (el que el admin configuró en
+// "Sitio web", o el logo oficial si no hay uno), también con un tema de
+// temporada activo: es lo que se ve en la pestaña y en los resultados de
+// Google, y la marca debe reconocerse igual todo el año (antes Halloween lo
+// cambiaba por un fantasma). Se reescriben los href por si quedó uno viejo.
 function aplicarFaviconTemporada(_tema: Tema | null): void {
-  const svgLink = document.getElementById("favicon-svg") as HTMLLinkElement | null;
-  const pngLink = document.getElementById("favicon-png") as HTMLLinkElement | null;
-  if (!svgLink || !pngLink) return;
-  svgLink.type = "image/png";
-  svgLink.href = "/icon-192.png";
-  pngLink.href = "/favicon.png";
+  aplicarFavicon();
 }
 
 // Recolorea TODO el sitio (navbar, botones, footer, hero, sidebar admin)

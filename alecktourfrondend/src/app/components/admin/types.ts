@@ -29,6 +29,7 @@ export type Module =
   | "pqr"
   | "empresas"
   | "pagos"
+  | "facturacion"
   | "usuarios"
   | "notificaciones"
   | "comunidad"
@@ -38,6 +39,7 @@ export type Module =
   | "mi-cuenta"
   | "banners"
   | "temas"
+  | "sitio"
   | "mensajes"
   | "iot";
 

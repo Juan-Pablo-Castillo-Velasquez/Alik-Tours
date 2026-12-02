@@ -2,7 +2,8 @@ import { useT } from "../i18n";
 import BotonWhatsApp from "./BotonWhatsApp";
 import GuirnaldaLuces from "./temporada/GuirnaldaLuces";
 import BrandLogo from "./BrandLogo";
-import { BRAND } from "../config/brand";
+import { useSitio } from "../context/SitioContext";
+import { whatsappAgencia } from "../utils/whatsapp";
 import {
   Building2,
   ChevronDown,
@@ -37,6 +38,8 @@ import BotonAccesibilidad from "./accesibilidad/BotonAccesibilidad";
 
 export default function Navbar() {
   const t = useT();
+  // Nombre y páginas del menú configurables en el panel ("Sitio web").
+  const { sitio, menu: paginasMenu } = useSitio();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showOffersMenu, setShowOffersMenu] = useState(false);
   const [showBenefitsMenu, setShowBenefitsMenu] = useState(false);
@@ -127,7 +130,7 @@ export default function Navbar() {
                 LOGO
             ========================================================= */}
             <div className="col-start-1 flex items-center gap-3 shrink-0">
-              <Link to="/" className="flex shrink-0 items-center gap-3 group" aria-label={`${BRAND.name}, ir al inicio`}>
+              <Link to="/" className="flex shrink-0 items-center gap-3 group" aria-label={`${sitio.nombre_comercial}, ir al inicio`}>
                 {/* shrink-0: en pantallas de 1280-1536 px el menú completo
                     no cabe y el logo era lo que se encogía hasta desaparecer. */}
                 <motion.div
@@ -152,13 +155,13 @@ export default function Navbar() {
                       fontWeight: 800,
                     }}
                   >
-                    {/* Nombre de marca en texto (BRAND.name, config/brand.ts): coincide con el <title> del sitio
+                    {/* Nombre de marca en texto (SitioContext, editable en el panel): coincide con el <title> del sitio
                       (index.html) y con SITE_NAME en useSeoMeta.ts. El navbar
                       antes decía "Alik Tours" (sin la segunda "c") -- una marca
                       que se escribe distinto en su propio logo que en la
                       pestaña del navegador resta confianza, así que se unifica
                       acá con el nombre oficial. */}
-                    {BRAND.name}
+                    {sitio.nombre_comercial}
                   </div>
 
                   <div
@@ -542,10 +545,21 @@ export default function Navbar() {
               </div>
 
               {/* MÁS */}
-              <div className="relative shrink-0">
+              <div
+                className="relative shrink-0"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setShowInfoMenu(false);
+                }}
+              >
                 <button
+                  type="button"
                   onMouseEnter={() => setShowInfoMenu(true)}
                   onMouseLeave={() => setShowInfoMenu(false)}
+                  // Con teclado (o toque) el menú se abre con Enter/Espacio.
+                  onClick={() => setShowInfoMenu((abierto) => !abierto)}
+                  onKeyDown={(e) => { if (e.key === "Escape") setShowInfoMenu(false); }}
+                  aria-expanded={showInfoMenu}
+                  aria-haspopup="true"
                   className="
                     group
                     flex items-center gap-1.5
@@ -622,6 +636,17 @@ export default function Navbar() {
                           {t("nav.contacto")}
                         </span>
                       </Link>
+
+                      {/* Páginas creadas en el panel ("Sitio web") marcadas "en el menú". */}
+                      {paginasMenu.map((pagina) => (
+                        <Link
+                          key={pagina.slug}
+                          to={`/p/${pagina.slug}`}
+                          className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
+                        >
+                          <span className="block text-sm font-bold">{pagina.titulo}</span>
+                        </Link>
+                      ))}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -998,6 +1023,18 @@ export default function Navbar() {
                     {t("nav.contacto")}
                   </Link>
 
+                  {paginasMenu.map((pagina) => (
+                    <Link
+                      key={pagina.slug}
+                      to={`/p/${pagina.slug}`}
+                      className="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted rounded-xl transition-all"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      <Compass className="w-4 h-4 text-primary" />
+                      {pagina.titulo}
+                    </Link>
+                  ))}
+
                   {/* CONTACT CARD */}
                   <div
                     className="
@@ -1015,7 +1052,7 @@ export default function Navbar() {
                     <BotonWhatsApp
                       variante="bloque"
                       texto={t("nav.whatsapp")}
-                      detalle={BRAND.whatsapp}
+                      detalle={whatsappAgencia()}
                       onClick={() => setIsMenuOpen(false)}
                     />
                   </div>

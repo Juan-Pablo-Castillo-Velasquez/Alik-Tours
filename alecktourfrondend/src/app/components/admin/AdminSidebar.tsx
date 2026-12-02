@@ -8,7 +8,9 @@ import {
   Package, Building2, Wallet, Bell, UserPlus, ShieldCheck, Activity,
   Settings, Plane, ChevronLeft, ChevronRight, UserCircle, Megaphone, Palette,
   MessageCircle,
+  Globe,
   Radio,
+  FileText,
 } from "lucide-react";
 import type { Module } from "./types";
 import { mensajeChatService } from "../../services/mensajeChat.service";
@@ -66,12 +68,15 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: "empresas", label: "Empresas y contactos", icon: Building2, ready: true },
       { id: "banners", label: "Promociones y banners", icon: Megaphone, ready: true },
       { id: "temas", label: "Temas de temporada", icon: Palette, ready: true },
+      // Constructor del sitio (identidad, páginas y secciones): solo admin.
+      { id: "sitio", label: "Sitio web", icon: Globe, ready: true },
     ],
   },
   {
     label: "Finanzas",
     items: [
       { id: "pagos", label: "Pagos", icon: Wallet, ready: true },
+      { id: "facturacion", label: "Facturación", icon: FileText, ready: true },
     ],
   },
   {

@@ -14,6 +14,7 @@ import ModuleDashboard from "../components/admin/ModuleDashboard";
 import ModuleReservas from "../components/admin/ModuleReservas";
 import ModuleCancelaciones from "../components/admin/ModuleCancelaciones";
 import ModulePqr from "../components/admin/ModulePqr";
+import ModuleFacturacion from "../components/admin/ModuleFacturacion";
 import ModuleCrearReserva from "../components/admin/ModuleCrearReserva";
 import { getLocalCache, setLocalCache } from "../utils/localCache";
 import ModuleHoteles from "../components/admin/ModuleHoteles";
@@ -44,6 +45,7 @@ import ModuleVuelos from "../components/admin/ModuleVuelos";
 import { bannerService, type Banner, type BannerFormData } from "../services/banner.service";
 import ModuleTemas from "../components/admin/ModuleTemas";
 import ModuleMensajes from "../components/admin/ModuleMensajes";
+import ModuleSitioWeb from "../components/admin/sitio/ModuleSitioWeb";
 import { temaService, type Tema, type TemaFormData } from "../services/tema.service";
 import { useTema } from "../context/TemaContext";
 import { hotelService } from "../services/hotel.service";
@@ -929,6 +931,8 @@ export default function AdminDashboard() {
       />
     ),
     configuracion: <ModuleConfiguracion />,
+    // Solo admin (no está en MODULOS_EMPLEADO); el backend exige require_admin.
+    facturacion: <ModuleFacturacion />,
     // Prototipo IoT: se refresca solo cada 10 s.
     iot: <ModuleIoT />,
     comunidad: <ModuleComunidad />,
@@ -957,6 +961,8 @@ export default function AdminDashboard() {
         loading={loading}
       />
     ),
+    // Autosuficiente: identidad, páginas y secciones del sitio público.
+    sitio: <ModuleSitioWeb />,
     "mi-cuenta": (
       <ModuleMiCuenta
         usuario={usuario}

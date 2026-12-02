@@ -748,7 +748,9 @@ class ReservaRepository:
             reserva_data["terminos_aceptados_en"] = datetime.now(UTC).replace(tzinfo=None)
         else:
             reserva_data.pop("terminos_version", None)
-        reserva = Reserva(**reserva_data, estado="pendiente")
+        from app.services.ciclo_pago import calcular_expira_en
+
+        reserva = Reserva(**reserva_data, estado="pendiente", expira_en=calcular_expira_en(db))
         db.add(reserva)
         db.flush()  # asigna id_reserva sin cerrar la transacción
 
@@ -796,6 +798,7 @@ class ReservaRepository:
         habitaciones), valida viajeros y guarda la reserva con su desglose
         congelado, sus viajeros y la fotografía del producto vendido."""
         from app.models.reserva_model import HistorialReserva, ReservaConcepto, ViajeroReserva
+        from app.services.ciclo_pago import calcular_expira_en
         from app.services.cotizacion_service import CotizacionError, cotizar
 
         if datos.clave_idempotencia:
@@ -840,6 +843,7 @@ class ReservaRepository:
             solicitudes_especiales=(datos.solicitudes_especiales or "").strip() or None,
             notas_internas=((datos.notas_internas or "").strip() or None) if es_staff else None,
             snapshot_producto=cot.snapshot,
+            expira_en=calcular_expira_en(db) if estado == "pendiente" else None,
         )
         db.add(reserva)
         db.flush()
@@ -1009,7 +1013,10 @@ class PagoRepository:
         en pagar_reserva y creaba un SEGUNDO Pago para la misma reserva
         (riesgo real de cobro duplicado). Se llama antes de crear cualquier
         Pago nuevo."""
-        return db.query(Pago).filter(Pago.id_reserva == reserva_id, Pago.estado == "procesando").first() is not None
+        return (
+            db.query(Pago).filter(Pago.id_reserva == reserva_id, Pago.estado.in_(("pendiente", "procesando"))).first()
+            is not None
+        )
 
     @staticmethod
     def get_by_estado(db: Session, estado: str, skip: int = 0, limit: int = 10):

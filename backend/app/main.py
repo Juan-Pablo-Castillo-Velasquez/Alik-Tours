@@ -1,5 +1,7 @@
+import contextlib
 import logging
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,18 +37,21 @@ from app.routes.contacto_route import router as contacto_router
 from app.routes.dashboard_route import router as dashboard_router
 from app.routes.destino_route import router as destino_router
 from app.routes.empresa_route import router as empresa_router
+from app.routes.facturacion_route import router as facturacion_router
 from app.routes.favorito_route import router as favorito_router
 from app.routes.hotel_route import router as hotel_router
 from app.routes.iot_route import router as iot_router
 from app.routes.mensaje_chat_route import router as mensaje_chat_router
 from app.routes.metodo_pago_guardado_route import router as metodo_pago_guardado_router
 from app.routes.notificacion_route import router as notificacion_router
+from app.routes.pago_pasarela_route import router as pago_pasarela_router
 from app.routes.pqr_route import router as pqr_router
 from app.routes.preferencias_route import router as preferencias_router
 from app.routes.promociones_route import router as promociones_router
 from app.routes.resena_route import router as resena_route
 from app.routes.reserva_route import router as reserva_router
 from app.routes.servicio_route import router as servicio_router
+from app.routes.sitio_route import router as sitio_router
 from app.routes.solicitud_cancelacion_route import router as solicitud_cancelacion_router
 from app.routes.tema_route import router as tema_router
 from app.routes.usuario_route import permisos_router, roles_router
@@ -84,7 +89,58 @@ logger = logging.getLogger(__name__)
 # APP
 # ============================================================================
 
+# ============================================================================
+# TAREAS EN SEGUNDO PLANO: vencimiento de reservas pendientes
+# ============================================================================
+# Cada 10 minutos cancela las reservas pendientes sin pago que ya vencieron
+# (ver app/services/ciclo_pago.py). Además se vencen "perezosamente" antes
+# de cotizar, consultar disponibilidad y listar reservas, así que si este
+# ciclo no corre (varias réplicas, reinicios) nada queda bloqueado. Se
+# apaga con VENCER_RESERVAS_EN_SEGUNDO_PLANO=false (las pruebas lo hacen).
+INTERVALO_VENCIMIENTO_SEGUNDOS = 600
+
+
+async def _ciclo_vencimiento_reservas() -> None:
+    import asyncio
+
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.core.database import SessionLocal
+    from app.services.ciclo_pago import vencer_reservas_seguro
+
+    def _una_pasada() -> None:
+        db = SessionLocal()
+        try:
+            vencer_reservas_seguro(db)
+        finally:
+            db.close()
+
+    while True:
+        try:
+            await run_in_threadpool(_una_pasada)
+        except Exception:  # noqa: BLE001 - el ciclo nunca se detiene por un error
+            logger.exception("Falló la pasada de vencimiento de reservas")
+        await asyncio.sleep(INTERVALO_VENCIMIENTO_SEGUNDOS)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    import asyncio
+
+    tarea = None
+    if os.getenv("VENCER_RESERVAS_EN_SEGUNDO_PLANO", "true").strip().lower() not in ("0", "false", "no"):
+        tarea = asyncio.create_task(_ciclo_vencimiento_reservas())
+    try:
+        yield
+    finally:
+        if tarea is not None:
+            tarea.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await tarea
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Alik Tours API",
     description="API para gestión de hoteles y reservas",
     version="1.0.0",
@@ -187,6 +243,9 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(hotel_router)
 app.include_router(cliente_router)
+# Antes que reserva_router: /api/pagos/configuracion y /api/pagos/webhook/stripe
+# no deben chocar con /api/pagos/{pago_id}.
+app.include_router(pago_pasarela_router)
 app.include_router(reserva_router)
 app.include_router(preferencias_router)
 app.include_router(promociones_router)
@@ -207,10 +266,12 @@ app.include_router(empresa_router)
 app.include_router(dashboard_router)
 app.include_router(banner_router)
 app.include_router(tema_router)
+app.include_router(sitio_router)
 app.include_router(comunidad_router)
 app.include_router(vuelo_router)
 app.include_router(iot_router)
 app.include_router(pqr_router)
+app.include_router(facturacion_router)
 
 # ============================================================================
 # ARCHIVOS ESTATICOS (fotos de perfil, etc.)

@@ -14,6 +14,7 @@ export type CodigoMetodoPago =
   | 'cripto'
   | 'daviplata'
   | 'cheque'
+  | 'stripe'
   | 'otro';
 
 export interface MetodoPago {
@@ -50,6 +51,8 @@ export interface PagoResponse {
   // para pagos con ese método, para que un asesor pueda verificar la
   // transferencia real contra su propia app (ver ModulePagos.tsx).
   celular_nequi?: string | null;
+  /** 'simulada', 'stripe' o null (registrado por el equipo). */
+  pasarela?: string | null;
 }
 
 export interface ReservaDetail {
@@ -104,6 +107,8 @@ export interface ReservaDetail {
   nombre_paquete?: string | null;
   hotel_nombre?: string | null;
   destino?: string | null;
+  expira_en?: string | null;
+  anticipo?: number;
 }
 
 export interface PagarRequest {
@@ -123,6 +128,19 @@ export interface PagarRequest {
 export interface PagarResponse {
   pago: PagoResponse;
   reserva: ReservaResponse;
+  /** El pago quedó 'procesando' y lo confirma un asesor (no el cliente). */
+  requiere_confirmacion_equipo?: boolean;
+}
+
+export interface PagarPasarelaResponse {
+  pago: PagoResponse;
+  /** Página de pago de la pasarela (Stripe Checkout) a la que se redirige. */
+  url: string | null;
+}
+
+export interface ConfiguracionPagos {
+  pasarela: 'stripe' | 'simulada';
+  stripe_publishable_key: string | null;
 }
 
 export const reservaService = {
@@ -154,6 +172,9 @@ export const reservaService = {
   // reserva) — nunca se manda un monto calculado en el navegador.
   pagar: (id: number, data: PagarRequest) =>
     apiFetch<PagarResponse>(`/reservas/${id}/pagar`, { method: 'POST', body: data }),
+  /** Abre la sesión de la pasarela (Stripe Checkout); el backend calcula el monto. */
+  pagarConPasarela: (id: number, tipo_pago: PagarRequest['tipo_pago']) =>
+    apiFetch<PagarPasarelaResponse>(`/reservas/${id}/pagar/pasarela`, { method: 'POST', body: { tipo_pago } }),
 
   updateEstado: (id: number, estado: string) =>
     apiFetch<ReservaResponse>(`/reservas/${id}`, {
@@ -166,6 +187,14 @@ export const reservaService = {
 export const pagoService = {
   getMetodos: () =>
     apiFetch<MetodoPago[]>('/metodos-pago'),
+  /** Pasarela activa y llave publicable (nunca secretos). */
+  getConfiguracion: () =>
+    apiFetch<ConfiguracionPagos>('/pagos/configuracion'),
+  getById: (idPago: number) =>
+    apiFetch<PagoResponse>(`/pagos/${idPago}`),
+  /** El cliente volvió de Stripe sin pagar: cierra la sesión para reintentar. */
+  cancelarSesion: (idPago: number) =>
+    apiFetch<PagoResponse>(`/pagos/${idPago}/cancelar-sesion`, { method: 'POST' }),
   create: (data: PagoCreate) =>
     apiFetch<PagoResponse>('/pagos', { method: 'POST', body: data }),
   // Confirma un pago que quedo 'procesando' (PSE/Nequi) — simula que el

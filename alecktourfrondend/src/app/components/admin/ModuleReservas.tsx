@@ -970,7 +970,7 @@ function SidePanel({ reserva, cliente, empleado, paquete, pago, solicitudesReser
                             que el pago llega a 'pagado' (ver _asignar_numero_factura en
                             reserva_route.py); comprobante_url es el voucher que un admin
                             subió a mano para pagos por transferencia/consignación. */}
-                        <DetailRow icon={Receipt} label="Factura" value={p.numero_factura} />
+                        <DetailRow icon={Receipt} label="Comprobante de pago" value={p.numero_factura} />
                         {p.comprobante_url && (
                           <DetailRow
                             icon={Paperclip}

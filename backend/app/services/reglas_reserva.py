@@ -42,7 +42,33 @@ def anticipacion_max_dias(db: Session) -> int:
 def invalidar_cache_reglas() -> None:
     from app.core.cache import delete_pattern
 
-    delete_pattern(_CACHE)
+    delete_pattern("reglas:*")
+
+
+# Vencimiento de reservas pendientes sin pago (decisión del dueño, dic.
+# 2026): 48 horas por defecto, editable en Configuración del sistema con la
+# clave `reservas_vencimiento_horas` (entre 1 hora y 30 días).
+CLAVE_VENCIMIENTO = "reservas_vencimiento_horas"
+VENCIMIENTO_POR_DEFECTO = 48
+VENCIMIENTO_MINIMO = 1
+VENCIMIENTO_MAXIMO = 720
+_CACHE_VENCIMIENTO = "reglas:vencimiento_horas"
+
+
+def horas_vencimiento(db: Session) -> int:
+    cache = get_cached(_CACHE_VENCIMIENTO)
+    if isinstance(cache, int):
+        return cache
+    fila = db.query(ConfiguracionSistema).filter(ConfiguracionSistema.clave == CLAVE_VENCIMIENTO).first()
+    horas = VENCIMIENTO_POR_DEFECTO
+    if fila and fila.valor:
+        try:
+            horas = int(str(fila.valor).strip())
+        except ValueError:
+            horas = VENCIMIENTO_POR_DEFECTO
+    horas = max(VENCIMIENTO_MINIMO, min(VENCIMIENTO_MAXIMO, horas))
+    set_cached(_CACHE_VENCIMIENTO, horas, ttl_seconds=300)
+    return horas
 
 
 def fecha_maxima_inicio(db: Session, hoy: date | None = None) -> date:
