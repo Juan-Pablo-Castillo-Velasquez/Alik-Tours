@@ -47,9 +47,7 @@ class ConfigFacturacion(DeAgencia, Base):
 
     id_config = Column(Integer, primary_key=True)
     # Una sola fila por agencia (multi-agencia, ver agencia_model.py).
-    id_agencia = Column(
-        Integer, ForeignKey("agencias.id_agencia", ondelete="RESTRICT"), nullable=False, unique=True, index=True
-    )
+    id_agencia = Column(Integer, ForeignKey("agencias.id_agencia", ondelete="RESTRICT"), nullable=False, unique=True)
 
     # --- Emisor ---
     razon_social = Column(String(200))

@@ -1,4 +1,4 @@
-from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Column, Date, ForeignKey, Integer, String
+from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Column, Date, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
@@ -8,6 +8,11 @@ from app.models.agencia_model import DeAgencia
 
 class Cliente(DeAgencia, Base):
     __tablename__ = "clientes"
+    # Cédula y correo únicos dentro de cada agencia.
+    __table_args__ = (
+        UniqueConstraint("id_agencia", "cedula", name="uq_clientes_agencia_cedula"),
+        UniqueConstraint("id_agencia", "correo", name="uq_clientes_agencia_correo"),
+    )
 
     id_cliente = Column(Integer, primary_key=True, index=True)
     nombre = Column(String(100), nullable=False)
@@ -45,6 +50,10 @@ class Cliente(DeAgencia, Base):
 
 class Empleado(DeAgencia, Base):
     __tablename__ = "empleados"
+    __table_args__ = (
+        UniqueConstraint("id_agencia", "cedula", name="uq_empleados_agencia_cedula"),
+        UniqueConstraint("id_agencia", "correo_electronico", name="uq_empleados_agencia_correo"),
+    )
 
     id_empleado = Column(Integer, primary_key=True, index=True)
     nombre = Column(String(100), nullable=False)

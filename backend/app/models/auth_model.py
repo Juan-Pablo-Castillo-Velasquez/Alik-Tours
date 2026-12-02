@@ -1,4 +1,4 @@
-from sqlalchemy import TIMESTAMP, Boolean, Column, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import TIMESTAMP, Boolean, Column, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.sql import func
 
 from app.core.database import Base
@@ -7,7 +7,17 @@ from app.models.agencia_model import DeAgencia, DeAgenciaOCompartido
 
 class Rol(DeAgenciaOCompartido, Base):
     __tablename__ = "roles"
-    __table_args__ = (UniqueConstraint("id_agencia", "nombre_rol", name="uq_roles_agencia_nombre"),)
+    __table_args__ = (
+        UniqueConstraint("id_agencia", "nombre_rol", name="uq_roles_agencia_nombre"),
+        # Los compartidos (NULL) tampoco se repiten entre sí.
+        Index(
+            "uq_roles_compartidos_nombre",
+            "nombre_rol",
+            unique=True,
+            postgresql_where=text("id_agencia IS NULL"),
+            sqlite_where=text("id_agencia IS NULL"),
+        ),
+    )
 
     id_rol = Column(Integer, primary_key=True, index=True)
     # Roles del sistema (admin, cliente, empleado, superadmin): id_agencia
@@ -83,4 +93,4 @@ class RolPermiso(DeAgencia, Base):
     id_permiso = Column(Integer, ForeignKey("permisos.id_permiso", ondelete="CASCADE"), primary_key=True)
     # Cada agencia decide los permisos de sus roles (incluidos los del
     # sistema): la agencia forma parte de la llave.
-    id_agencia = Column(Integer, ForeignKey("agencias.id_agencia", ondelete="CASCADE"), primary_key=True)
+    id_agencia = Column(Integer, ForeignKey("agencias.id_agencia", ondelete="CASCADE"), primary_key=True, index=True)
