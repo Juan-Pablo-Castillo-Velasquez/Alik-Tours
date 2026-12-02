@@ -39,6 +39,7 @@ from app.models.reserva_model import (
     ViajeroReserva,
 )
 from app.models.servicio_model import CategoriaServicio, Destino, Proveedor, Servicio, ServicioProveedor
+from app.models.sitio_model import Pagina, Seccion, SitioConfig
 from app.models.tema_model import Tema
 from app.models.user_model import Usuario
 from app.models.vuelo_model import OfertaVuelo, PaqueteVuelo
@@ -59,6 +60,9 @@ __all__ = [
     "MetodoPagoGuardado",
     "Notificacion",
     "Tema",
+    "SitioConfig",
+    "Pagina",
+    "Seccion",
     "Usuario",
     "Cliente",
     "Empleado",

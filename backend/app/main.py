@@ -47,6 +47,7 @@ from app.routes.promociones_route import router as promociones_router
 from app.routes.resena_route import router as resena_route
 from app.routes.reserva_route import router as reserva_router
 from app.routes.servicio_route import router as servicio_router
+from app.routes.sitio_route import router as sitio_router
 from app.routes.solicitud_cancelacion_route import router as solicitud_cancelacion_router
 from app.routes.tema_route import router as tema_router
 from app.routes.usuario_route import permisos_router, roles_router
@@ -207,6 +208,7 @@ app.include_router(empresa_router)
 app.include_router(dashboard_router)
 app.include_router(banner_router)
 app.include_router(tema_router)
+app.include_router(sitio_router)
 app.include_router(comunidad_router)
 app.include_router(vuelo_router)
 app.include_router(iot_router)
