@@ -141,7 +141,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     lifespan=lifespan,
-    title="Alik Tours API",
+    title="API de la agencia de viajes",
     description="API para gestión de hoteles y reservas",
     version="1.0.0",
     docs_url="/docs",
@@ -306,4 +306,4 @@ app.mount("/uploads", StaticFiles(directory=_UPLOADS_DIR), name="uploads")
 
 @app.get("/")
 def root():
-    return {"message": "API Alik Tours funcionando"}
+    return {"message": "API de la agencia funcionando"}

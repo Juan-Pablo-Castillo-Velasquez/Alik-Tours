@@ -89,6 +89,7 @@ from app.schemas.vuelo_schema import OfertaVueloResponse
 from app.services import ciclo_pago
 from app.services.ciclo_pago import ErrorCobro
 from app.services.cotizacion_service import cotizar, cupos_usados_salida, sillas_usadas
+from app.services.marca import obtener_marca
 from app.services.notificacion_service import crear_notificacion
 from app.services.pago_estado_service import TransicionPagoInvalida, cambiar_estado_pago
 from app.services.pasarelas import SimuladaPasarela, pagos_simulados_instantaneos
@@ -178,7 +179,7 @@ def _enviar_confirmacion_reserva_en_hilo(
                 send_reservation_confirmation(
                     email=email,
                     reservation_id=reserva_id,
-                    hotel_name=hotel_name or "Alik Tours",
+                    hotel_name=hotel_name or obtener_marca().nombre,
                     check_in=check_in,
                     check_out=check_out,
                     total_price=total_price,

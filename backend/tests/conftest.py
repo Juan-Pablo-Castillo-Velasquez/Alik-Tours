@@ -198,3 +198,14 @@ def crear_usuario(db):
         return usuario, {"Authorization": f"Bearer {token}"}
 
     return _crear
+
+
+@pytest.fixture(autouse=True)
+def marca_limpia():
+    """La identidad recordada por app/services/marca.py es estado del
+    proceso: cada test empieza con la de por defecto."""
+    from app.services import marca
+
+    marca.olvidar_para_tests()
+    yield
+    marca.olvidar_para_tests()

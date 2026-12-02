@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.core.dias_habiles import dias_habiles_entre, hoy_colombia, sumar_dias_habiles
 from app.models.pqr_model import Pqr, PqrActuacion
 from app.models.user_model import Usuario
+from app.services.marca import obtener_marca
 
 TIPOS: dict[str, dict] = {
     "peticion": {
@@ -156,7 +157,7 @@ def ahora() -> datetime:
 
 def nombre_usuario(usuario: Usuario | None) -> str:
     if usuario is None:
-        return "Equipo Alik Tours"
+        return obtener_marca().equipo
     empleado = getattr(usuario, "empleado", None)
     if empleado is not None and getattr(empleado, "nombre", None):
         return f"{empleado.nombre} {empleado.apellido}".strip()

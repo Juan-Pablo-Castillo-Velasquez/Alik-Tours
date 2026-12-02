@@ -16,6 +16,7 @@ from app.models.cliente_model import Cliente
 from app.models.pqr_model import Pqr, PqrActuacion
 from app.models.user_model import Usuario
 from app.services import pqr_service as svc
+from app.services.marca import obtener_marca
 
 
 def _instante(dia: date, hora: int, minuto: int = 0) -> datetime:
@@ -130,7 +131,7 @@ ESCENARIOS = [
 def crear_ejemplos(db: Session, cliente: Cliente, admin: Usuario | None) -> list[Pqr]:
     hoy = hoy_colombia()
     nombre_cliente = f"{cliente.nombre} {cliente.apellido}".strip()
-    nombre_equipo = svc.nombre_usuario(admin) if admin else "Equipo Alik Tours"
+    nombre_equipo = svc.nombre_usuario(admin) if admin else obtener_marca(db).equipo
     creadas: list[Pqr] = []
 
     for e in ESCENARIOS:

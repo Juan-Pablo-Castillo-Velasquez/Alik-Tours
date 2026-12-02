@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import html
 import logging
 import threading
 from datetime import UTC
@@ -24,6 +25,7 @@ from app.schemas.solicitud_cancelacion_schema import (
     SolicitudCancelacionResponse,
 )
 from app.services.ciclo_pago import cancelar_reserva
+from app.services.marca import obtener_marca
 from app.services.notificacion_service import crear_notificacion, get_actividad_cliente
 
 router = APIRouter(prefix="/api", tags=["Solicitudes de cancelación"])
@@ -126,21 +128,22 @@ async def crear_solicitud_cancelacion(
     # terminaba siendo el correo del asesor, no el del cliente afectado.
     cliente_email = reserva.cliente.correo_electronico if reserva.cliente else None
     if cliente_email:
+        marca = obtener_marca(db)
         with contextlib.suppress(Exception):
             await send_email(
                 email=cliente_email,
-                subject=f"Recibimos tu solicitud de cancelación - Reserva #{reserva_id} - Alik Tours",
+                subject=f"Recibimos tu solicitud de cancelación - Reserva #{reserva_id} - {marca.nombre}",
                 body=(
                     f"Hola,\n\nRecibimos tu solicitud de cancelación para la reserva #{reserva_id}.\n"
                     f"Motivo: {data.motivo}\n\n"
                     "Un asesor la revisará y te avisaremos por este medio con la resolución.\n\n"
-                    "Saludos,\nEl equipo de Alik Tours"
+                    f"Saludos,\nEl equipo de {marca.nombre}"
                 ),
                 html_body=(
                     f"<p>Hola,</p><p>Recibimos tu solicitud de cancelación para la reserva "
-                    f"<strong>#{reserva_id}</strong>.</p><p>Motivo: <strong>{data.motivo}</strong></p>"
+                    f"<strong>#{reserva_id}</strong>.</p><p>Motivo: <strong>{html.escape(data.motivo)}</strong></p>"
                     "<p>Un asesor la revisará y te avisaremos por este medio con la resolución.</p>"
-                    "<p>Saludos,<br>El equipo de Alik Tours</p>"
+                    f"<p>Saludos,<br>El equipo de {marca.nombre_html}</p>"
                 ),
             )
 

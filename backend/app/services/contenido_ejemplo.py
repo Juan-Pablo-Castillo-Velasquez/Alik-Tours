@@ -37,7 +37,7 @@ RESENAS = [
     (5, "El desayuno fue espectacular y el personal del hotel súper amable. Volveríamos sin pensarlo."),
     (4, "Muy buen hotel y excelente ubicación. La piscina se llena un poco en la tarde, pero lo recomiendo."),
     (5, "Viajamos con los niños y nos sentimos muy cómodos. La habitación familiar es amplia y limpia."),
-    (5, "La vista desde el balcón valía cada peso. Gracias Alik Tours por la recomendación."),
+    (5, "La vista desde el balcón valía cada peso. Gracias a la agencia por la recomendación."),
     (4, "Buena relación calidad-precio. El check-in fue rápido y nos dieron la habitación antes de tiempo."),
     (5, "Nuestra luna de miel fue mágica. Nos tenían una sorpresa en la habitación."),
     (5, "Reservar fue facilísimo y pagamos en cuotas con el asesor. Cero estrés."),
