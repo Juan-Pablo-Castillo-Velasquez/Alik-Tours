@@ -5,6 +5,7 @@ from app.models.cliente_model import Cliente, Empleado, PreferenciaCliente
 from app.models.comunidad_model import ComentarioComunidad, ImagenPublicacion, PublicacionComunidad, VideoAgencia
 from app.models.configuracion_model import ConfiguracionSistema
 from app.models.empresa_model import SolicitudCorporativa
+from app.models.facturacion_model import ConfigFacturacion, FacturaElectronica
 from app.models.favorito_model import Favorito
 from app.models.hotel_model import (
     Caracteristica,
@@ -56,6 +57,8 @@ __all__ = [
     "Banner",
     "ConfiguracionSistema",
     "SolicitudCorporativa",
+    "ConfigFacturacion",
+    "FacturaElectronica",
     "MetodoPagoGuardado",
     "Notificacion",
     "Tema",

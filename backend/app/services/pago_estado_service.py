@@ -23,6 +23,7 @@ Reglas (todas verificadas en el backend, nunca en el navegador):
 from sqlalchemy.orm import Session
 
 from app.models.reserva_model import HistorialReserva, Pago, Reserva
+from app.services.eventos_pago import pago_aprobado
 from app.services.notificacion_service import crear_notificacion
 
 ESTADOS_FINALES = {"pagado", "rechazado", "cancelado"}
@@ -132,3 +133,8 @@ def cambiar_estado_pago(
             id_cliente=reserva.id_cliente,
             commit=False,
         )
+
+    if nuevo_estado == "pagado":
+        # Evento compartido (eventos_pago.py): facturación electrónica y
+        # demás oyentes. Una sola vez, porque 'pagado' es final.
+        pago_aprobado(db, pago)
