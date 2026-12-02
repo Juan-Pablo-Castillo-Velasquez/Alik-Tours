@@ -44,6 +44,7 @@ import ModuleVuelos from "../components/admin/ModuleVuelos";
 import { bannerService, type Banner, type BannerFormData } from "../services/banner.service";
 import ModuleTemas from "../components/admin/ModuleTemas";
 import ModuleMensajes from "../components/admin/ModuleMensajes";
+import ModuleSitioWeb from "../components/admin/sitio/ModuleSitioWeb";
 import { temaService, type Tema, type TemaFormData } from "../services/tema.service";
 import { useTema } from "../context/TemaContext";
 import { hotelService } from "../services/hotel.service";
@@ -957,6 +958,8 @@ export default function AdminDashboard() {
         loading={loading}
       />
     ),
+    // Autosuficiente: identidad, páginas y secciones del sitio público.
+    sitio: <ModuleSitioWeb />,
     "mi-cuenta": (
       <ModuleMiCuenta
         usuario={usuario}
