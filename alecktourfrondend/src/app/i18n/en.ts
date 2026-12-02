@@ -61,6 +61,7 @@ const en: Partial<Record<keyof typeof es, string>> = {
   "footer.privacidad": "Privacy Policy",
   "footer.pqr": "Complaints (PQR)",
   "footer.accesibilidad": "Accessibility",
+  "footer.facturacion": "Billing policy",
   "footer.fundadores": "Agency founded by Juan Pablo Castillo Velásquez, Fernando Gutiérrez and Cristian Sinisterra",
 
   "cookies.texto":

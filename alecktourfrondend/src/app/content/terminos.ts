@@ -7,8 +7,8 @@ import { BRAND } from "../config/brand";
 //
 // ESTADO: BORRADOR pendiente de revisión jurídica. Los datos marcados como
 // "[Pendiente: ...]" debe suministrarlos la agencia; no se inventan.
-export const TERMINOS_VERSION = "2026-11-24-borrador";
-export const TERMINOS_FECHA = "24 de noviembre de 2026";
+export const TERMINOS_VERSION = "2026-12-01-borrador";
+export const TERMINOS_FECHA = "1 de diciembre de 2026";
 export const TERMINOS_ES_BORRADOR = true;
 
 export interface SeccionTerminos {
@@ -65,7 +65,10 @@ export const TERMINOS_SECCIONES: SeccionTerminos[] = [
     parrafos: [
       "Los medios de pago disponibles se muestran en el checkout. Un pago se considera aprobado solo cuando Alik Tours lo verifica; los pagos por transferencia (por ejemplo, Nequi) los revisa un asesor antes de confirmar la reserva.",
       "Puedes pagar el total o un anticipo del 50 %. El saldo queda visible en tu cuenta y debe pagarse antes del viaje en la fecha que te indique tu asesor.",
-      "Por cada pago aprobado recibes un comprobante de pago. Ese comprobante no es una factura electrónica de venta; la factura, cuando corresponda, se expide conforme a la normativa de la DIAN.",
+      "Por cada pago aprobado recibes un comprobante de pago. Ese comprobante no es una factura electrónica de venta.",
+      "Además, por cada pago aprobado (total o abono) la agencia expide una factura electrónica de venta a nombre del titular de la reserva, con los datos que registró, y la envía al correo registrado; también se puede descargar desde el perfil. Si necesitas la factura a nombre de otra persona o empresa, debes pedirlo antes de pagar.",
+      "Debes suministrar datos de facturación veraces y completos. Una factura expedida no se modifica: los errores se corrigen con una nota crédito y, si corresponde, una nueva factura. Cuando una reserva se cancela y procede un reembolso, se emite una nota crédito por el valor reembolsado.",
+      "Los documentos marcados «Documento de prueba — sin validez ante la DIAN» no sustituyen la factura electrónica de venta. El detalle está en la Política de facturación, publicada en /politica-de-facturacion, sujeta a revisión del contador de la agencia.",
     ],
   },
   {

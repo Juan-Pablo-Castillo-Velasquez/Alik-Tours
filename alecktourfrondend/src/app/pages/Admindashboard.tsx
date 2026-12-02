@@ -14,6 +14,7 @@ import ModuleDashboard from "../components/admin/ModuleDashboard";
 import ModuleReservas from "../components/admin/ModuleReservas";
 import ModuleCancelaciones from "../components/admin/ModuleCancelaciones";
 import ModulePqr from "../components/admin/ModulePqr";
+import ModuleFacturacion from "../components/admin/ModuleFacturacion";
 import ModuleCrearReserva from "../components/admin/ModuleCrearReserva";
 import { getLocalCache, setLocalCache } from "../utils/localCache";
 import ModuleHoteles from "../components/admin/ModuleHoteles";
@@ -929,6 +930,8 @@ export default function AdminDashboard() {
       />
     ),
     configuracion: <ModuleConfiguracion />,
+    // Solo admin (no está en MODULOS_EMPLEADO); el backend exige require_admin.
+    facturacion: <ModuleFacturacion />,
     // Prototipo IoT: se refresca solo cada 10 s.
     iot: <ModuleIoT />,
     comunidad: <ModuleComunidad />,

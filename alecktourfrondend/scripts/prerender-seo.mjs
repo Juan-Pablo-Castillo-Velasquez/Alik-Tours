@@ -75,6 +75,11 @@ const ROUTES = {
     description:
       "Radica una petición, queja, reclamo, sugerencia o felicitación a Alik Tours y recibe respuesta por escrito dentro del plazo legal en días hábiles.",
   },
+  "/politica-de-facturacion": {
+    title: "Política de facturación",
+    description:
+      "Cuándo y a nombre de quién Alik Tours expide la factura electrónica, qué datos necesitamos, correcciones, notas crédito y reembolsos.",
+  },
   "/privacy": {
     title: "Política de Privacidad",
     description:

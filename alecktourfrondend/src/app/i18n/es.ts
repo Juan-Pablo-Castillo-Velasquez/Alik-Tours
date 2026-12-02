@@ -61,6 +61,7 @@ const es = {
   "footer.privacidad": "Política de Privacidad",
   "footer.pqr": "PQR",
   "footer.accesibilidad": "Accesibilidad",
+  "footer.facturacion": "Política de facturación",
   "footer.fundadores": "Agencia fundada por Juan Pablo Castillo Velásquez, Fernando Gutiérrez y Cristian Sinisterra",
 
   // Cookies
