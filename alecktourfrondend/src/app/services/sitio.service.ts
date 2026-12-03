@@ -80,7 +80,17 @@ export const sitioService = {
   // Admin: identidad.
   getAdmin: () => apiFetch<Sitio>("/admin/sitio"),
   update: (data: SitioFormData) => apiFetch<Sitio>("/admin/sitio", { method: "PUT", body: data }),
+  /** Sube el logo o el favicon (PNG, JPG o WebP, máx. 1 MB) y queda guardado. */
+  subirImagen: (tipo: ImagenSitio, archivo: File) => {
+    const fd = new FormData();
+    fd.append("archivo", archivo);
+    return apiFetch<Sitio>(`/admin/sitio/imagen/${tipo}`, { method: "POST", body: fd });
+  },
+  /** Quita el logo o el favicon (y borra el archivo si era una subida). */
+  quitarImagen: (tipo: ImagenSitio) => apiFetch<Sitio>(`/admin/sitio/imagen/${tipo}`, { method: "DELETE" }),
 };
+
+export type ImagenSitio = "logo" | "favicon";
 
 export const paginaService = {
   listar: () => apiFetch<PaginaResumen[]>("/admin/paginas"),

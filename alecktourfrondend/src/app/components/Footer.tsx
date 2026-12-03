@@ -27,7 +27,7 @@ export default function Footer() {
       { name: t("footer.inicio"), href: "/" },
       { name: t("footer.vuelos"), href: "/vuelos" },
       { name: t("footer.corporativos"), href: "/corporate" },
-      { name: t("footer.rewards"), href: "/benefits" },
+      { name: t("footer.rewards", { agencia: sitio.nombre_comercial }), href: "/benefits" },
       { name: t("footer.comunidad"), href: "/comunidad" },
       { name: t("footer.contacto"), href: "/contact" },
       ...paginasMenu.map((p) => ({ name: p.titulo, href: `/p/${p.slug}` })),

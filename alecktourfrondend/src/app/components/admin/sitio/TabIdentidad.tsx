@@ -6,6 +6,7 @@ import { resolverUrlImagen } from "../../../context/sitioIdentidad";
 import { sitioService, type Sitio, type SitioFormData } from "../../../services/sitio.service";
 import { esUrlSegura, tieneHtml } from "../../../utils/contenidoSeguro";
 import { cardCls, inputCls, labelCls } from "../types";
+import SubidaImagenSitio from "./SubidaImagenSitio";
 
 type Clave = keyof SitioFormData;
 interface CampoIdentidad {
@@ -23,8 +24,8 @@ const GRUPOS: { titulo: string; campos: CampoIdentidad[] }[] = [
     campos: [
       { clave: "nombre_comercial", etiqueta: "Nombre comercial", max: 80, obligatorio: true, ayuda: "Aparece en el menú, el pie de página y el título de cada pestaña." },
       { clave: "eslogan", etiqueta: "Eslogan", max: 120 },
-      { clave: "logo_url", etiqueta: "URL del logo", max: 500, tipo: "url", ayuda: "Imagen cuadrada. Una dirección https://… o una ruta del sitio (/logo.png)." },
-      { clave: "favicon_url", etiqueta: "URL del ícono de pestaña (favicon)", max: 500, tipo: "url", ayuda: "Vacío = se usa el ícono actual." },
+      { clave: "logo_url", etiqueta: "URL del logo", max: 500, tipo: "url", ayuda: "O súbelo arriba. Imagen cuadrada: una dirección https://… o una ruta del sitio (/logo.png)." },
+      { clave: "favicon_url", etiqueta: "URL del ícono de pestaña (favicon)", max: 500, tipo: "url", ayuda: "O súbelo arriba. Vacío = se usa el ícono por defecto." },
     ],
   },
   {
@@ -134,6 +135,13 @@ export default function TabIdentidad() {
     );
   }
 
+  // La subida ya quedó guardada en el servidor: solo se actualizan las dos
+  // URLs del formulario (sin pisar lo que el admin esté editando) y el sitio.
+  function imagenGuardada(sitio: Sitio) {
+    setForm((actual) => (actual ? { ...actual, logo_url: sitio.logo_url ?? "", favicon_url: sitio.favicon_url ?? "" } : actual));
+    void refrescarSitio();
+  }
+
   async function guardar() {
     if (!form) return;
     const nuevos = validar(form);
@@ -170,6 +178,24 @@ export default function TabIdentidad() {
             <legend className="sr-only">{g.titulo}</legend>
             <h4 className="mb-4 text-base font-semibold text-foreground" aria-hidden="true">{g.titulo}</h4>
             <div className="grid gap-4 md:grid-cols-2">
+              {g.titulo === "Marca" && (
+                <>
+                  <SubidaImagenSitio
+                    tipo="logo"
+                    etiqueta="Logo"
+                    ayuda="PNG, JPG o WebP de hasta 1 MB; mejor cuadrado. Se usa en el menú, el pie de página, los correos y los PDF."
+                    url={form.logo_url}
+                    onCambio={imagenGuardada}
+                  />
+                  <SubidaImagenSitio
+                    tipo="favicon"
+                    etiqueta="Ícono de pestaña (favicon)"
+                    ayuda="PNG, JPG o WebP de hasta 1 MB, cuadrado (por ejemplo 192 × 192 px)."
+                    url={form.favicon_url}
+                    onCambio={imagenGuardada}
+                  />
+                </>
+              )}
               {g.campos.map((c) => {
                 const id = `sitio-${c.clave}`;
                 const error = errores[c.clave];

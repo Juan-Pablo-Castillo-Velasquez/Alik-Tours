@@ -19,6 +19,7 @@ import { Link } from "react-router";
 import { useAccesibilidad, type PreferenciasA11y } from "../../context/AccesibilidadContext";
 import { IDIOMAS, useIdioma } from "../../i18n";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../ui/dialog";
+import { nombreSitio } from "../../context/sitioIdentidad";
 import {
   VELOCIDADES,
   continuarVoz,
@@ -257,7 +258,7 @@ export default function PanelAccesibilidad() {
                         </select>
                         <button
                           type="button"
-                          onClick={() => hablar(t("a11y.muestraVoz"), idioma)}
+                          onClick={() => hablar(t("a11y.muestraVoz", { agencia: nombreSitio() }), idioma)}
                           className="shrink-0 rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"
                         >
                           {t("a11y.probarVoz")}
