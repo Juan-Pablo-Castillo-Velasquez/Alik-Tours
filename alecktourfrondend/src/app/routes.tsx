@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router";
 import { LoginRedirect, RegisterRedirect } from "./components/AuthRedirects";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -50,8 +50,20 @@ const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 // Páginas creadas por el admin en "Sitio web" (constructor de sitio).
 const PaginaPublica = lazy(() => import("./pages/PaginaPublica"));
 const PoliticaFacturacion = lazy(() => import("./pages/PoliticaFacturacion"));
+const PaginaVistaPrevia = lazy(() => import("./pages/PaginaVistaPrevia"));
+// Lienzo del editor visual del panel (va en un iframe, sin el layout público).
+const LienzoEditor = lazy(() => import("./pages/LienzoEditor"));
 
 export const router = createBrowserRouter([
+  {
+    path: "/admin/lienzo",
+    element: (
+      <Suspense fallback={null}>
+        <LienzoEditor />
+      </Suspense>
+    ),
+    errorElement: <RouteErrorBoundary />,
+  },
   {
     Component: RootLayout,
     // Atrapa cualquier error no manejado en cualquier página (incluye un
@@ -86,6 +98,7 @@ export const router = createBrowserRouter([
       { path: "/accesibilidad", Component: Accesibilidad },
       { path: "/privacy", Component: PrivacyPolicy },
       { path: "/p/:slug", Component: PaginaPublica },
+      { path: "/vista-previa/:token", Component: PaginaVistaPrevia },
       { path: "/politica-de-facturacion", Component: PoliticaFacturacion },
       { path: "*", Component: NotFound },
 

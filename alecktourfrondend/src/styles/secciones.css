@@ -1,0 +1,109 @@
+/* Diseño por sección del constructor de sitio (components/sitio/estiloSeccion.ts).
+   Los fondos reescriben las variables del tema dentro de la sección, así
+   los bloques (que usan text-foreground, bg-card, border-border...) se leen
+   bien sobre cualquier fondo sin conocerlo. */
+
+.sec-fondo-claro {
+  background: var(--muted);
+}
+
+.sec-fondo-marca {
+  background: var(--primary);
+  --foreground: var(--primary-foreground);
+  --card-foreground: var(--primary-foreground);
+  --muted-foreground: color-mix(in srgb, var(--primary-foreground) 80%, transparent);
+  --card: color-mix(in srgb, var(--primary-foreground) 9%, var(--primary));
+  --border: color-mix(in srgb, var(--primary-foreground) 24%, transparent);
+  color: var(--foreground);
+}
+
+/* Dentro del fondo de marca, los botones toman el dorado para no perderse.
+   Va en el hijo: una variable que se redefine en el mismo elemento cambiaría
+   también las que dependen de ella arriba. */
+.sec-fondo-marca > .sec-contenido {
+  --primary: var(--gold-surface);
+  --primary-foreground: var(--gold-foreground);
+}
+
+.sec-fondo-oscuro,
+.sec-fondo-imagen {
+  --foreground: #f7f2f4;
+  --card-foreground: #f7f2f4;
+  --muted-foreground: #d4c9cd;
+  --card: rgb(255 255 255 / 0.07);
+  --border: rgb(255 255 255 / 0.16);
+  color: var(--foreground);
+}
+
+.sec-fondo-oscuro {
+  /* Oscuro teñido con el color de marca, no gris plano. */
+  background: color-mix(in srgb, var(--primary) 22%, #0e0a0c);
+}
+
+.sec-fondo-imagen {
+  position: relative;
+  isolation: isolate;
+  background-color: #0e0a0c;
+  background-size: cover;
+  background-position: center;
+}
+
+.sec-fondo-imagen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(14 10 12 / var(--sec-velo)) 0%, rgb(14 10 12 / calc(var(--sec-velo) + 0.12)) 100%);
+}
+
+.sec-velo-suave { --sec-velo: 0.35; }
+.sec-velo-media { --sec-velo: 0.55; }
+.sec-velo-fuerte { --sec-velo: 0.75; }
+
+/* Entrada suave al aparecer en pantalla. Solo donde el navegador sabe
+   animar con el scroll y la persona no pidió reducir el movimiento: en el
+   resto la sección simplemente está ahí. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sec-animar {
+      animation: sec-entrar linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@keyframes sec-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lienzo del editor visual: marca la sección bajo el cursor y la elegida. */
+.lienzo-seccion {
+  position: relative;
+  cursor: pointer;
+}
+.lienzo-seccion::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition: outline-color 150ms ease-out;
+}
+.lienzo-seccion:hover::after {
+  outline-color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.lienzo-seccion[data-seleccionada="true"]::after {
+  outline: 2px solid var(--primary);
+}
+.lienzo-seccion[data-oculta="true"] {
+  opacity: 0.45;
+}
