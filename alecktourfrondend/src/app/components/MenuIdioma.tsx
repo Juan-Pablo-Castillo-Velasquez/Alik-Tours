@@ -2,12 +2,12 @@ import { Check, Globe } from "lucide-react";
 import { IDIOMAS, useIdioma } from "../i18n";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
-/** Botón de idioma de la barra superior (ES / EN). */
-export default function SelectorIdioma({ className = "" }: { className?: string }) {
+/** Menú de idioma (Radix). Se carga diferido desde SelectorIdioma.tsx. */
+export default function MenuIdioma({ className = "", abierto = false }: { className?: string; abierto?: boolean }) {
   const { idioma, setIdioma, t } = useIdioma();
   const actual = IDIOMAS.find((i) => i.codigo === idioma)!;
   return (
-    <DropdownMenu>
+    <DropdownMenu defaultOpen={abierto}>
       <DropdownMenuTrigger
         className={`inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold text-foreground transition-colors hover:bg-accent ${className}`}
         aria-label={`${actual.corto} · ${t("nav.idioma")}: ${actual.nombre}`}
