@@ -1,23 +1,31 @@
-import type { ComponentType } from "react";
-import BannersPromocionales from "../BannersPromocionales";
-import BlogGuides from "../BlogGuides";
-import DestinationsGrid from "../DestinationsGrid";
+import { lazy, type ComponentType } from "react";
 import Hero from "../Hero";
-import BannerVueloHotel from "../inicio/BannerVueloHotel";
 import FranjaConfianza from "../inicio/FranjaConfianza";
-import OfertasVuelosInicio from "../inicio/OfertasVuelosInicio";
-import OffersHighlight from "../OffersHighlight";
-import PromocionAccordeon from "../PromocionAccordeon";
-import Testimonials from "../Testimonials";
-import {
-  SeccionGaleria,
-  SeccionImagenTexto,
-  SeccionLlamadoAccion,
-  SeccionPreguntas,
-  SeccionTarjetas,
-  SeccionTexto,
-} from "./SeccionesGenericas";
-import VideosInicio from "./VideosInicio";
+
+// Rendimiento: solo el hero y la franja de confianza (primera pantalla) van
+// en el paquete inicial. El resto de secciones se descargan aparte, en
+// segundo plano apenas el navegador queda libre (precargarSecciones), así
+// que al hacer scroll ya están listas.
+const cargas = {
+  banners: () => import("../BannersPromocionales"),
+  blog: () => import("../BlogGuides"),
+  hoteles: () => import("../DestinationsGrid"),
+  combo: () => import("../inicio/BannerVueloHotel"),
+  vuelos: () => import("../inicio/OfertasVuelosInicio"),
+  ofertas: () => import("../OffersHighlight"),
+  promos: () => import("../PromocionAccordeon"),
+  resenas: () => import("../Testimonials"),
+  videos: () => import("./VideosInicio"),
+  genericas: () => import("./SeccionesGenericas"),
+};
+type Seccionable = ComponentType<{ datos: Record<string, unknown> }>;
+const generica = (nombre: string) =>
+  lazy(() => cargas.genericas().then((m) => ({ default: (m as unknown as Record<string, Seccionable>)[nombre] })));
+
+/** Descarga en segundo plano todas las secciones diferidas. */
+export function precargarSecciones(): void {
+  Object.values(cargas).forEach((c) => c().catch(() => {}));
+}
 
 export type ComponenteSeccion = ComponentType<{ datos: Record<string, unknown> }>;
 export type RegistroSecciones = Record<string, ComponenteSeccion>;
@@ -27,20 +35,20 @@ export type RegistroSecciones = Record<string, ComponenteSeccion>;
 export const REGISTRO_SECCIONES: RegistroSecciones = {
   inicio_hero: Hero,
   inicio_confianza: FranjaConfianza,
-  inicio_ofertas_vuelos: OfertasVuelosInicio,
-  inicio_banner_combo: BannerVueloHotel,
-  inicio_hoteles: DestinationsGrid,
-  inicio_banners: BannersPromocionales,
-  inicio_promociones: PromocionAccordeon,
-  inicio_ofertas_hoteles: OffersHighlight,
-  inicio_videos: VideosInicio,
-  inicio_resenas: Testimonials,
-  inicio_blog: BlogGuides,
-  texto: SeccionTexto,
-  imagen_texto: SeccionImagenTexto,
-  llamado_accion: SeccionLlamadoAccion,
-  preguntas: SeccionPreguntas,
-  tarjetas: SeccionTarjetas,
-  galeria: SeccionGaleria,
+  inicio_ofertas_vuelos: lazy(cargas.vuelos),
+  inicio_banner_combo: lazy(cargas.combo),
+  inicio_hoteles: lazy(cargas.hoteles),
+  inicio_banners: lazy(cargas.banners),
+  inicio_promociones: lazy(cargas.promos),
+  inicio_ofertas_hoteles: lazy(cargas.ofertas),
+  inicio_videos: lazy(cargas.videos),
+  inicio_resenas: lazy(cargas.resenas),
+  inicio_blog: lazy(cargas.blog),
+  texto: generica("SeccionTexto"),
+  imagen_texto: generica("SeccionImagenTexto"),
+  llamado_accion: generica("SeccionLlamadoAccion"),
+  preguntas: generica("SeccionPreguntas"),
+  tarjetas: generica("SeccionTarjetas"),
+  galeria: generica("SeccionGaleria"),
 };
 
