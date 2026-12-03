@@ -5,7 +5,7 @@ import { abrirArchivoProtegido } from "../../api/v1/api";
 import {
   Search, Trash2, Wallet, CheckCircle, Clock, XCircle, CreditCard,
   Pencil, AlertCircle, Save, FileText, Paperclip, Upload,
-  Mail, Phone, User, ArrowUpRight, X,
+  Mail, Phone, User, ArrowUpRight, X, Undo2,
 } from "lucide-react";
 import { Pago, Reserva, Cliente, labelCls, resolveFotoUrl } from "./types";
 import { generarFacturaPdf } from "../../utils/generarFacturaPdf";
@@ -20,6 +20,8 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "../ui/select";
 import BotonExportarCsv from "./ui/BotonExportarCsv";
+import DialogoReembolso from "./pagos/DialogoReembolso";
+import PanelReembolsos from "./pagos/PanelReembolsos";
 import { EncabezadoOrdenable, useOrden } from "./ui/useOrden";
 
 // Forma real de GET /metodos-pago (MetodoPagoResponse en reserva_schema.py)
@@ -90,6 +92,9 @@ interface Props {
    * reserva (ver `onVerPagos` en ModuleReservas.tsx) -- deja la tabla
    * filtrada a los pagos de esa reserva puntual. */
   reservaIdFiltro?: number | null;
+  /** Solo un admin ve la pestaña Reembolsos y la acción Reembolsar (el
+   * backend también lo exige: require_admin). */
+  esAdmin?: boolean;
 }
 
 // Centro de pagos del admin: KPIs reales (recaudado, pendientes, rechazados
@@ -104,8 +109,11 @@ interface Props {
 export default function ModulePagos({
   pagos, reservas = [], clientes = [], metodos = [], onUpdateEstado, onDelete,
   onUploadComprobante, onDeleteComprobante, onVerReserva, estadoInicial = null,
-  clienteIdFiltro = null, reservaIdFiltro = null,
+  clienteIdFiltro = null, reservaIdFiltro = null, esAdmin = false,
 }: Props) {
+  const [vista, setVista] = useState<"pagos" | "reembolsos">("pagos");
+  const [reembolsando, setReembolsando] = useState<Pago | null>(null);
+  const [recargarReembolsos, setRecargarReembolsos] = useState(0);
   const [search, setSearch] = useState("");
   const [rangoFecha, setRangoFecha] = useState({ desde: "", hasta: "" });
   const [estadoFilter, setEstadoFilter] = useState<EstadoFilter>("todos");
@@ -238,7 +246,7 @@ export default function ModulePagos({
   function handleDescargarFactura(p: Pago) {
     const reserva = reservaMap[p.id_reserva];
     const cliente = reserva ? clienteMap[reserva.id_cliente] : undefined;
-    generarFacturaPdf(p, reserva, cliente);
+    void generarFacturaPdf(p, reserva, cliente);
   }
 
   async function handleUploadComprobante(e: React.ChangeEvent<HTMLInputElement>) {
@@ -270,12 +278,40 @@ export default function ModulePagos({
   const thCls = "px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap";
   const selectTriggerCls = "w-auto min-w-[140px] h-auto py-2 bg-card border-border text-xs";
 
+  const pestanas = esAdmin && (
+    <div role="tablist" aria-label="Vista de pagos" className="inline-flex rounded-xl border border-border bg-card p-1">
+      {(["pagos", "reembolsos"] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={vista === v}
+          onClick={() => setVista(v)}
+          className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${vista === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          {v === "pagos" ? "Pagos" : "Reembolsos"}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (esAdmin && vista === "reembolsos") {
+    return (
+      <div className="space-y-5">
+        <SectionHeader title="Pagos" subtitle="Reembolsos registrados y por devolver" />
+        {pestanas}
+        <PanelReembolsos recargar={recargarReembolsos} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <SectionHeader
         title="Pagos"
         subtitle={`${pagos.length} pago${pagos.length === 1 ? "" : "s"} registrado${pagos.length === 1 ? "" : "s"}`}
       />
+      {pestanas}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatCard label="Total"      value={pagos.length}                                icon={Wallet}     />
@@ -444,6 +480,17 @@ export default function ModulePagos({
                             aria-label={`Descargar comprobante de pago ${p.numero_factura}`}
                           >
                             <FileText className="w-4 h-4" />
+                          </button>
+                        )}
+                        {esAdmin && p.estado === "pagado" && (
+                          <button
+                            type="button"
+                            aria-label={`Reembolsar pago #${p.id_pago}`}
+                            title="Reembolsar"
+                            onClick={() => setReembolsando(p)}
+                            className="p-1.5 text-destructive/60 hover:text-destructive hover:bg-destructive/10 rounded-lg transition-all"
+                          >
+                            <Undo2 className="w-4 h-4" />
                           </button>
                         )}
                         <button aria-label="Cambiar estado"
@@ -650,6 +697,13 @@ export default function ModulePagos({
           </div>
         )}
       </AdminModal>
+      {esAdmin && (
+        <DialogoReembolso
+          pago={reembolsando}
+          onCerrar={() => setReembolsando(null)}
+          onReembolsado={() => setRecargarReembolsos((n) => n + 1)}
+        />
+      )}
     </div>
   );
 }

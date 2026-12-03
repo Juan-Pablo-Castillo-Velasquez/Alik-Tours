@@ -1,0 +1,99 @@
+Datos legales pendientes.|Legal details pending.
+{0} todavía no ha publicado: {1}.|{0} has not published yet: {1}.
+Donde aparecen se marcan como «[Pendiente: …]».|Wherever they appear they are marked "[Pending: …]".
+[Pendiente: {0}]|[Pending: {0}]
+razón social|legal name
+correo de contacto|contact email
+domicilio|address
+Emisor: {0} · NIT {1}|Issuer: {0} · Tax ID {1}
+Responsable del tratamiento: {0} ({1}) · NIT {2} · {3}|Data controller: {0} ({1}) · Tax ID {2} · {3}
+el formulario de contacto [Pendiente: correo de privacidad]|the contact form [Pending: privacy email]
+nuestro formulario de contacto|our contact form
+Escríbenos por los canales de contacto y un asesor la radica por ti.|Write to us through our contact channels and an advisor will file it for you.
+Llama al {0} y un asesor la radica por ti.|Call {0} and an advisor will file it for you.
+{agencia} Rewards|{agencia} Rewards
+¡Cuenta verificada! Bienvenido a {agencia}.|Account verified! Welcome to {agencia}.
+Hola, así suena esta voz en {agencia}.|Hi, this is how this voice sounds on {agencia}.
+¿Cómo puedo cancelar o modificar mi reserva?|How can I cancel or change my booking?
+¿Cómo me comunico con la agencia si tengo una emergencia durante el viaje?|How do I contact the agency if I have an emergency during my trip?
+Chat en vivo con el equipo de la agencia. Puedes adjuntar archivos y hablar de una reserva específica.|Live chat with the agency team. You can attach files and talk about a specific booking.
+Huésped|Guest
+Pídelo a la agencia por WhatsApp|Ask the agency on WhatsApp
+Logo|Logo
+Ícono de pestaña (favicon)|Tab icon (favicon)
+Subir imagen|Upload image
+Reemplazar|Replace
+Subiendo…|Uploading…
+Quitar|Remove
+¿Quitar el {0}?|Remove the {0}?
+El sitio mostrará la inicial del nombre comercial.|The site will show the initial of the trade name.
+La pestaña mostrará el ícono por defecto.|The tab will show the default icon.
+{0} actualizado|{0} updated
+{0} quitado|{0} removed
+No se pudo subir la imagen|The image could not be uploaded
+No se pudo quitar la imagen|The image could not be removed
+No se pudo cargar la imagen guardada.|The saved image could not be loaded.
+Vista previa del {0}|Preview of the {0}
+SVG no se admite por seguridad: usa PNG, JPG o WebP.|SVG is not allowed for security reasons: use PNG, JPG or WebP.
+Sube una imagen PNG, JPG o WebP.|Upload a PNG, JPG or WebP image.
+La imagen no puede pesar más de 1 MB.|The image cannot be larger than 1 MB.
+PNG, JPG o WebP de hasta 1 MB; mejor cuadrado. Se usa en el menú, el pie de página, los correos y los PDF.|PNG, JPG or WebP up to 1 MB; square works best. Used in the menu, footer, emails and PDFs.
+PNG, JPG o WebP de hasta 1 MB, cuadrado (por ejemplo 192 × 192 px).|PNG, JPG or WebP up to 1 MB, square (for example 192 × 192 px).
+O súbelo arriba. Imagen cuadrada: una dirección https://… o una ruta del sitio (/logo.png).|Or upload it above. Square image: an https://… address or a site path (/logo.png).
+O súbelo arriba. Vacío = se usa el ícono por defecto.|Or upload it above. Empty = the default icon is used.
+Reembolsos|Refunds
+Reembolsos registrados y por devolver|Refunds recorded and pending return
+Reembolsar|Refund
+Reembolsar pago #{0}|Refund payment #{0}
+Tipo de reembolso|Refund type
+Total ({0})|Full ({0})
+Parcial|Partial
+Monto a reembolsar (COP)|Amount to refund (COP)
+Motivo|Reason
+Ej. El cliente desistió del viaje dentro del plazo|E.g. The customer withdrew from the trip within the deadline
+Continuar|Continue
+Volver|Back
+Sí, reembolsar {0}|Yes, refund {0}
+Pagado|Paid
+Ya reembolsado|Already refunded
+Disponible|Available
+Consultando el pago…|Checking the payment…
+No se pudo consultar el pago|The payment could not be checked
+Este pago ya no tiene saldo por reembolsar.|This payment has no balance left to refund.
+Escribe el motivo (mínimo 5 caracteres).|Write the reason (at least 5 characters).
+Escribe el monto a reembolsar.|Write the amount to refund.
+El monto supera lo disponible ({0}).|The amount exceeds what is available ({0}).
+Vas a registrar un reembolso {0} de {1} del pago #{2}. Motivo: «{3}».|You are about to record a {0} refund of {1} for payment #{2}. Reason: "{3}".
+El pago queda devuelto por completo y se anula su factura con una nota crédito.|The payment is fully refunded and its invoice is voided with a credit note.
+Es parcial: la factura no se anula.|It is partial: the invoice is not voided.
+Reembolso de {0} registrado. Ejecútalo en la pestaña Reembolsos.|Refund of {0} recorded. Execute it in the Refunds tab.
+No se pudo registrar el reembolso|The refund could not be recorded
+Se registran desde un pago aprobado (botón Reembolsar) o al cancelar una reserva pagada. Ejecútalos aquí.|They are recorded from an approved payment (Refund button) or when a paid booking is cancelled. Execute them here.
+Por devolver|To return
+En proceso|In progress
+Devuelto|Returned
+Falló|Failed
+Todos|All
+Estado|Status
+Actualizar reembolsos|Refresh refunds
+Cargando reembolsos…|Loading refunds…
+Sin reembolsos|No refunds
+No hay reembolsos con este filtro.|There are no refunds with this filter.
+Reembolsos registrados|Recorded refunds
+Reembolso|Refund
+Pago / reserva|Payment / booking
+Monto|Amount
+Acciones|Actions
+Pago #{0} · Reserva #{1}|Payment #{0} · Booking #{1}
+Ref. {0}|Ref. {0}
+Ejecutar|Execute
+Reintentar|Retry
+Ejecutar reembolso #{0}|Execute refund #{0}
+{0} del pago #{1}|{0} of payment #{1}
+Si el pago fue con Stripe, el dinero se devuelve por la pasarela. Si no, haz la transferencia y escribe su referencia.|If the payment was made with Stripe, the money is returned through the gateway. Otherwise, make the transfer and write its reference.
+Referencia de la transferencia|Transfer reference
+Confirmar devolución|Confirm return
+Reembolso devuelto|Refund returned
+No se pudo ejecutar el reembolso|The refund could not be executed
+No se pudieron cargar los reembolsos|Refunds could not be loaded
+Vista de pagos|Payments view
