@@ -8,6 +8,7 @@ URLs javascript:), reglas de la página de inicio, visibilidad pública
 import pytest
 
 from app.models.sitio_model import Pagina, Seccion
+from app.repositories.sitio_repository import PaginaRepository
 
 BLOQUES_INICIO = [
     "inicio_hero",
@@ -36,15 +37,21 @@ def cliente(crear_usuario):
 
 @pytest.fixture
 def inicio(db):
-    """Misma siembra que la migración c3d8e5a1f7b2."""
+    """Misma siembra que las migraciones c3d8e5a1f7b2 (bloques) y
+    e5f6a7b8c9d0 (versión 1 publicada)."""
     pagina = Pagina(slug="inicio", titulo="Inicio", estado="publicada", es_inicio=True)
     db.add(pagina)
     db.flush()
     for orden, tipo in enumerate(BLOQUES_INICIO):
-        db.add(Seccion(id_pagina=pagina.id, tipo=tipo, orden=orden, visible=True, datos={}))
+        db.add(Seccion(id_pagina=pagina.id, tipo=tipo, orden=orden, visible=True, datos={}, estilo={}))
     db.commit()
-    db.refresh(pagina)
-    return pagina
+    return PaginaRepository.publicar(db, pagina.id)
+
+
+def _publicar(client, headers, id_pagina):
+    r = client.post(f"/api/admin/paginas/{id_pagina}/publicar", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
 
 
 def _crear_pagina(client, headers, **extra):
@@ -240,13 +247,17 @@ def test_inicio_no_se_puede_borrar_ocultar_ni_cambiar_slug(client, admin, inicio
     # El título y la descripción sí se pueden editar.
     r = client.put(f"/api/admin/paginas/{inicio.id}", json={"titulo": "Portada"}, headers=admin)
     assert r.status_code == 200
+    _publicar(client, admin, inicio.id)
     assert client.get("/api/paginas/inicio").status_code == 200
 
 
 def test_eliminar_pagina_borra_sus_secciones(client, admin, db, inicio):
     pagina = _crear_pagina(client, admin)
     _agregar(client, admin, pagina["id"], "texto", {"titulo": "Hola", "parrafos": ["Uno"]})
+    # DELETE la manda a la papelera; el borrado definitivo es aparte.
     assert client.delete(f"/api/admin/paginas/{pagina['id']}", headers=admin).status_code == 204
+    assert client.get(f"/api/admin/paginas/{pagina['id']}", headers=admin).json()["eliminado_en"] is not None
+    assert client.delete(f"/api/admin/paginas/{pagina['id']}/definitivo", headers=admin).status_code == 204
     assert client.get(f"/api/admin/paginas/{pagina['id']}", headers=admin).status_code == 404
     assert db.query(Seccion).filter(Seccion.id_pagina == pagina["id"]).count() == 0
     assert client.delete("/api/admin/paginas/9999", headers=admin).status_code == 404
@@ -273,6 +284,7 @@ def test_publico_devuelve_secciones_visibles_en_orden(client, admin, inicio):
         f"/api/admin/paginas/{inicio.id}/secciones/{hero['id']}/visible", json={"visible": False}, headers=admin
     )
     assert r.status_code == 200 and r.json()["visible"] is False
+    _publicar(client, admin, inicio.id)
     publica = client.get("/api/paginas/inicio").json()
     assert publica["es_inicio"] is True
     assert [s["tipo"] for s in publica["secciones"]] == BLOQUES_INICIO[1:]
@@ -286,6 +298,7 @@ def test_reordenar_secciones(client, admin, inicio):
     assert r.status_code == 200, r.text
     assert [s["id"] for s in r.json()["secciones"]] == nuevo
     assert [s["orden"] for s in r.json()["secciones"]] == list(range(len(ids)))
+    _publicar(client, admin, inicio.id)
     assert [s["tipo"] for s in client.get("/api/paginas/inicio").json()["secciones"]] == BLOQUES_INICIO[::-1]
 
 
@@ -402,4 +415,7 @@ def test_seccion_en_pagina_inexistente(client, admin):
 def test_cambios_de_secciones_invalidan_la_cache_publica(client, admin, inicio):
     assert len(client.get("/api/paginas/inicio").json()["secciones"]) == len(BLOQUES_INICIO)
     _agregar(client, admin, inicio.id, "texto", {"titulo": "Nuevo"})
+    # Es borrador: lo público no cambia hasta publicar.
+    assert len(client.get("/api/paginas/inicio").json()["secciones"]) == len(BLOQUES_INICIO)
+    _publicar(client, admin, inicio.id)
     assert len(client.get("/api/paginas/inicio").json()["secciones"]) == len(BLOQUES_INICIO) + 1

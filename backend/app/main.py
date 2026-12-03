@@ -41,6 +41,7 @@ from app.routes.facturacion_route import router as facturacion_router
 from app.routes.favorito_route import router as favorito_router
 from app.routes.hotel_route import router as hotel_router
 from app.routes.iot_route import router as iot_router
+from app.routes.medios_route import router as medios_router
 from app.routes.mensaje_chat_route import router as mensaje_chat_router
 from app.routes.metodo_pago_guardado_route import router as metodo_pago_guardado_router
 from app.routes.notificacion_route import router as notificacion_router
@@ -267,6 +268,7 @@ app.include_router(dashboard_router)
 app.include_router(banner_router)
 app.include_router(tema_router)
 app.include_router(sitio_router)
+app.include_router(medios_router)
 app.include_router(comunidad_router)
 app.include_router(vuelo_router)
 app.include_router(iot_router)
