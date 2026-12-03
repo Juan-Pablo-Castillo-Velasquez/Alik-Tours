@@ -1,0 +1,131 @@
+Software para agencias de viajes|Software for travel agencies
+para agencias|for agencies
+Prueba gratis|Free trial
+Prueba gratis 14 días|14-day free trial
+Qué incluye|What's included
+Planes|Plans
+Preguntas|Questions
+Legal|Legal
+Términos del servicio|Terms of service
+Acuerdo de tratamiento de datos|Data processing agreement
+Empieza|Get started
+Crear mi agencia|Create my agency
+Planes y precios|Plans and pricing
+Precios en pesos colombianos, antes de IVA.|Prices in Colombian pesos, before VAT.
+Tu agencia de viajes en línea, lista en una tarde.|Your travel agency online, ready in an afternoon.
+Sitio web, reservas de hoteles, paquetes y vuelos, pagos y facturación electrónica en un solo panel. Sin programar y sin comisión por reserva.|Website, hotel, package and flight bookings, payments and e-invoicing in one dashboard. No coding and no booking fees.
+Ver planes y precios|See plans and pricing
+Sin tarjeta de crédito. Precios en pesos colombianos.|No credit card. Prices in Colombian pesos.
+Vender por WhatsApp y hojas de cálculo te cuesta reservas.|Selling over WhatsApp and spreadsheets costs you bookings.
+De cero a tu primera reserva en tres pasos|From zero to your first booking in three steps
+Paso {n}|Step {n}
+Crea tu cuenta|Create your account
+Pon tu marca y tus productos|Add your brand and your products
+Publica y cobra|Publish and get paid
+Todo lo que tu agencia ya hace, en un solo lugar|Everything your agency already does, in one place
+Son módulos que ya funcionan en el panel, no una lista de promesas. Lo que incluye cada plan está en la tabla de precios.|These modules already work in the dashboard, not a list of promises. What each plan includes is in the pricing table.
+Tu sitio|Your website
+Vende y cobra|Sell and get paid
+Opera con tu equipo|Run it with your team
+Constructor de sitio|Site builder
+Promociones y banners|Promotions and banners
+Temas de temporada|Seasonal themes
+Hoteles, paquetes y vuelos|Hotels, packages and flights
+Reservas y cancelaciones|Bookings and cancellations
+Pagos y reembolsos|Payments and refunds
+Facturación electrónica|Electronic invoicing
+Panel con indicadores|Dashboard with indicators
+Clientes, PQR y mensajes|Customers, claims and messages
+Usuarios, roles y permisos|Users, roles and permissions
+Cobra como pagan tus viajeros|Get paid the way your travelers pay
+0 % de comisión por reserva de la plataforma|0% platform booking fee
+Cada pasarela cobra su propia tarifa según tu contrato con ella.|Each payment gateway charges its own fee under your contract with it.
+Lista para la factura electrónica|Ready for electronic invoicing
+Tarifa plana, sin límite de reservas. Empiezas con 14 días gratis en cualquier caso.|Flat fee, unlimited bookings. You always start with 14 free days.
+Mensual|Monthly
+Anual|Yearly
+2 meses gratis|2 months free
+Ciclo de pago|Billing cycle
+Es el que pruebas gratis|The one you try for free
+Empezar prueba gratis|Start free trial
+Qué incluye|What's included
+Comisión por reserva|Booking fee
+Incluido|Included
+No incluido|Not included
+Ilimitado|Unlimited
+Equivale a {valor} al mes|Equals {valor} per month
+antes de IVA|before VAT
+Precios en pesos colombianos, antes de IVA. El plan anual equivale a 10 meses.|Prices in Colombian pesos, before VAT. The yearly plan equals 10 months.
+Valores de referencia: pueden cambiar antes del lanzamiento.|Reference values: they may change before launch.
+Tus datos son tuyos|Your data is yours
+Preguntas frecuentes|Frequently asked questions
+Sin tarjeta. Tu sitio queda en un subdominio desde el primer día.|No card. Your site lives on a subdomain from day one.
+Maqueta de ejemplo del panel de una agencia|Sample mockup of an agency dashboard
+Primeros pasos|Getting started
+Ejemplo|Example
+Pagada|Paid
+Crea tu agencia|Create your agency
+14 días gratis, sin tarjeta. Te toma unos tres minutos.|14 free days, no card. It takes about three minutes.
+Pasos del registro|Sign-up steps
+Tu agencia|Your agency
+Administrador|Administrator
+Confirmación|Confirmation
+Paso {n} de 3: {paso}|Step {n} of 3: {paso}
+Nombre comercial de la agencia|Agency trade name
+Subdominio|Subdomain
+Minúsculas, números y guiones. Podrás conectar un dominio propio en los planes que lo incluyen.|Lowercase letters, numbers and hyphens. You can connect your own domain on plans that include it.
+Revisando disponibilidad…|Checking availability…
+Disponible|Available
+No pudimos revisarlo ahora|We couldn't check it right now
+País|Country
+Ciudad|City
+Esta persona será la administradora de la agencia y entrará al panel con este correo.|This person will be the agency administrator and will sign in to the dashboard with this email.
+Nombre|First name
+Apellido|Last name
+Correo|Email
+Celular|Mobile phone
+Si no escribes indicativo usamos +57 (Colombia).|If you don't type a country code we use +57 (Colombia).
+Contraseña|Password
+Repite la contraseña|Repeat the password
+Mínimo 6 caracteres, con mayúscula, minúscula y número.|At least 6 characters, with uppercase, lowercase and a number.
+Agencia|Agency
+Dirección del sitio|Site address
+Plan que te interesa|Plan you're interested in
+Siempre empiezas con la prueba gratis de 14 días; eliges el plan al terminarla.|You always start with the 14-day free trial; you choose a plan when it ends.
+Aceptación|Acceptance
+Leí y acepto los Términos del servicio.|I have read and accept the Terms of service.
+Leí y acepto el Acuerdo de tratamiento de datos, en el que mi agencia es responsable y la plataforma encargada de los datos de mis viajeros.|I have read and accept the Data processing agreement, under which my agency is the controller and the platform the processor of my travelers' data.
+(se abre en una pestaña nueva)|(opens in a new tab)
+No llenes este campo|Do not fill in this field
+Atrás|Back
+Continuar|Continue
+Creando tu agencia…|Creating your agency…
+Tu prueba incluye|Your trial includes
+El NIT, la razón social y el RNT se piden después, en el asistente del panel.|Tax ID, legal name and tourism registry number are requested later, in the dashboard assistant.
+Revisa tu correo|Check your email
+La dirección de tu sitio será|Your site address will be
+¿No te llegó? Reenviar el correo|Didn't get it? Resend the email
+Te enviamos un correo nuevo. Revisa también la carpeta de spam o promociones.|We sent you a new email. Also check your spam or promotions folder.
+Ya pediste varios correos en la última hora. Espera un momento antes de intentarlo otra vez.|You already requested several emails in the last hour. Wait a moment before trying again.
+Hubo demasiados registros desde tu conexión. Espera unos minutos e inténtalo de nuevo.|There were too many sign-ups from your connection. Wait a few minutes and try again.
+Escribe el subdominio de tu agencia.|Type your agency's subdomain.
+Usa al menos {n} caracteres.|Use at least {n} characters.
+Usa máximo {n} caracteres.|Use at most {n} characters.
+Solo letras minúsculas, números y guiones sueltos; sin guion al inicio ni al final.|Only lowercase letters, numbers and single hyphens; no hyphen at the start or end.
+Este subdominio no está disponible.|This subdomain is not available.
+Espera: estamos revisando si el subdominio está libre.|Wait: we're checking whether the subdomain is free.
+No pudimos revisar el subdominio. Inténtalo de nuevo en un momento.|We couldn't check the subdomain. Try again in a moment.
+Elige el país.|Choose the country.
+Revisa el correo: debe verse como nombre@agencia.com.|Check the email: it should look like name@agency.com.
+Un celular de Colombia tiene 10 dígitos y empieza por 3.|A Colombian mobile number has 10 digits and starts with 3.
+Escribe el celular con su indicativo, por ejemplo +57 300 123 4567.|Type the mobile number with its country code, for example +57 300 123 4567.
+Crea una contraseña.|Create a password.
+Repite la contraseña.|Repeat the password.
+Las contraseñas no coinciden.|The passwords don't match.
+Para crear la cuenta debes aceptar los Términos del servicio.|To create the account you must accept the Terms of service.
+Para crear la cuenta debes aceptar el Acuerdo de tratamiento de datos.|To create the account you must accept the Data processing agreement.
+Corrígelo en el paso «{paso}».|Fix it in the "{paso}" step.
+Borrador: debe revisarlo un abogado antes de publicarse.|Draft: a lawyer must review it before it is published.
+Los datos marcados como «Pendiente» los completará el equipo legal de la plataforma.|Data marked "Pending" will be completed by the platform's legal team.
+Contenido|Contents
+Consulta también el|See also the

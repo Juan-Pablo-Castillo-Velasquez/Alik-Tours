@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 import { LoginRedirect, RegisterRedirect } from "./components/AuthRedirects";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
@@ -50,6 +50,14 @@ const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 // Páginas creadas por el admin en "Sitio web" (constructor de sitio).
 const PaginaPublica = lazy(() => import("./pages/PaginaPublica"));
 const PoliticaFacturacion = lazy(() => import("./pages/PoliticaFacturacion"));
+// Plataforma SaaS (venta, alta de agencias y legales del SaaS): identidad de
+// la plataforma, no de la agencia. "/" sigue siendo el inicio de la agencia.
+const ParaAgencias = lazy(() => import("./pages/ParaAgencias"));
+const RegistroAgencia = lazy(() => import("./pages/RegistroAgencia"));
+const TerminosPlataforma = lazy(() => import("./pages/LegalPlataforma").then((m) => ({ default: m.TerminosPlataforma })));
+const TratamientoDatosPlataforma = lazy(() =>
+  import("./pages/LegalPlataforma").then((m) => ({ default: m.TratamientoDatosPlataforma })),
+);
 
 export const router = createBrowserRouter([
   {
@@ -87,6 +95,11 @@ export const router = createBrowserRouter([
       { path: "/privacy", Component: PrivacyPolicy },
       { path: "/p/:slug", Component: PaginaPublica },
       { path: "/politica-de-facturacion", Component: PoliticaFacturacion },
+      { path: "/para-agencias", Component: ParaAgencias },
+      { path: "/plataforma", element: <Navigate to="/para-agencias" replace /> },
+      { path: "/registro-agencia", Component: RegistroAgencia },
+      { path: "/terminos-plataforma", Component: TerminosPlataforma },
+      { path: "/tratamiento-datos-plataforma", Component: TratamientoDatosPlataforma },
       { path: "*", Component: NotFound },
 
       // Rutas protegidas (requieren login)
