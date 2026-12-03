@@ -1,3 +1,5 @@
+import { conAgencia } from "./agencia";
+
 // En producción, VITE_API_BASE_URL debe apuntar al backend real (definida
 // como variable de entorno en Vercel) — antes esto era un valor fijo a
 // localhost, así que el sitio ya desplegado no podía hablar con NINGÚN
@@ -117,7 +119,8 @@ const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function fetchConReintentos(url: string, init: RequestInit, reintentar: boolean): Promise<Response> {
   for (let intento = 0; ; intento++) {
     try {
-      const r = await fetch(url, init);
+      // Multi-agencia: X-Agencia solo si se configuró (ver agencia.ts).
+      const r = await fetch(url, conAgencia(init));
       // Solo se reintenta el 502/503/504 del proxy de Render (HTML o vacío),
       // no un error real de nuestra API, que siempre viene en JSON.
       const esDelProxy = !(r.headers.get("content-type") ?? "").includes("application/json");
@@ -312,9 +315,10 @@ export function estadoHttp(error: unknown): number | undefined {
  * comprobantes) y lo devuelve como Blob. */
 export async function obtenerArchivoProtegido(endpoint: string): Promise<Blob> {
   const token = localStorage.getItem("token");
-  const respuesta = await fetch(`${BASE_URL}${API_PREFIX}${endpoint}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const respuesta = await fetch(
+    `${BASE_URL}${API_PREFIX}${endpoint}`,
+    conAgencia({ headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  );
   if (!respuesta.ok) {
     throw new Error(respuesta.status === 404 ? "El archivo ya no está disponible" : "No tienes acceso a este archivo");
   }
