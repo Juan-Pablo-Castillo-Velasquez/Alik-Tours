@@ -35,9 +35,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
         warning: icono(TriangleAlert, "bg-warning/20 text-warning"),
         info: icono(Info, "bg-info/15 text-info"),
         loading: icono(LoaderCircle, "bg-primary/10 text-primary [&_svg]:animate-spin"),
-        close: <X className="h-3.5 w-3.5" aria-label="Cerrar aviso" />,
+        close: <X className="h-3.5 w-3.5" aria-hidden />,
       }}
       toastOptions={{
+        // Sonner nombra el botón "Close toast" (en inglés) por defecto.
+        closeButtonAriaLabel: "Cerrar aviso",
         classNames: {
           toast: "alik-aviso",
           title: "alik-aviso-titulo",

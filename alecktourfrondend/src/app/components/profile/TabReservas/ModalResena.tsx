@@ -7,6 +7,7 @@ const COMENTARIO_MIN = 10;
 const COMENTARIO_MAX = 1000;
 import { resenaService } from "../../../services/resena.service";
 import { ModalOverlay } from "../../ui/ModalBackdrop";
+import { propsDialogo, useDialogo } from "../../../hooks/useDialogo";
 
 interface Props {
   reserva: any;
@@ -43,6 +44,9 @@ export default function ModalResena({ reserva, onClose }: Props) {
     }
   };
 
+  // Se monta solo cuando está abierto: foco atrapado, Escape y foco de vuelta.
+  const refDialogo = useDialogo<HTMLDivElement>({ abierto: true, onCerrar: onClose, cerrarConEscape: !enviando });
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <ModalOverlay onClick={onClose} />
@@ -50,32 +54,36 @@ export default function ModalResena({ reserva, onClose }: Props) {
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
+        ref={refDialogo}
+        {...propsDialogo("resena-titulo")}
         className="relative bg-card text-card-foreground border border-border rounded-2xl shadow-xl w-full max-w-md overflow-hidden transition-colors duration-200"
       >
         <div className="bg-primary p-6 text-primary-foreground">
-          <h3 className="font-bold text-lg tracking-tight">
+          <h2 id="resena-titulo" className="font-bold text-lg tracking-tight">
             Cuéntanos cómo te fue
-          </h3>
+          </h2>
           <p className="text-primary-foreground/80 text-xs">
             Reserva #{reserva.id_reserva}
           </p>
         </div>
-        <div className="p-6">
+        <div className="p-6" aria-live="polite">
           {!enviado ? (
             <>
-              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
+              <p id="resena-calificacion" className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
                 Calificación
-              </label>
-              <div className="flex gap-2 mb-5">
+              </p>
+              <div className="flex gap-2 mb-5" role="group" aria-labelledby="resena-calificacion">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => setCalificacion(n)}
+                    aria-label={n === 1 ? "1 estrella" : `${n} estrellas`}
+                    aria-pressed={calificacion === n}
                     className={`w-9 h-9 rounded-lg border text-sm font-bold transition-all cursor-pointer
                       ${calificacion >= n ? "bg-[var(--chart-2)] border-[var(--chart-2)] text-[#513b12]" : "border-border text-muted-foreground hover:bg-muted"}`}
                   >
-                    ★
+                    <span aria-hidden>★</span>
                   </button>
                 ))}
               </div>
@@ -98,17 +106,19 @@ export default function ModalResena({ reserva, onClose }: Props) {
               </p>
 
               {error && (
-                <p className="text-xs text-destructive mb-3">{error}</p>
+                <p role="alert" className="text-xs text-destructive mb-3">{error}</p>
               )}
 
               <div className="flex gap-3">
                 <button
+                  type="button"
                   onClick={onClose}
                   className="flex-1 py-2.5 border border-border text-muted-foreground rounded-lg text-sm font-medium hover:bg-muted hover:text-foreground transition-all"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={handleEnviar}
                   disabled={
                     calificacion === 0 ||
@@ -128,11 +138,11 @@ export default function ModalResena({ reserva, onClose }: Props) {
               className="py-8 text-center"
             >
               <div className="w-14 h-14 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-7 h-7 text-success" />
+                <CheckCircle className="w-7 h-7 text-success" aria-hidden />
               </div>
-              <h4 className="text-base font-bold text-foreground mb-1">
+              <h3 className="text-base font-bold text-foreground mb-1">
                 ¡Gracias por tu reseña!
-              </h4>
+              </h3>
               <p className="text-muted-foreground text-xs px-4">
                 Ya está publicada en la página del hotel.
               </p>

@@ -21,6 +21,7 @@ import Navbar from "../components/Navbar";
 import { useTema } from "../context/TemaContext";
 import { HotelDetailResponse, hotelService } from "../services/hotel.service";
 import { normalizarTexto } from "../utils/normalizarTexto";
+import { propsDialogo, useDialogo } from "../hooks/useDialogo";
 
 function fechaLegible(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
@@ -63,6 +64,8 @@ export default function SearchResults() {
 
   const [showFilters, setShowFilters] =
     useState(false);
+  // Panel de filtros en celular: diálogo modal (Escape, foco atrapado y de vuelta).
+  const refFiltros = useDialogo<HTMLDivElement>({ abierto: showFilters, onCerrar: () => setShowFilters(false) });
 
   type PrecioBucket = "all" | "lt300" | "300-600" | "600-1000" | "gt1000";
   const [precioFilter, setPrecioFilter] = useState<PrecioBucket>(() => {
@@ -644,6 +647,7 @@ export default function SearchResults() {
 
           <input maxLength={100}
             type="text"
+            aria-label="Buscar ciudad"
             value={ciudadSearch}
             onChange={(e) =>
               setCiudadSearch(e.target.value)
@@ -952,12 +956,14 @@ export default function SearchResults() {
                     onClick={(e) =>
                       e.stopPropagation()
                     }
+                    ref={refFiltros}
+                    {...propsDialogo("filtros-movil-titulo")}
                     className="absolute right-0 top-0 bottom-0 w-80 bg-card p-6 overflow-y-auto border-l border-border shadow-2xl"
                   >
                     <div className="flex items-center justify-between mb-6 pb-4 border-b border-border">
                       <div className="flex items-center gap-2">
-                        <SlidersHorizontal className="w-4 h-4 text-primary" />
-                        <h2 className="text-lg font-bold">
+                        <SlidersHorizontal className="w-4 h-4 text-primary" aria-hidden />
+                        <h2 id="filtros-movil-titulo" className="text-lg font-bold">
                           Filtros
                         </h2>
                       </div>

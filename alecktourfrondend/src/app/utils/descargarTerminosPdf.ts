@@ -1,9 +1,23 @@
-import { jsPDF } from "jspdf";
-import { BRAND } from "../config/brand";
-import { TERMINOS_ES_BORRADOR, TERMINOS_FECHA, TERMINOS_SECCIONES, TERMINOS_VERSION } from "../content/terminos";
+import { TERMINOS_ES_BORRADOR, TERMINOS_FECHA, terminosSecciones, TERMINOS_VERSION } from "../content/terminos";
+import { datoOPendiente, obtenerSitio } from "../context/sitioIdentidad";
+import type { Sitio } from "../services/sitio.service";
 
-/** Descarga los términos vigentes en PDF (mismo texto que /terms). */
-export function descargarTerminosPdf(): void {
+/** "Agencia Demo" -> "agencia-demo" (nombres de archivo legibles). */
+export function slugArchivo(texto: string): string {
+  return (
+    texto
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "agencia"
+  );
+}
+
+/** Descarga los términos vigentes en PDF (mismo texto que /terms), con la
+ * identidad del sitio. jsPDF se carga solo al pedir el PDF (import diferido). */
+export async function descargarTerminosPdf(sitio: Sitio = obtenerSitio()): Promise<void> {
+  const { jsPDF } = await import("jspdf");
   const doc = new jsPDF();
   const margen = 18;
   const ancho = 210 - margen * 2;
@@ -18,11 +32,11 @@ export function descargarTerminosPdf(): void {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
-  doc.text(`Términos y condiciones — ${BRAND.name}`, margen, y);
+  doc.text(`Términos y condiciones — ${sitio.nombre_comercial}`, margen, y);
   y += 7;
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
-  doc.text(`Versión ${TERMINOS_VERSION} · ${TERMINOS_FECHA} · RNT ${BRAND.rnt}`, margen, y);
+  doc.text(`Versión ${TERMINOS_VERSION} · ${TERMINOS_FECHA} · RNT ${datoOPendiente(sitio.rnt, "RNT")}`, margen, y);
   y += 5;
   if (TERMINOS_ES_BORRADOR) {
     doc.setTextColor(160, 60, 60);
@@ -32,7 +46,7 @@ export function descargarTerminosPdf(): void {
   }
   y += 3;
 
-  for (const s of TERMINOS_SECCIONES) {
+  for (const s of terminosSecciones(sitio)) {
     asegurarEspacio(12);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
@@ -49,5 +63,5 @@ export function descargarTerminosPdf(): void {
     y += 2;
   }
 
-  doc.save(`terminos-y-condiciones-${BRAND.name.toLowerCase().replace(/\s+/g, "-")}-${TERMINOS_VERSION}.pdf`);
+  doc.save(`terminos-y-condiciones-${slugArchivo(sitio.nombre_comercial)}-${TERMINOS_VERSION}.pdf`);
 }

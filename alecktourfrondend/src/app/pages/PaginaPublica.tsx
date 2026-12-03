@@ -7,6 +7,7 @@ import Navbar from "../components/Navbar";
 import ScrollToTopButton from "../components/ScrollToTopButton";
 import RenderSecciones from "../components/sitio/RenderSecciones";
 import { useSeoMeta } from "../hooks/useSeoMeta";
+import { esquemaMigas } from "../utils/seo";
 import { sitioService, type PaginaPublica as Pagina } from "../services/sitio.service";
 import NotFound from "./NotFound";
 
@@ -45,6 +46,13 @@ export default function PaginaPublica() {
     title: pagina?.titulo ?? (estado.tipo === "no-encontrada" ? "Página no encontrada" : ""),
     description: pagina?.descripcion_seo ?? undefined,
     path: `/p/${slug}`,
+    noIndex: estado.tipo === "no-encontrada",
+    jsonLd: pagina
+      ? esquemaMigas([
+          { nombre: "Inicio", ruta: "/" },
+          { nombre: pagina.titulo, ruta: `/p/${slug}` },
+        ])
+      : null,
   });
 
   if (estado.tipo === "no-encontrada") return <NotFound />;

@@ -7,6 +7,7 @@ import {
   formatCardNumber,
   formatExpiry,
   formatNequiDestino,
+  nequiDestino,
   isCardValueValid,
   isExpiryValid,
   isNequiValueValid,
@@ -105,5 +106,12 @@ describe("PSE y Nequi", () => {
   it("muestra el número Nequi de la agencia en bloques legibles", () => {
     expect(formatNequiDestino()).toBe("322 817 4200");
     expect(formatNequiDestino("3001234567")).toBe("300 123 4567");
+  });
+
+  it("el Nequi sale del WhatsApp o teléfono del sitio, nunca de otra agencia", () => {
+    expect(nequiDestino({ whatsapp: "+57 300 123 4567", telefono: null })).toBe("3001234567");
+    expect(nequiDestino({ whatsapp: "601 555 1234", telefono: "310-000-1111" })).toBe("3100001111");
+    expect(nequiDestino({ whatsapp: null, telefono: "601 555 1234" })).toBe("");
+    expect(formatNequiDestino("")).toBe("Pídelo a la agencia por WhatsApp");
   });
 });

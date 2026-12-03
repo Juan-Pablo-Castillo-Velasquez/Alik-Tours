@@ -898,6 +898,7 @@ export default function AdminDashboard() {
         estadoInicial={estadoPagoInicial}
         clienteIdFiltro={clienteIdFiltroPagos}
         reservaIdFiltro={reservaIdFiltroPagos}
+        esAdmin={isAdmin}
       />
     ),
     notificaciones: (

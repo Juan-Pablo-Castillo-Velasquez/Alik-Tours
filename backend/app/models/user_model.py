@@ -1,16 +1,26 @@
-from sqlalchemy import TIMESTAMP, Boolean, Column, ForeignKey, Integer, String
+from sqlalchemy import TIMESTAMP, Boolean, Column, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Usuario(Base):
+class Usuario(DeAgencia, Base):
     __tablename__ = "usuarios"
+    # El correo y el usuario son únicos DENTRO de cada agencia: la misma
+    # persona puede tener cuenta en dos agencias distintas.
+    __table_args__ = (
+        UniqueConstraint("id_agencia", "correo_electronico", name="uq_usuarios_agencia_correo"),
+        UniqueConstraint("id_agencia", "username", name="uq_usuarios_agencia_username"),
+    )
 
     id_usuario = Column(Integer, primary_key=True, index=True)
-    username = Column(String(50), unique=True, nullable=False)
-    correo_electronico = Column(String(100), unique=True, nullable=False)
+    # NULL solo para cuentas de plataforma (rol "superadmin"), que no
+    # pertenecen a ninguna agencia. Las demás siempre tienen una.
+    id_agencia = Column(Integer, ForeignKey("agencias.id_agencia", ondelete="RESTRICT"), nullable=True, index=True)
+    username = Column(String(50), nullable=False)
+    correo_electronico = Column(String(100), nullable=False)
     password_hash = Column(String, nullable=False)
     id_cliente = Column(Integer, ForeignKey("clientes.id_cliente", ondelete="CASCADE"), unique=True)
     id_empleado = Column(Integer, ForeignKey("empleados.id_empleado", ondelete="CASCADE"), unique=True)

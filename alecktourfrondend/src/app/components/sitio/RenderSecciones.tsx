@@ -1,5 +1,7 @@
+import { Suspense, useEffect } from "react";
 import type { Seccion } from "../../services/sitio.service";
-import { REGISTRO_SECCIONES, type RegistroSecciones } from "./registroSecciones";
+import { enReposo } from "../../utils/cargaDiferida";
+import { precargarSecciones, REGISTRO_SECCIONES, type RegistroSecciones } from "./registroSecciones";
 
 interface Props {
   secciones: Seccion[];
@@ -9,12 +11,18 @@ interface Props {
 
 /** Pinta las secciones visibles en su orden; un tipo desconocido se ignora. */
 export default function RenderSecciones({ secciones, registro = REGISTRO_SECCIONES }: Props) {
+  useEffect(() => enReposo(precargarSecciones, 2000), []);
   const ordenadas = [...secciones].filter((s) => s.visible).sort((a, b) => a.orden - b.orden);
   return (
     <>
       {ordenadas.map((s) => {
         const Componente = registro[s.tipo];
-        return Componente ? <Componente key={s.id} datos={s.datos ?? {}} /> : null;
+        // Cada sección diferida espera sola: no bloquea a las de arriba.
+        return Componente ? (
+          <Suspense key={s.id} fallback={null}>
+            <Componente datos={s.datos ?? {}} />
+          </Suspense>
+        ) : null;
       })}
     </>
   );

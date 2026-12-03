@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     # tenga que crear una cuenta externa.
     CLOUDINARY_URL: str = ""
 
+    # Dirección pública de este backend (ej. https://api.miagencia.com), sin
+    # barra final. Solo se usa para armar la URL absoluta del logo subido
+    # desde "Sitio web" en los correos (ver app/services/marca.py). Vacía =
+    # los correos muestran la inicial de la agencia si el logo está en
+    # /uploads; con Cloudinary la URL ya es absoluta y no hace falta.
+    BACKEND_PUBLIC_URL: str = ""
+
     # DSN de Sentry para monitoreo de errores. Vacío por defecto: si no se
     # define, el backend arranca igual pero sin reportar errores a Sentry
     # (ver app/main.py).  Formato: https://clave@ingest.sentry.io/12345
@@ -58,6 +65,12 @@ class Settings(BaseSettings):
     STRIPE_SECRET_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
     STRIPE_PUBLISHABLE_KEY: str = ""
+
+    # Multi-agencia (docs/MULTI-AGENCIA.md): con DOMINIO_BASE="aliktours.com"
+    # la petición a "miagencia.aliktours.com" se atiende como la agencia de
+    # slug "miagencia". Vacío: solo cabecera X-Agencia, dominio propio o la
+    # agencia 1 por defecto.
+    DOMINIO_BASE: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 
@@ -97,7 +110,7 @@ def _cargar_settings() -> Settings:
             else:
                 lineas.append(f"  - {campo}: {e.get('msg')}")
         mensaje = (
-            "\n[AlekTours] No se pudo iniciar el backend: revisa las variables de entorno.\n"
+            "\n[API] No se pudo iniciar el backend: revisa las variables de entorno.\n"
             + "\n".join(lineas)
             + "\nCopia backend/.env.example a backend/.env (desarrollo) o defínelas en el hosting "
             "(Render: Environment). Guía: docs/entrega-final/04-despliegue-y-variables.md\n"

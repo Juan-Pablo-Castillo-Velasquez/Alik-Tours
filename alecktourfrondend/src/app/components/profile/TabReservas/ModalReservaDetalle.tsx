@@ -25,7 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { codigoReserva, tituloReserva } from "../../../utils/reservaPresentacion";
@@ -37,6 +37,7 @@ import {
 import { estadoConfig } from "./constants";
 import { compartirReserva, fmt, getEstadoViaje, nights, parseFechaLocal } from "./utils";
 import { ModalOverlay } from "../../ui/ModalBackdrop";
+import { useDialogo } from "../../../hooks/useDialogo";
 import { resolveFotoUrl } from "../../admin/types";
 import { descargarIcs } from "../../../utils/calendarioViaje";
 import ComprobantePDF from "../ComprobantePDF";
@@ -191,12 +192,10 @@ export default function ModalReservaDetalle({
     };
   }, [reservaId]);
 
-  // Esc cierra.
-  useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", alTeclear);
-    return () => window.removeEventListener("keydown", alTeclear);
-  }, [onClose]);
+  // Esc cierra, el foco queda dentro y vuelve a la tarjeta al cerrar; el
+  // fondo no se desplaza. Sin campos, el foco inicial va al botón Cerrar.
+  const refCerrar = useRef<HTMLButtonElement>(null);
+  const refDialogo = useDialogo<HTMLDivElement>({ abierto: true, onCerrar: onClose, focoInicial: refCerrar });
 
   const codigo = codigoReserva(reservaId);
   const config = detalle ? (estadoConfig[detalle.estado] ?? estadoConfig.pendiente) : null;
@@ -370,6 +369,7 @@ export default function ModalReservaDetalle({
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-detalle-reserva"
+        ref={refDialogo}
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
@@ -388,19 +388,22 @@ export default function ModalReservaDetalle({
             </span>
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={handleCompartir}
                 disabled={!detalle}
                 aria-label="Compartir reserva"
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25 disabled:opacity-40"
               >
-                <Share2 className="h-4 w-4" />
+                <Share2 className="h-4 w-4" aria-hidden />
               </button>
               <button
+                type="button"
+                ref={refCerrar}
                 onClick={onClose}
                 aria-label="Cerrar"
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25"
               >
-                <X className="h-5 w-5" />
+                <X className="h-5 w-5" aria-hidden />
               </button>
             </div>
           </div>

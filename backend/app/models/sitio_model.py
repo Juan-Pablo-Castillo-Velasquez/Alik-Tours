@@ -10,36 +10,48 @@ sin tocar código:
 - `secciones`: bloques ordenados de cada página. `datos` es JSON validado
   por tipo en app/schemas/sitio_schema.py: nunca se guarda HTML.
 
-`id_agencia` queda nulo en las tres por ahora: en la fase 2 (multi-agencia)
-cada fila pertenecerá a una agencia y las consultas filtrarán por ella.
+Las tres son por agencia (`id_agencia`, ver app/models/agencia_model.py):
+cada agencia tiene su identidad, sus páginas y sus secciones.
 
-Constructor avanzado (fase 2, rama saas/constructor-pro):
+Constructor avanzado (rama saas/constructor-pro):
 
 - `secciones` es SIEMPRE el borrador. Lo que ve el público sale de una
   `pagina_versiones` (foto JSON de la página al pulsar "Publicar"): editar
   no cambia lo publicado hasta volver a publicar.
 - `pagina_versiones` guarda el historial (últimas N publicaciones) y la
   versión programada, si la hay.
-- `pagina_redirecciones`: slugs viejos que siguen llevando a la página.
+- `pagina_redirecciones`: slugs viejos que siguen llevando a la página
+  (únicos por agencia).
 - `sitio_menus`: menú «Más» de la barra y enlaces del pie, configurables.
 - `medios`: biblioteca de imágenes subidas para las secciones.
-Las tablas nuevas traen `id_agencia` nula: la rellena multi-agencia.
+Las cuatro tablas nuevas también son por agencia (mixin DeAgencia).
 """
 
-from sqlalchemy import JSON, TIMESTAMP, Boolean, CheckConstraint, Column, ForeignKey, Index, Integer, String
+from sqlalchemy import (
+    JSON,
+    TIMESTAMP,
+    Boolean,
+    CheckConstraint,
+    Column,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 ESTADOS_PAGINA = ("borrador", "publicada", "oculta")
 
 
-class SitioConfig(Base):
+class SitioConfig(DeAgencia, Base):
     __tablename__ = "sitio_config"
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)
     nombre_comercial = Column(String(80), nullable=False)
     razon_social = Column(String(150), nullable=True)
     nit = Column(String(20), nullable=True)
@@ -60,13 +72,16 @@ class SitioConfig(Base):
     fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 
 
-class Pagina(Base):
+class Pagina(DeAgencia, Base):
     __tablename__ = "paginas"
-    __table_args__ = (CheckConstraint("estado IN ('borrador', 'publicada', 'oculta')", name="ck_paginas_estado"),)
+    __table_args__ = (
+        CheckConstraint("estado IN ('borrador', 'publicada', 'oculta')", name="ck_paginas_estado"),
+        # El slug es único dentro de cada agencia (cada una tiene su /contacto).
+        UniqueConstraint("id_agencia", "slug", name="uq_paginas_agencia_slug"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)
-    slug = Column(String(80), nullable=False, unique=True, index=True)
+    slug = Column(String(80), nullable=False, index=True)
     titulo = Column(String(120), nullable=False)
     descripcion_seo = Column(String(300), nullable=True)
     estado = Column(String(20), nullable=False, default="borrador", server_default="borrador")
@@ -100,7 +115,7 @@ class Pagina(Base):
     )
 
 
-class Seccion(Base):
+class Seccion(DeAgencia, Base):
     __tablename__ = "secciones"
     __table_args__ = (Index("ix_secciones_pagina_orden", "id_pagina", "orden"),)
 
@@ -119,12 +134,11 @@ class Seccion(Base):
     pagina = relationship("Pagina", back_populates="secciones")
 
 
-class PaginaVersion(Base):
+class PaginaVersion(DeAgencia, Base):
     __tablename__ = "pagina_versiones"
     __table_args__ = (Index("ix_pagina_versiones_pagina_numero", "id_pagina", "numero"),)
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
     id_pagina = Column(Integer, ForeignKey("paginas.id", ondelete="CASCADE"), nullable=False)
     numero = Column(Integer, nullable=False)
     # {titulo, descripcion_seo, seo_titulo, seo_imagen_url, noindex,
@@ -135,33 +149,34 @@ class PaginaVersion(Base):
     creado_en = Column(TIMESTAMP, nullable=False)
 
 
-class PaginaRedireccion(Base):
+class PaginaRedireccion(DeAgencia, Base):
     __tablename__ = "pagina_redirecciones"
+    __table_args__ = (UniqueConstraint("id_agencia", "slug_antiguo", name="uq_pagina_redirecciones_agencia_slug"),)
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
-    slug_antiguo = Column(String(80), nullable=False, unique=True, index=True)
+    slug_antiguo = Column(String(80), nullable=False, index=True)
     id_pagina = Column(Integer, ForeignKey("paginas.id", ondelete="CASCADE"), nullable=False, index=True)
     creado_en = Column(TIMESTAMP, server_default=func.now())
 
 
-class SitioMenu(Base):
+class SitioMenu(DeAgencia, Base):
     __tablename__ = "sitio_menus"
-    __table_args__ = (CheckConstraint("ubicacion IN ('principal', 'pie')", name="ck_sitio_menus_ubicacion"),)
+    __table_args__ = (
+        CheckConstraint("ubicacion IN ('principal', 'pie')", name="ck_sitio_menus_ubicacion"),
+        UniqueConstraint("id_agencia", "ubicacion", name="uq_sitio_menus_agencia_ubicacion"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
-    ubicacion = Column(String(20), nullable=False, index=True)
+    ubicacion = Column(String(20), nullable=False)
     # [{tipo: "pagina", id_pagina, etiqueta} | {tipo: "fijo", clave, etiqueta}]
     items = Column(JSON, nullable=False, default=list)
     fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 
 
-class Medio(Base):
+class Medio(DeAgencia, Base):
     __tablename__ = "medios"
 
     id = Column(Integer, primary_key=True, index=True)
-    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
     url = Column(String(500), nullable=False)
     nombre = Column(String(160), nullable=False)
     alt = Column(String(160), nullable=False, default="", server_default="")

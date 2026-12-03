@@ -5,6 +5,8 @@
 - POST /api/pagos/webhook/stripe           Stripe: sin sesión, con firma obligatoria
 - GET  /api/reembolsos                     admin: reembolsos registrados
 - POST /api/reembolsos/{id}/ejecutar       admin: devuelve el dinero (Stripe) o lo marca hecho
+- GET  /api/pagos/{id}/reembolsos          admin: lo reembolsado y lo disponible de un pago
+- POST /api/pagos/{id}/reembolsos          admin: registra un reembolso total o parcial
 
 Este router se registra ANTES que reserva_route para que
 /api/pagos/configuracion no choque con /api/pagos/{pago_id}.
@@ -21,6 +23,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.core.agencia import fijar_agencia
 from app.core.database import get_db
 from app.core.deps import exigir_propietario_o_admin, get_usuario_verificado
 from app.core.security import require_admin
@@ -29,11 +32,13 @@ from app.models.reserva_model import MetodoPago, Pago
 from app.models.user_model import Usuario
 from app.schemas.reserva_schema import (
     ConfiguracionPagosResponse,
+    CrearReembolsoRequest,
     EjecutarReembolsoRequest,
     PagarPasarelaRequest,
     PagarPasarelaResponse,
     PagoResponse,
     ReembolsoResponse,
+    ResumenReembolsoPago,
 )
 from app.services import ciclo_pago
 from app.services.ciclo_pago import ErrorCobro
@@ -46,7 +51,7 @@ from app.services.pasarelas import (
     obtener_pasarela,
     stripe_activo,
 )
-from app.services.webhook_pagos import procesar_evento
+from app.services.webhook_pagos import agencia_del_evento, procesar_evento
 
 router = APIRouter(prefix="/api", tags=["Pagos con pasarela"])
 logger = logging.getLogger(__name__)
@@ -203,6 +208,12 @@ async def webhook_stripe(request: Request, db: Session = Depends(get_db)):
         return JSONResponse(status_code=400, content={"detail": "Firma inválida"})
 
     try:
+        # La agencia sale del pago, no de la cabecera ni del dominio (Stripe
+        # llama siempre a la misma URL): se fija para todo lo que sigue
+        # (caché, notificaciones, facturación).
+        agencia = await run_in_threadpool(agencia_del_evento, db, "stripe", evento)
+        if agencia is not None:
+            fijar_agencia(agencia)
         resultado = await run_in_threadpool(procesar_evento, db, "stripe", evento)
     except Exception:
         db.rollback()
@@ -234,6 +245,58 @@ def listar_reembolsos(
     if estado:
         q = q.filter(Reembolso.estado == estado)
     return q.order_by(Reembolso.id_reembolso.desc()).offset(skip).limit(limit).all()
+
+
+def _resumen_reembolso(db: Session, pago: Pago) -> dict:
+    reembolsos = (
+        db.query(Reembolso).filter(Reembolso.id_pago == pago.id_pago).order_by(Reembolso.id_reembolso.desc()).all()
+    )
+    ya = ciclo_pago.total_reembolsado(db, pago)
+    disponible = ciclo_pago.dinero(pago.monto) - ya if pago.estado == "pagado" else ciclo_pago.dinero(0)
+    return {
+        "id_pago": pago.id_pago,
+        "monto_pago": float(pago.monto),
+        "reembolsado": float(ya),
+        "disponible": float(max(disponible, ciclo_pago.dinero(0))),
+        "reembolsos": reembolsos,
+    }
+
+
+@router.get("/pagos/{pago_id}/reembolsos", response_model=ResumenReembolsoPago)
+def resumen_reembolsos_pago(pago_id: int, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
+    pago = db.query(Pago).filter(Pago.id_pago == pago_id).first()
+    if not pago:
+        raise HTTPException(status_code=404, detail="Pago no encontrado")
+    return _resumen_reembolso(db, pago)
+
+
+@router.post("/pagos/{pago_id}/reembolsos", response_model=ReembolsoResponse, status_code=201)
+def crear_reembolso(
+    pago_id: int,
+    data: CrearReembolsoRequest,
+    db: Session = Depends(get_db),
+    admin_id: int = Depends(require_admin),
+):
+    """Registra un reembolso (total o parcial) de un pago aprobado. Queda
+    'pendiente' hasta que se ejecuta (POST /reembolsos/{id}/ejecutar): por
+    Stripe si el pago fue con Stripe, o con la referencia de la transferencia.
+    Si con él el pago queda devuelto por completo, se emite pago_reversado
+    (la facturación emite la nota crédito)."""
+    pago, _reserva = ciclo_pago.bloquear_pago_y_su_reserva(db, pago_id)
+    if not pago:
+        raise HTTPException(status_code=404, detail="Pago no encontrado")
+    admin = db.query(Usuario).filter(Usuario.id_usuario == admin_id).first()
+    try:
+        reembolso = ciclo_pago.reembolsar_pago(
+            db, pago, data.monto, data.motivo, id_empleado=admin.id_empleado if admin else None
+        )
+    except ErrorCobro as e:
+        db.rollback()
+        raise HTTPException(status_code=e.status_code, detail=e.detail) from e
+    db.commit()
+    db.refresh(reembolso)
+    ciclo_pago.invalidar_caches_reservas()
+    return reembolso
 
 
 @router.post("/reembolsos/{id_reembolso}/ejecutar", response_model=ReembolsoResponse)

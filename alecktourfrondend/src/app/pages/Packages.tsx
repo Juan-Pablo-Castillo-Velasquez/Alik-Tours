@@ -12,6 +12,7 @@ import { useTema } from "../context/TemaContext";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import { PaqueteResponse, paqueteService } from "../services/paquete.service";
 import { normalizarTexto } from "../utils/normalizarTexto";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 type OrdenPor = "relevancia" | "precio_asc" | "precio_desc";
 
@@ -63,7 +64,7 @@ export default function Packages() {
   useSeoMeta({
     title: "Paquetes de viaje",
     description:
-      "Explora los paquetes de viaje de Alik Tours: hotel, actividades y traslados combinados en un solo precio por persona.",
+      `Explora los paquetes de viaje de ${nombreSitio()}: hotel, actividades y traslados combinados en un solo precio por persona.`,
     path: "/packages",
   });
 

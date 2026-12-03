@@ -390,7 +390,7 @@ export default function ModuleUsuarios({ usuarios, roles, onDelete, onSubmit, on
             <label className={labelCls}>Correo</label>
             <input maxLength={120} type="email" value={form.correo_electronico}
               onChange={e => setForm({ ...form, correo_electronico: e.target.value })}
-              className={inputCls} required placeholder="usuario@alektours.com" />
+              className={inputCls} required placeholder="usuario@correo.com" />
           </div>
           <div>
             <label className={labelCls}>Contraseña</label>

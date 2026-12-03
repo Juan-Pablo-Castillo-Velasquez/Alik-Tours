@@ -18,6 +18,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import { preferenciasService } from "../services/preferencias.service";
+import NombreAgencia from "../components/marca/NombreAgencia";
 
 type Respuestas = {
   interests: string[];
@@ -188,7 +189,7 @@ export default function PreferencesForm() {
           <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[var(--gold)]/20 blur-3xl" aria-hidden />
           <div className="relative flex items-center justify-between">
             <Link to="/" className="inline-flex items-center gap-2 text-lg font-extrabold">
-              <BrandLogo size={40} /> Alik Tours
+              <BrandLogo size={40} /> <NombreAgencia />
             </Link>
             <Link
               to="/profile"

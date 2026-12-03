@@ -46,6 +46,15 @@ describe("GuiaUso", () => {
     expect(screen.getByText(PASOS_PERFIL[0].titulo)).toBeInTheDocument();
   });
 
+  it("si se pidió antes de descargarse, se abre al montar con ese recorrido", () => {
+    render(
+      <MemoryRouter>
+        <GuiaUso pedido={{ recorrido: "perfil" }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(PASOS_PERFIL[0].titulo)).toBeInTheDocument();
+  });
+
   it("no aparece en el panel de administración", () => {
     montar("/admin");
     expect(screen.queryByRole("button", { name: /abrir la guía/i })).not.toBeInTheDocument();

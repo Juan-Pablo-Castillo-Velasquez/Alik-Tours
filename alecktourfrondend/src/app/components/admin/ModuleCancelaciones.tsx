@@ -361,7 +361,7 @@ export default function ModuleCancelaciones({
                 <div className="flex items-center gap-2 w-full">
                   <button
                     onClick={() => setPendingAction("rechazada")}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-red-500 dark:text-red-400 border border-red-200 dark:border-red-800/50 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-xs font-semibold transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-destructive border border-red-200 dark:border-red-800/50 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-xs font-semibold transition-colors"
                   >
                     <XCircle className="w-3.5 h-3.5" /> Rechazar
                   </button>

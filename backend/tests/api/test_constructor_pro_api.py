@@ -657,3 +657,72 @@ def test_medios_validan_tipo_real_tamano_y_alt(client, admin, almacen, archivo, 
     r = client.post("/api/admin/medios", files={"archivo": archivo}, data=datos, headers=admin)
     assert r.status_code == 422, r.text
     assert almacen[0] == []
+
+
+# ─── Aislamiento entre agencias ────────────────────────────────────────────
+
+
+def test_paginas_versiones_menus_y_medios_aislados_por_agencia(client, db, crear_usuario, almacen):
+    from app.core.security import create_access_token
+    from app.models.agencia_model import Agencia
+    from app.models.auth_model import Rol, UsuarioRol
+    from app.models.user_model import Usuario
+
+    db.add(Agencia(id_agencia=2, slug="viajes-b", nombre="Viajes B"))
+    db.commit()
+    rol = db.query(Rol).filter_by(nombre_rol="admin").first() or Rol(nombre_rol="admin")
+    db.add(rol)
+    db.flush()
+    usuario_b = Usuario(
+        username="admin-b",
+        correo_electronico="admin@b.co",
+        password_hash="x",
+        activo=True,
+        verificado=True,
+        id_agencia=2,
+    )
+    db.add(usuario_b)
+    db.flush()
+    db.add(UsuarioRol(id_usuario=usuario_b.id_usuario, id_rol=rol.id_rol))
+    db.commit()
+    token_b = create_access_token({"sub": str(usuario_b.id_usuario), "roles": ["admin"], "agencia": 2})
+    hb = {"Authorization": f"Bearer {token_b}", "X-Agencia": "viajes-b"}
+    ha = crear_usuario(roles=("admin",), con_cliente=False)[1]
+
+    # Mismo slug en ambas; cada una publica su contenido.
+    a = _crear(client, ha, titulo="Ofertas A", slug="ofertas")
+    _agregar(client, ha, a["id"], "texto", {"titulo": "Solo A"})
+    _publicar(client, ha, a["id"])
+    b = _crear(client, hb, titulo="Ofertas B", slug="ofertas")
+    _publicar(client, hb, b["id"])
+    assert _publica(client, "ofertas").json()["titulo"] == "Ofertas A"
+    assert client.get("/api/paginas/ofertas", headers={"X-Agencia": "viajes-b"}).json()["titulo"] == "Ofertas B"
+
+    # B no ve ni toca páginas, versiones ni secciones de A.
+    assert a["id"] not in [p["id"] for p in client.get("/api/admin/paginas", headers=hb).json()]
+    assert client.get(f"/api/admin/paginas/{a['id']}", headers=hb).status_code == 404
+    assert client.get(f"/api/admin/paginas/{a['id']}/versiones", headers=hb).status_code == 404
+    version_a = client.get(f"/api/admin/paginas/{a['id']}/versiones", headers=ha).json()[0]["id"]
+    r = client.post(f"/api/admin/paginas/{b['id']}/versiones/{version_a}/restaurar", headers=hb)
+    assert r.status_code == 404
+    r = client.post("/api/admin/paginas/acciones", json={"ids": [a["id"]], "accion": "papelera"}, headers=hb)
+    assert r.json()["aplicadas"] == []
+
+    # Redirección de un slug viejo: solo dentro de su agencia.
+    client.put(f"/api/admin/paginas/{a['id']}", json={"slug": "ofertas-a"}, headers=ha)
+    client.put(f"/api/admin/paginas/{b['id']}", json={"slug": "ofertas-b"}, headers=hb)
+    assert _publica(client, "ofertas").json()["slug"] == "ofertas-a"
+    assert client.get("/api/paginas/ofertas", headers={"X-Agencia": "viajes-b"}).json()["slug"] == "ofertas-b"
+
+    # Menús independientes.
+    client.put("/api/admin/sitio/menus", json={"pie": [{"tipo": "fijo", "clave": "faq"}]}, headers=ha)
+    assert client.get("/api/sitio/menus", headers={"X-Agencia": "viajes-b"}).json()["pie"] is None
+    r = client.put("/api/admin/sitio/menus", json={"pie": [{"tipo": "pagina", "id_pagina": a["id"]}]}, headers=hb)
+    assert r.status_code == 422  # la página de A no existe para B
+
+    # Medios independientes.
+    r = client.post("/api/admin/medios", files={"archivo": ("a.png", PNG, "image/png")}, headers=ha)
+    medio = r.json()
+    assert client.get("/api/admin/medios", headers=hb).json() == []
+    assert client.delete(f"/api/admin/medios/{medio['id']}", headers=hb).status_code == 404
+    assert len(client.get("/api/admin/medios", headers=ha).json()) == 1

@@ -26,12 +26,14 @@ export const PLAZOS_PQR = [
   { tipo: "Felicitación", que: "Reconocer una buena experiencia.", dias: 15, norma: "Política interna" },
 ];
 
-export const POLITICA_PQR: SeccionPolitica[] = [
+/** Política de PQR con el nombre de la agencia vigente ("Sitio web"). */
+export function politicaPqr(nombre: string): SeccionPolitica[] {
+  return [
   {
     id: "objeto",
     titulo: "1. Objeto y alcance",
     parrafos: [
-      "Esta política explica cómo Alik Tours recibe, tramita y responde las peticiones, quejas, reclamos, sugerencias y felicitaciones (PQR) de sus clientes, y qué puedes esperar en cada paso.",
+      `Esta política explica cómo ${nombre} recibe, tramita y responde las peticiones, quejas, reclamos, sugerencias y felicitaciones (PQR) de sus clientes, y qué puedes esperar en cada paso.`,
       "Aplica a todas las solicitudes relacionadas con nuestros servicios: reservas de hoteles, paquetes y vuelos, pagos, cancelaciones, atención y uso de la plataforma. Presentar una PQR es gratis y no necesitas abogado.",
     ],
   },
@@ -169,3 +171,4 @@ export const POLITICA_PQR: SeccionPolitica[] = [
     ],
   },
 ];
+}

@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core import cache
+from app.core.agencia import agencia_actual
 from app.core.config import settings
 from app.core.cors import VERCEL_PREVIEW_REGEX, get_cors_origins
 from app.core.database import get_db
@@ -46,6 +47,7 @@ from app.routes.mensaje_chat_route import router as mensaje_chat_router
 from app.routes.metodo_pago_guardado_route import router as metodo_pago_guardado_router
 from app.routes.notificacion_route import router as notificacion_router
 from app.routes.pago_pasarela_route import router as pago_pasarela_router
+from app.routes.plataforma_route import router as plataforma_router
 from app.routes.pqr_route import router as pqr_router
 from app.routes.preferencias_route import router as preferencias_router
 from app.routes.promociones_route import router as promociones_router
@@ -107,12 +109,13 @@ async def _ciclo_vencimiento_reservas() -> None:
     from fastapi.concurrency import run_in_threadpool
 
     from app.core.database import SessionLocal
-    from app.services.ciclo_pago import vencer_reservas_seguro
+    from app.services.ciclo_pago import vencer_reservas_todas_las_agencias
 
     def _una_pasada() -> None:
         db = SessionLocal()
         try:
-            vencer_reservas_seguro(db)
+            # Multi-agencia: una pasada por agencia, cada una con su contexto.
+            vencer_reservas_todas_las_agencias(db)
         finally:
             db.close()
 
@@ -142,12 +145,16 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     lifespan=lifespan,
-    title="Alik Tours API",
+    title="API de la agencia de viajes",
     description="API para gestión de hoteles y reservas",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    # Multi-agencia: cada petición resuelve su agencia (cabecera X-Agencia,
+    # dominio, subdominio o la agencia 1) antes que cualquier otra
+    # dependencia. Ver app/core/agencia.py y docs/MULTI-AGENCIA.md.
+    dependencies=[Depends(agencia_actual)],
 )
 
 # ============================================================================
@@ -274,6 +281,7 @@ app.include_router(vuelo_router)
 app.include_router(iot_router)
 app.include_router(pqr_router)
 app.include_router(facturacion_router)
+app.include_router(plataforma_router)
 
 # ============================================================================
 # ARCHIVOS ESTATICOS (fotos de perfil, etc.)
@@ -308,4 +316,4 @@ app.mount("/uploads", StaticFiles(directory=_UPLOADS_DIR), name="uploads")
 
 @app.get("/")
 def root():
-    return {"message": "API Alik Tours funcionando"}
+    return {"message": "API de la agencia funcionando"}

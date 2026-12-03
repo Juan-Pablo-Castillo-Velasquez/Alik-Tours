@@ -5,13 +5,14 @@
   id_version_publicada, publicada_en, id_version_programada, publicar_en,
   eliminado_en (papelera).
 - Tablas nuevas: pagina_versiones, pagina_redirecciones, sitio_menus, medios.
-  Todas con id_agencia nula e indexada: la rellena multi-agencia.
+  Todas por agencia (id_agencia obligatorio, FK a agencias, como el mixin
+  DeAgencia); slugs viejos únicos por agencia y un menú por ubicación y agencia.
 
 Las páginas que hoy están publicadas u ocultas reciben su versión 1 con el
 contenido actual, así el sitio público se ve exactamente igual tras migrar.
 
 Revision ID: e5f6a7b8c9d0
-Revises: d1e2f3a4b5c6
+Revises: f4a7c2d9e1b3
 Create Date: 2026-12-02
 """
 
@@ -23,9 +24,15 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "e5f6a7b8c9d0"
-down_revision = "d1e2f3a4b5c6"
+down_revision = "f4a7c2d9e1b3"
 branch_labels = None
 depends_on = None
+
+
+def _col_agencia() -> sa.Column:
+    return sa.Column(
+        "id_agencia", sa.Integer(), sa.ForeignKey("agencias.id_agencia", ondelete="RESTRICT"), nullable=False
+    )
 
 
 def upgrade() -> None:
@@ -50,7 +57,7 @@ def upgrade() -> None:
     op.create_table(
         "pagina_versiones",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("id_agencia", sa.Integer(), nullable=True),  # la rellena multi-agencia
+        _col_agencia(),
         sa.Column("id_pagina", sa.Integer(), sa.ForeignKey("paginas.id", ondelete="CASCADE"), nullable=False),
         sa.Column("numero", sa.Integer(), nullable=False),
         sa.Column("contenido", sa.JSON(), nullable=False),
@@ -65,24 +72,28 @@ def upgrade() -> None:
     op.create_table(
         "pagina_redirecciones",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("id_agencia", sa.Integer(), nullable=True),  # la rellena multi-agencia
+        _col_agencia(),
         sa.Column("slug_antiguo", sa.String(80), nullable=False),
         sa.Column("id_pagina", sa.Integer(), sa.ForeignKey("paginas.id", ondelete="CASCADE"), nullable=False),
         sa.Column("creado_en", sa.TIMESTAMP(), server_default=sa.func.now()),
     )
     op.create_index("ix_pagina_redirecciones_id", "pagina_redirecciones", ["id"])
     op.create_index("ix_pagina_redirecciones_id_agencia", "pagina_redirecciones", ["id_agencia"])
-    op.create_index("ix_pagina_redirecciones_slug_antiguo", "pagina_redirecciones", ["slug_antiguo"], unique=True)
+    op.create_index("ix_pagina_redirecciones_slug_antiguo", "pagina_redirecciones", ["slug_antiguo"])
+    op.create_unique_constraint(
+        "uq_pagina_redirecciones_agencia_slug", "pagina_redirecciones", ["id_agencia", "slug_antiguo"]
+    )
     op.create_index("ix_pagina_redirecciones_id_pagina", "pagina_redirecciones", ["id_pagina"])
 
     op.create_table(
         "sitio_menus",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("id_agencia", sa.Integer(), nullable=True),  # la rellena multi-agencia
+        _col_agencia(),
         sa.Column("ubicacion", sa.String(20), nullable=False),
         sa.Column("items", sa.JSON(), nullable=False),
         sa.Column("fecha_actualizacion", sa.TIMESTAMP(), server_default=sa.func.now()),
         sa.CheckConstraint("ubicacion IN ('principal', 'pie')", name="ck_sitio_menus_ubicacion"),
+        sa.UniqueConstraint("id_agencia", "ubicacion", name="uq_sitio_menus_agencia_ubicacion"),
     )
     op.create_index("ix_sitio_menus_id", "sitio_menus", ["id"])
     op.create_index("ix_sitio_menus_id_agencia", "sitio_menus", ["id_agencia"])
@@ -91,7 +102,7 @@ def upgrade() -> None:
     op.create_table(
         "medios",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("id_agencia", sa.Integer(), nullable=True),  # la rellena multi-agencia
+        _col_agencia(),
         sa.Column("url", sa.String(500), nullable=False),
         sa.Column("nombre", sa.String(160), nullable=False),
         sa.Column("alt", sa.String(160), nullable=False, server_default=""),
@@ -188,20 +199,21 @@ def downgrade() -> None:
     conn = op.get_bind()
     filas = conn.execute(
         sa.text(
-            "SELECT p.id, v.contenido FROM paginas p JOIN pagina_versiones v ON v.id = p.id_version_publicada"
+            "SELECT p.id, p.id_agencia, v.contenido FROM paginas p "
+            "JOIN pagina_versiones v ON v.id = p.id_version_publicada"
         )
     ).fetchall()
-    for id_pagina, contenido in filas:
+    for id_pagina, id_agencia, contenido in filas:
         if isinstance(contenido, str):
             contenido = json.loads(contenido)
         conn.execute(sa.text("DELETE FROM secciones WHERE id_pagina = :p"), {"p": id_pagina})
         for s in contenido.get("secciones", []):
             conn.execute(
                 sa.text(
-                    "INSERT INTO secciones (id_pagina, tipo, orden, visible, datos, estilo) "
-                    "VALUES (:p, :t, :o, :v, CAST(:d AS JSON), CAST('{}' AS JSON))"
+                    "INSERT INTO secciones (id_agencia, id_pagina, tipo, orden, visible, datos, estilo) "
+                    "VALUES (:a, :p, :t, :o, :v, CAST(:d AS JSON), CAST('{}' AS JSON))"
                 ),
-                {"p": id_pagina, "t": s["tipo"], "o": s["orden"], "v": s["visible"], "d": _json(s.get("datos"))},
+                {"a": id_agencia, "p": id_pagina, "t": s["tipo"], "o": s["orden"], "v": s["visible"], "d": _json(s.get("datos"))},
             )
     # Las páginas en la papelera vuelven como borrador.
     conn.execute(sa.text("UPDATE paginas SET estado = 'borrador' WHERE eliminado_en IS NOT NULL"))

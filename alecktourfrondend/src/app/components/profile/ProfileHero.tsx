@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { resolveFotoUrl } from "../admin/types";
 import AdornoTarjeta from "../temporada/AdornoTarjeta";
 import { pesos, proximasReservas, saldoPorPagar } from "./perfilUtils";
+import { nombreSitio } from "../../context/sitioIdentidad";
 
 interface Props {
   usuario: any;
@@ -86,7 +87,7 @@ export default function ProfileHero({ usuario, clienteData, reservas, bloqueado 
               {saludo()}, {nombre}
             </h1>
             <p className="mt-0.5 text-sm text-white/80">
-              {desde ? `Viajas con Alik Tours desde ${desde}` : `@${usuario?.username ?? "viajero"}`}
+              {desde ? `Viajas con ${nombreSitio()} desde ${desde}` : `@${usuario?.username ?? "viajero"}`}
             </p>
             {!verificado && (
               <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-semibold text-amber-100">

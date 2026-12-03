@@ -1,4 +1,5 @@
 # Importar todos los modelos aquí para asegurar que SQLAlchemy los registre
+from app.models.agencia_model import Agencia
 from app.models.auth_model import Permiso, RecuperacionPassword, Rol, RolPermiso, SesionUsuario, UsuarioRol
 from app.models.banner_model import Banner
 from app.models.cliente_model import Cliente, Empleado, PreferenciaCliente
@@ -52,6 +53,7 @@ from app.models.vuelo_model import OfertaVuelo, PaqueteVuelo
 # hasta que alguna ruta los importaba: la suite de pruebas las creaba o no
 # según el ORDEN de los tests, y el autogenerate de Alembic no las veía.
 __all__ = [
+    "Agencia",
     "EventoPasarela",
     "Reembolso",
     "DispositivoIoT",

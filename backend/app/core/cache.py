@@ -133,11 +133,40 @@ def ttl_efectivo(ttl_seconds: float) -> int:
     return max(int(ttl_seconds * CACHE_TTL_FACTOR), 0)
 
 
+# ----------------------------- Multi-agencia ---------------------------------
+# Cada agencia tiene su propio espacio de claves: sin esto la agencia B leería
+# el listado de hoteles que se cacheó para A. La agencia 1 conserva las claves
+# de siempre (sin prefijo) para que producción siga idéntica; las demás llevan
+# "ag<id>:" delante. Ver app/core/agencia.py.
+
+
+def _agencia_de_contexto() -> int | None:
+    from app.core.agencia import id_agencia_actual
+
+    return id_agencia_actual()
+
+
+def clave_de_agencia(key: str) -> str:
+    agencia = _agencia_de_contexto()
+    if agencia is None or agencia == 1:
+        return key
+    return f"ag{agencia}:{key}"
+
+
+def _patrones_de_agencia(pattern: str) -> list[str]:
+    """Sin agencia en el contexto (procesos en segundo plano) se invalida la
+    clave en TODAS las agencias."""
+    if _agencia_de_contexto() is None:
+        return [pattern, f"ag*:{pattern}"]
+    return [clave_de_agencia(pattern)]
+
+
 def get_cached(key: str):
     """Nunca deja caer una petición por un problema de caché: un fallo se
     trata igual que un cache miss y quien llama va a la base de datos."""
     if not CACHE_ENABLED:
         return None
+    key = clave_de_agencia(key)
     valor = _local_get(key)
     if valor is not None:
         return valor
@@ -161,6 +190,7 @@ def set_cached(key: str, value, ttl_seconds: int = 600):
     sirvió bien desde la base de datos."""
     if not CACHE_ENABLED:
         return
+    key = clave_de_agencia(key)
     ttl = ttl_efectivo(ttl_seconds)
     if ttl <= 0:
         return
@@ -177,6 +207,11 @@ def delete_pattern(pattern: str):
     """Borra todas las keys que calcen con un patrón (ej. 'reservas:list:*'),
     en memoria local y en Redis. Si Redis no responde, lo viejo expira solo
     por su TTL."""
+    for patron in _patrones_de_agencia(pattern):
+        _borrar_patron(patron)
+
+
+def _borrar_patron(pattern: str) -> None:
     _local_delete_pattern(pattern)
     if not _redis_disponible():
         return
@@ -193,6 +228,7 @@ def reservar_clave_unica(key: str, ttl_seconds: int = 300) -> bool:
     estaba. Se usa como candado de idempotencia. Si Redis no responde
     devuelve True: la idempotencia es una defensa extra, nunca debe
     impedir la operación normal."""
+    key = clave_de_agencia(key)
     try:
         return bool(redis_client.set(key, "1", nx=True, ex=ttl_seconds))
     except Exception:

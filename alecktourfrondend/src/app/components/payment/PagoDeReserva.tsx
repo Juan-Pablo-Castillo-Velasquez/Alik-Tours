@@ -1,7 +1,6 @@
 import { CheckCircle2, CreditCard, Eye, EyeOff, Lock, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BRAND } from "../../config/brand";
 import { MetodoPagoGuardado, metodoPagoGuardadoService } from "../../services/metodoPagoGuardado.service";
 import { MetodoPago, pagoService, reservaService, PagoResponse } from "../../services/reserva.service";
 import { enlaceWhatsAppAgencia } from "../../utils/whatsapp";
@@ -13,6 +12,7 @@ import PayPalPayment from "./PayPalPayment";
 import { emptyNequiValue, isNequiValueValid, NequiPaymentValue, PaymentOutcome } from "./types";
 import { pesos } from "../reserva/ResumenCotizacion";
 import { METODO_STRIPE, useConfiguracionPagos } from "../../hooks/useConfiguracionPagos";
+import { nombreSitio } from "../../context/sitioIdentidad";
 
 interface Props {
   idReserva: number;
@@ -218,7 +218,7 @@ export default function PagoDeReserva({ idReserva, total, totalPagado, celularCl
         {stripeActivo
           ? "Con Nequi o PayPal no se realiza ningún cobro en línea: un asesor te contacta para indicarte cómo pagar. Con tarjeta pagas en la página segura de Stripe."
           : "Este sitio todavía no está conectado a una pasarela bancaria: al confirmar no se realiza ningún cobro. Tu reserva queda registrada y un asesor te contacta para indicarte cómo pagar."}{" "}
-        <a href={enlaceWhatsAppAgencia(`Hola ${BRAND.name}, quiero pagar mi reserva #${idReserva}.`)} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+        <a href={enlaceWhatsAppAgencia(`Hola ${nombreSitio()}, quiero pagar mi reserva #${idReserva}.`)} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
           Escríbenos por WhatsApp
         </a>
       </div>

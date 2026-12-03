@@ -3,9 +3,10 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Resena(Base):
+class Resena(DeAgencia, Base):
     __tablename__ = "resenas"
 
     id_resena = Column(Integer, primary_key=True, index=True)

@@ -2,11 +2,11 @@ import { ArrowRight, ChevronLeft, ChevronRight, Globe } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { BRAND } from "../config/brand";
+import { useSitio } from "../context/SitioContext";
+import { resolverUrlImagen } from "../context/sitioIdentidad";
+import BrandLogo from "./BrandLogo";
 import { Banner, bannerService, resolveImagenBanner } from "../services/banner.service";
 import AdornoTarjeta from "./temporada/AdornoTarjeta";
-
-const SITIO = BRAND.siteUrl.replace(/^https?:\/\//, "");
 
 const AUTO_AVANCE_MS = 6000;
 
@@ -19,6 +19,9 @@ export default function BannersPromocionales() {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
+  const { sitio } = useSitio();
+  // Dirección del sitio donde corre (la de cada agencia), sin "https://".
+  const SITIO = typeof window !== "undefined" ? window.location.host : "";
 
   useEffect(() => {
     let activo = true;
@@ -58,15 +61,19 @@ export default function BannersPromocionales() {
       <AdornoTarjeta tamano="lg" />
 
       <div className="absolute left-6 top-6 sm:left-10 sm:top-8 flex items-center gap-2.5 text-white">
-        <img
-          src={BRAND.logo}
-          alt=""
-          className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-white object-cover ring-2 ring-white/70"
-        />
+        {sitio.logo_url ? (
+          <img
+            src={resolverUrlImagen(sitio.logo_url)}
+            alt=""
+            className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-white object-cover ring-2 ring-white/70"
+          />
+        ) : (
+          <BrandLogo size={40} className="ring-2 ring-white/70" />
+        )}
         <div className="leading-tight">
-          <p className="text-sm sm:text-base font-extrabold tracking-tight">{BRAND.name}</p>
+          <p className="text-sm sm:text-base font-extrabold tracking-tight">{sitio.nombre_comercial}</p>
           <p className="text-[10px] sm:text-xs font-medium uppercase tracking-[0.18em] text-[var(--gold-surface)]">
-            {BRAND.slogan}
+            {sitio.eslogan}
           </p>
         </div>
       </div>

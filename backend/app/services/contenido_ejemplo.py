@@ -37,7 +37,7 @@ RESENAS = [
     (5, "El desayuno fue espectacular y el personal del hotel súper amable. Volveríamos sin pensarlo."),
     (4, "Muy buen hotel y excelente ubicación. La piscina se llena un poco en la tarde, pero lo recomiendo."),
     (5, "Viajamos con los niños y nos sentimos muy cómodos. La habitación familiar es amplia y limpia."),
-    (5, "La vista desde el balcón valía cada peso. Gracias Alik Tours por la recomendación."),
+    (5, "La vista desde el balcón valía cada peso. Gracias a la agencia por la recomendación."),
     (4, "Buena relación calidad-precio. El check-in fue rápido y nos dieron la habitación antes de tiempo."),
     (5, "Nuestra luna de miel fue mágica. Nos tenían una sorpresa en la habitación."),
     (5, "Reservar fue facilísimo y pagamos en cuotas con el asesor. Cero estrés."),
@@ -199,37 +199,49 @@ FOTOS_RESENA = [
 ]  # fmt: skip
 
 
-def borrar(conn) -> None:
-    """Quita todo el contenido de ejemplo (idempotente). Borra tabla por tabla
-    en vez de confiar en el ON DELETE CASCADE, para que funcione igual en
-    cualquier motor."""
-    publicaciones = "SELECT id_publicacion FROM publicaciones_comunidad WHERE es_ejemplo"
-    reservas = "SELECT id_reserva FROM reservas WHERE notas_internas = :m"
-    clientes = "SELECT id_cliente FROM clientes WHERE cedula LIKE 'DEMO-%'"
+def _agencia(id_agencia: int | None) -> int:
+    """Todo el contenido de ejemplo es de UNA agencia (la de la petición si
+    no se indica otra): estas consultas son de texto y no pasan por el
+    filtro central de app/core/agencia.py."""
+    if id_agencia is not None:
+        return id_agencia
+    from app.core.agencia import id_agencia_sql
+
+    return id_agencia_sql()
+
+
+def borrar(conn, id_agencia: int | None = None) -> None:
+    """Quita todo el contenido de ejemplo de la agencia (idempotente). Borra
+    tabla por tabla en vez de confiar en el ON DELETE CASCADE, para que
+    funcione igual en cualquier motor."""
+    ag = _agencia(id_agencia)
+    publicaciones = "SELECT id_publicacion FROM publicaciones_comunidad WHERE es_ejemplo AND id_agencia = :ag"
+    reservas = "SELECT id_reserva FROM reservas WHERE notas_internas = :m AND id_agencia = :ag"
+    clientes = "SELECT id_cliente FROM clientes WHERE cedula LIKE 'DEMO-%' AND id_agencia = :ag"
     for sql in (
         f"DELETE FROM comentarios_comunidad WHERE id_padre IS NOT NULL AND id_publicacion IN ({publicaciones})",
         f"DELETE FROM comentarios_comunidad WHERE id_publicacion IN ({publicaciones})",
         f"DELETE FROM imagenes_publicacion WHERE id_publicacion IN ({publicaciones})",
-        "DELETE FROM publicaciones_comunidad WHERE es_ejemplo",
+        "DELETE FROM publicaciones_comunidad WHERE es_ejemplo AND id_agencia = :ag",
         # Si alguien probó a pagar una reserva de ejemplo, se quita ese pago.
         f"DELETE FROM pagos WHERE id_reserva IN ({reservas})",
         f"DELETE FROM resenas WHERE id_reserva IN ({reservas})",
         f"DELETE FROM reserva_habitaciones WHERE id_reserva IN ({reservas})",
-        "DELETE FROM reservas WHERE notas_internas = :m",
+        "DELETE FROM reservas WHERE notas_internas = :m AND id_agencia = :ag",
         f"DELETE FROM clientes WHERE id_cliente IN ({clientes}) "
         "AND id_cliente NOT IN (SELECT id_cliente FROM reservas WHERE id_cliente IS NOT NULL)",
     ):
-        conn.execute(sa.text(sql), {"m": MARCA} if ":m" in sql else {})
+        conn.execute(sa.text(sql), {"m": MARCA, "ag": ag} if ":m" in sql else {"ag": ag})
 
 
-def _crear_perfiles(conn) -> list[int]:
+def _crear_perfiles(conn, ag: int) -> list[int]:
     ids = []
     for i, (nombre, apellido, ciudad) in enumerate(PERFILES, start=1):
         ids.append(
             conn.execute(
                 sa.text(
-                    "INSERT INTO clientes (nombre, apellido, cedula, correo, ciudad, pais) "
-                    "VALUES (:n, :a, :c, :e, :ci, 'Colombia') RETURNING id_cliente"
+                    "INSERT INTO clientes (nombre, apellido, cedula, correo, ciudad, pais, id_agencia) "
+                    "VALUES (:n, :a, :c, :e, :ci, 'Colombia', :ag) RETURNING id_cliente"
                 ),
                 {
                     "n": nombre,
@@ -237,24 +249,32 @@ def _crear_perfiles(conn) -> list[int]:
                     "c": f"DEMO-{i:03d}",
                     "e": f"demo{i:02d}@demo.aliktours.test",
                     "ci": ciudad,
+                    "ag": ag,
                 },
             ).scalar_one()
         )
     return ids
 
 
-def sembrar(conn) -> dict:
-    """Crea el contenido de ejemplo. Llamar después de borrar() para no duplicar."""
-    clientes = _crear_perfiles(conn)
+def sembrar(conn, id_agencia: int | None = None) -> dict:
+    """Crea el contenido de ejemplo de la agencia. Llamar después de borrar()
+    para no duplicar."""
+    ag = _agencia(id_agencia)
+    clientes = _crear_perfiles(conn, ag)
     habitaciones = conn.execute(
         sa.text(
             "SELECT h.id_habitacion, h.id_hotel, h.precio_noche FROM habitaciones h "
-            "JOIN hoteles o ON o.id_hotel = h.id_hotel WHERE o.publicado ORDER BY h.id_hotel, h.id_habitacion"
-        )
+            "JOIN hoteles o ON o.id_hotel = h.id_hotel WHERE o.publicado AND o.id_agencia = :ag "
+            "ORDER BY h.id_hotel, h.id_habitacion"
+        ),
+        {"ag": ag},
     ).all()
     if not habitaciones:
         raise ValueError("No hay habitaciones publicadas para reseñar.")
-    equipo = conn.execute(sa.text("SELECT id_usuario FROM usuarios WHERE id_empleado IS NOT NULL ORDER BY 1")).scalar()
+    equipo = conn.execute(
+        sa.text("SELECT id_usuario FROM usuarios WHERE id_empleado IS NOT NULL AND id_agencia = :ag ORDER BY 1"),
+        {"ag": ag},
+    ).scalar()
 
     rnd = random.Random(2026)
     hoy = dt.date.today()
@@ -273,17 +293,17 @@ def sembrar(conn) -> dict:
         id_reserva = conn.execute(
             sa.text(
                 "INSERT INTO reservas (id_cliente, fecha_inicio, fecha_fin, numero_personas, estado, canal_origen, "
-                "tipo_producto, adultos, ninos, infantes, notas_internas) VALUES "
-                "(:c, :i, :f, 2, 'finalizada', 'web', 'hotel', 2, 0, 0, :m) RETURNING id_reserva"
+                "tipo_producto, adultos, ninos, infantes, notas_internas, id_agencia) VALUES "
+                "(:c, :i, :f, 2, 'finalizada', 'web', 'hotel', 2, 0, 0, :m, :ag) RETURNING id_reserva"
             ),
-            {"c": id_cliente, "i": checkin, "f": checkout, "m": MARCA},
+            {"c": id_cliente, "i": checkin, "f": checkout, "m": MARCA, "ag": ag},
         ).scalar_one()
         conn.execute(
             sa.text(
                 "INSERT INTO reserva_habitaciones (id_reserva, id_habitacion, fecha_checkin, fecha_checkout, "
-                "precio_acordado) VALUES (:r, :h, :i, :f, :p)"
+                "precio_acordado, id_agencia) VALUES (:r, :h, :i, :f, :p, :ag)"
             ),
-            {"r": id_reserva, "h": hab.id_habitacion, "i": checkin, "f": checkout, "p": hab.precio_noche},
+            {"r": id_reserva, "h": hab.id_habitacion, "i": checkin, "f": checkout, "p": hab.precio_noche, "ag": ag},
         )
         calificacion, comentario = RESENAS[i]
         fecha = dt.datetime.combine(checkout + dt.timedelta(days=2), dt.time(18, 30))
@@ -291,13 +311,13 @@ def sembrar(conn) -> dict:
         conn.execute(
             sa.text(
                 "INSERT INTO resenas (id_reserva, id_cliente, id_hotel, calificacion, comentario, foto_url, "
-                "fecha_creacion, visible, respuesta_agencia, fecha_respuesta, es_ejemplo) "
-                "VALUES (:r, :c, :h, :cal, :com, :foto, :fecha, true, :resp, :fresp, true)"
+                "fecha_creacion, visible, respuesta_agencia, fecha_respuesta, es_ejemplo, id_agencia) "
+                "VALUES (:r, :c, :h, :cal, :com, :foto, :fecha, true, :resp, :fresp, true, :ag)"
             ),
             {
                 "r": id_reserva, "c": id_cliente, "h": hab.id_hotel, "cal": calificacion, "com": comentario,
                 "foto": U(FOTOS_RESENA[i % len(FOTOS_RESENA)]) if i % 3 == 0 else None, "fecha": fecha,
-                "resp": respuesta, "fresp": fecha + dt.timedelta(hours=20) if respuesta else None,
+                "resp": respuesta, "fresp": fecha + dt.timedelta(hours=20) if respuesta else None, "ag": ag,
             },
         )  # fmt: skip
 
@@ -305,11 +325,12 @@ def sembrar(conn) -> dict:
         return conn.execute(
             sa.text(
                 "INSERT INTO comentarios_comunidad (id_publicacion, id_cliente, id_usuario_equipo, id_padre, "
-                "contenido, oculto, fecha_creacion) VALUES (:p, :c, :e, :padre, :t, false, :f) RETURNING id_comentario"
+                "contenido, oculto, fecha_creacion, id_agencia) VALUES (:p, :c, :e, :padre, :t, false, :f, :ag) "
+                "RETURNING id_comentario"
             ),
             {
                 "p": id_pub, "c": None if es_equipo else autor, "e": equipo if es_equipo else None,
-                "padre": padre, "t": texto, "f": fecha,
+                "padre": padre, "t": texto, "f": fecha, "ag": ag,
             },
         ).scalar_one()  # fmt: skip
 
@@ -321,9 +342,16 @@ def sembrar(conn) -> dict:
         return t.strip().lower()
 
     paquetes = conn.execute(
-        sa.text("SELECT id_paquete, destino_ciudad FROM paquetes WHERE activo IS NOT FALSE ORDER BY id_paquete")
+        sa.text(
+            "SELECT id_paquete, destino_ciudad FROM paquetes WHERE activo IS NOT FALSE AND id_agencia = :ag "
+            "ORDER BY id_paquete"
+        ),
+        {"ag": ag},
     ).all()
-    hoteles_pub = conn.execute(sa.text("SELECT id_hotel, ciudad FROM hoteles WHERE publicado ORDER BY id_hotel")).all()
+    hoteles_pub = conn.execute(
+        sa.text("SELECT id_hotel, ciudad FROM hoteles WHERE publicado AND id_agencia = :ag ORDER BY id_hotel"),
+        {"ag": ag},
+    ).all()
 
     def _viaje(destino: str) -> tuple[int | None, int | None]:
         d = _norm(destino)
@@ -341,8 +369,8 @@ def sembrar(conn) -> dict:
         id_pub = conn.execute(
             sa.text(
                 "INSERT INTO publicaciones_comunidad (id_cliente, titulo, contenido, calificacion, destino, estado, "
-                "fecha_creacion, fecha_moderacion, es_ejemplo, id_paquete, id_hotel) "
-                "VALUES (:c, :t, :co, :cal, :d, 'aprobada', :f, :f, true, :pq, :h) RETURNING id_publicacion"
+                "fecha_creacion, fecha_moderacion, es_ejemplo, id_paquete, id_hotel, id_agencia) "
+                "VALUES (:c, :t, :co, :cal, :d, 'aprobada', :f, :f, true, :pq, :h, :ag) RETURNING id_publicacion"
             ),
             {
                 "c": autor,
@@ -353,12 +381,15 @@ def sembrar(conn) -> dict:
                 "f": fecha,
                 "pq": _viaje(destino)[0],
                 "h": _viaje(destino)[1],
+                "ag": ag,
             },  # fmt: skip
         ).scalar_one()
         for orden, foto in enumerate(fotos):
             conn.execute(
-                sa.text("INSERT INTO imagenes_publicacion (id_publicacion, url, orden) VALUES (:p, :u, :o)"),
-                {"p": id_pub, "u": U(foto), "o": orden},
+                sa.text(
+                    "INSERT INTO imagenes_publicacion (id_publicacion, url, orden, id_agencia) VALUES (:p, :u, :o, :ag)"
+                ),
+                {"p": id_pub, "u": U(foto), "o": orden, "ag": ag},
             )
         otros = [c for c in clientes if c != autor]
         hora = fecha

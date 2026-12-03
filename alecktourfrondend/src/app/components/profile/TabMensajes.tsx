@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import EncabezadoTab from "./EncabezadoTab";
 import { EnlaceAdjunto, ImagenAdjunto } from "../shared/AdjuntoChat";
+import ImageLightbox from "../ui/ImageLightbox";
 import {
   CalendarDays,
   ChevronUp,
@@ -16,7 +17,6 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { resolveFotoUrl, inputCls } from "../admin/types";
 import {
   MENSAJE_CONTENIDO_MAX_LENGTH,
@@ -27,6 +27,8 @@ import {
 } from "../../services/mensajeChat.service";
 import type { ReservaResponse } from "../../data/reservaTypes";
 import { fmt } from "./TabReservas/utils";
+import NombreAgencia from "../marca/NombreAgencia";
+import { nombreSitio } from "../../context/sitioIdentidad";
 
 // Chat privado con el equipo de Alik Tours -- un solo hilo continuo (no uno
 // por reserva); cualquier admin puede responder. Solo polling cada 5s
@@ -217,7 +219,7 @@ export default function TabMensajes({ reservas = [], reservaIdInicial = null }: 
                   <MessageCircle className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" />
                   <h3 className="text-base font-bold text-foreground tracking-tight">Aún no tienes mensajes</h3>
                   <p className="text-sm text-muted-foreground max-w-xs mx-auto mt-1 mb-4">
-                    Cuéntanos qué necesitas -- te responderá el equipo de Alik Tours.
+                    Cuéntanos qué necesitas -- te responderá el equipo de <NombreAgencia />.
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-2 max-w-sm">
                     {CATEGORIAS_INICIALES.map(({ icon: Icon, label, texto: textoPlantilla }) => (
@@ -256,7 +258,7 @@ export default function TabMensajes({ reservas = [], reservaIdInicial = null }: 
                     <div key={m.id_mensaje} className={`flex ${m.remitente_tipo === "cliente" ? "justify-end" : "justify-start"}`}>
                       <div className="max-w-[80%] sm:max-w-[70%] flex flex-col gap-1">
                         {m.remitente_tipo === "admin" && (
-                          <span className="text-[11px] text-muted-foreground px-1">{m.remitente_nombre ?? "Alik Tours"}</span>
+                          <span className="text-[11px] text-muted-foreground px-1">{m.remitente_nombre ?? nombreSitio()}</span>
                         )}
                         <div
                           className={`rounded-2xl px-3.5 py-2.5 ${
@@ -373,6 +375,7 @@ export default function TabMensajes({ reservas = [], reservaIdInicial = null }: 
               </button>
               <div className="flex-1 flex flex-col gap-1">
                 <textarea maxLength={2000}
+                  aria-label="Escribe tu mensaje"
                   ref={textareaRef}
                   value={texto}
                   onChange={(e) => setTexto(e.target.value)}
@@ -406,19 +409,14 @@ export default function TabMensajes({ reservas = [], reservaIdInicial = null }: 
         )}
       </div>
 
-      <AnimatePresence>
-        {imagenAmpliada && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-6 cursor-zoom-out"
-            onClick={() => setImagenAmpliada(undefined)}
-          >
-            <img src={imagenAmpliada} alt="Captura ampliada" className="max-w-full max-h-full rounded-lg" />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Captura ampliada: el visor común (Escape, foco atrapado y de vuelta). */}
+      <ImageLightbox
+        images={imagenAmpliada ? [imagenAmpliada] : []}
+        index={imagenAmpliada ? 0 : null}
+        onClose={() => setImagenAmpliada(undefined)}
+        onIndexChange={() => {}}
+        alt="Captura ampliada"
+      />
     </div>
   );
 }

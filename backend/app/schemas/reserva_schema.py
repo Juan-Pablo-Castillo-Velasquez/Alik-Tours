@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
@@ -688,6 +689,24 @@ class ReembolsoResponse(BaseModel):
     fecha_resolucion: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CrearReembolsoRequest(BaseModel):
+    """Reembolso manual desde el panel. Sin monto = todo lo que queda por
+    reembolsar del pago (reembolso total)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    monto: Decimal | None = Field(None, gt=0, max_digits=14, decimal_places=2)
+    motivo: str = Field(..., min_length=5, max_length=200)
+
+
+class ResumenReembolsoPago(BaseModel):
+    id_pago: int
+    monto_pago: float
+    reembolsado: float
+    disponible: float
+    reembolsos: list[ReembolsoResponse] = []
 
 
 class EjecutarReembolsoRequest(BaseModel):

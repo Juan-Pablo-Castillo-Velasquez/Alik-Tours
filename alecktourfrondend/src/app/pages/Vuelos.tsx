@@ -43,6 +43,8 @@ import {
   OrdenVuelos,
   vueloService,
 } from "../services/vuelo.service";
+import NombreAgencia from "../components/marca/NombreAgencia";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 export function fechaVuelo(iso?: string | null) {
   if (!iso) return "";
@@ -314,7 +316,7 @@ export default function Vuelos() {
   useSeoMeta({
     title: "Vuelos",
     description:
-      "Ofertas de vuelos nacionales e internacionales gestionadas por Alik Tours: compara rutas, fechas, aerolíneas y precios y reserva en línea.",
+      `Ofertas de vuelos nacionales e internacionales gestionadas por ${nombreSitio()}: compara rutas, fechas, aerolíneas y precios y reserva en línea.`,
     path: "/vuelos",
   });
 
@@ -825,7 +827,7 @@ export default function Vuelos() {
 
           <p className="mt-8 flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            Son ofertas gestionadas por Alik Tours con lo que confirma cada aerolínea; no es disponibilidad en tiempo real. Los horarios que no
+            Son ofertas gestionadas por <NombreAgencia /> con lo que confirma cada aerolínea; no es disponibilidad en tiempo real. Los horarios que no
             aparecen los confirma la aerolínea antes de emitir.
           </p>
         </div>

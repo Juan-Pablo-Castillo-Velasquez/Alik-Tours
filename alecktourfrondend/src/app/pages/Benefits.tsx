@@ -2,6 +2,7 @@ import { Award, Crown, Gift, Plane, Sparkles, Star, TrendingUp, Zap } from "luci
 import { motion } from "motion/react";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
+import NombreAgencia from "../components/marca/NombreAgencia";
 
 export default function Benefits() {
   const benefits = [
@@ -75,6 +76,7 @@ export default function Benefits() {
     <>
       <div className="min-h-screen bg-background transition-colors duration-300">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
@@ -101,7 +103,7 @@ export default function Benefits() {
               </motion.div>
 
               <h1 className="text-6xl font-bold mb-6 tracking-tight">
-                Alik Tours Rewards
+                <NombreAgencia /> Rewards
               </h1>
               <p className="text-2xl text-primary-foreground/90 max-w-3xl mx-auto font-light">
                 Viaja más, ahorra más. Gana puntos en cada viaje y disfruta de beneficios exclusivos
@@ -118,7 +120,7 @@ export default function Benefits() {
               <div>
                 <p className="font-semibold text-foreground text-sm">Próximamente</p>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Alik Tours Rewards todavía no está activo. Lo de abajo es un adelanto de cómo
+                  <NombreAgencia /> Rewards todavía no está activo. Lo de abajo es un adelanto de cómo
                   funcionará — por ahora ninguna reserva acumula puntos ni existen niveles reales.
                 </p>
               </div>
@@ -237,7 +239,7 @@ export default function Benefits() {
                 ¿Quieres ser de los primeros en enterarte?
               </h2>
               <p className="text-xl mb-8 text-primary-foreground/90 font-light max-w-2xl mx-auto">
-                Crea tu cuenta y te avisaremos en cuanto Alik Tours Rewards esté disponible.
+                Crea tu cuenta y te avisaremos en cuanto <NombreAgencia /> Rewards esté disponible.
               </p>
               <motion.a
                 whileHover={{ scale: 1.05 }}
@@ -250,6 +252,7 @@ export default function Benefits() {
             </motion.div>
           </div>
         </section>
+        </main>
       </div>
       <Footer />
     </>

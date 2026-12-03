@@ -7,6 +7,7 @@ import { tituloReserva } from "../../utils/reservaPresentacion";
 import { toast } from "sonner";
 import { comunidadService, duracionVideo, LIMITES_COMUNIDAD, PublicacionComunidad } from "../../services/comunidad.service";
 import ModalBackdrop from "../ui/ModalBackdrop";
+import { propsDialogo, useDialogo } from "../../hooks/useDialogo";
 import Estrellas from "./Estrellas";
 import ContadorCaracteres from "../ui/ContadorCaracteres";
 
@@ -144,19 +145,22 @@ export default function PublicarModal({ abierto, onCerrar, onPublicada }: Props)
     }
   };
 
+  // Foco atrapado, Escape, foco de vuelta y scroll bloqueado (WCAG 2.1.2 / 2.4.3).
+  const refDialogo = useDialogo<HTMLDivElement>({ abierto, onCerrar: cerrar, cerrarConEscape: !enviando });
+
   if (!abierto) return null;
 
   return (
     <ModalBackdrop zIndex={200} onClick={cerrar}>
+      <div ref={refDialogo} {...propsDialogo("publicar-titulo")} className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
       <form
         onSubmit={enviar}
-        onClick={(e) => e.stopPropagation()}
         className="bg-card text-card-foreground w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-border shadow-2xl p-5 sm:p-6 space-y-4"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold">Comparte tu experiencia</h2>
+          <h2 id="publicar-titulo" className="text-lg font-bold">Comparte tu experiencia</h2>
           <button type="button" onClick={cerrar} className="p-1.5 rounded-lg hover:bg-muted" aria-label="Cerrar">
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden />
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -164,7 +168,7 @@ export default function PublicarModal({ abierto, onCerrar, onPublicada }: Props)
           tu apellido.
         </p>
 
-        {error && <p className="rounded-xl bg-destructive/10 text-destructive text-sm px-3 py-2">{error}</p>}
+        {error && <p role="alert" className="rounded-xl bg-destructive/10 text-destructive text-sm px-3 py-2">{error}</p>}
 
         <div>
           <label htmlFor="pub-titulo" className="text-xs font-semibold text-muted-foreground">Título</label>
@@ -212,14 +216,16 @@ export default function PublicarModal({ abierto, onCerrar, onPublicada }: Props)
         </div>
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-border text-sm cursor-pointer hover:border-primary/50">
-            <Video className="w-4 h-4 text-primary" /> Video (máx. 60 s)
-            <input type="file" accept="video/mp4,video/quicktime,video/webm" className="hidden"
+          {/* El input va oculto solo a la vista (sr-only), no con display:none:
+              así se alcanza con Tab y el anillo de foco se ve en la etiqueta. */}
+          <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-border text-sm cursor-pointer hover:border-primary/50 focus-within:ring-2 focus-within:ring-ring">
+            <Video className="w-4 h-4 text-primary" aria-hidden /> Video (máx. 60 s)
+            <input type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only"
               onChange={(e) => { elegirVideo(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
-          <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-border text-sm cursor-pointer hover:border-primary/50">
-            <ImagePlus className="w-4 h-4 text-primary" /> Fotos (hasta 4)
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden"
+          <label className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-border text-sm cursor-pointer hover:border-primary/50 focus-within:ring-2 focus-within:ring-ring">
+            <ImagePlus className="w-4 h-4 text-primary" aria-hidden /> Fotos (hasta 4)
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only"
               onChange={(e) => { elegirFotos(e.target.files); e.target.value = ""; }} />
           </label>
         </div>
@@ -248,7 +254,7 @@ export default function PublicarModal({ abierto, onCerrar, onPublicada }: Props)
 
         <button type="submit" disabled={enviando}
           className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm disabled:opacity-60 inline-flex items-center justify-center gap-2">
-          {enviando && <Loader2 className="w-4 h-4 animate-spin" />}
+          {enviando && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
           {enviando
             ? progreso > 0 && progreso < 100
               ? `Subiendo ${video ? "video" : "fotos"}... ${progreso}%`
@@ -256,6 +262,7 @@ export default function PublicarModal({ abierto, onCerrar, onPublicada }: Props)
             : "Enviar a revisión"}
         </button>
       </form>
+      </div>
     </ModalBackdrop>
   );
 }

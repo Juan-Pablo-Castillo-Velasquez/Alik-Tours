@@ -58,6 +58,7 @@ from app.schemas.comunidad_schema import (
     VideoAgenciaUpdate,
 )
 from app.services import contenido_ejemplo
+from app.services.marca import obtener_marca
 from app.services.notificacion_service import crear_notificacion
 
 router = APIRouter(prefix="/api/comunidad", tags=["Comunidad"])
@@ -85,7 +86,9 @@ def _ahora() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-NOMBRE_EQUIPO = "Alik Tours · Equipo"
+def nombre_equipo() -> str:
+    """Firma de los comentarios del equipo: el nombre de la agencia (Sitio web)."""
+    return f"{obtener_marca().nombre} · Equipo"
 
 
 def _usuario(valor) -> Usuario | None:
@@ -118,7 +121,7 @@ def _autor(db: Session, cliente) -> AutorComunidad:
     """'Nombre A.' + foto de perfil. Nunca expone apellido completo, cédula
     ni correo del cliente en una página pública."""
     if not cliente:
-        return AutorComunidad(nombre="Viajero Alik Tours")
+        return AutorComunidad(nombre=f"Viajero {obtener_marca(db).nombre}")
     inicial = f" {cliente.apellido[0]}." if cliente.apellido else ""
     usuario = db.query(Usuario).filter(Usuario.id_cliente == cliente.id_cliente).first()
     return AutorComunidad(nombre=f"{cliente.nombre}{inicial}", foto=usuario.foto_perfil if usuario else None)
@@ -133,7 +136,7 @@ def _es_mio(c: ComentarioComunidad, viewer: Usuario | None) -> bool:
 
 
 def _comentario(db: Session, c: ComentarioComunidad, viewer: Usuario | None = None) -> ComentarioResponse:
-    autor = AutorComunidad(nombre=NOMBRE_EQUIPO, es_equipo=True) if c.id_cliente is None else _autor(db, c.cliente)
+    autor = AutorComunidad(nombre=nombre_equipo(), es_equipo=True) if c.id_cliente is None else _autor(db, c.cliente)
     return ComentarioResponse(
         id_comentario=c.id_comentario,
         id_publicacion=c.id_publicacion,

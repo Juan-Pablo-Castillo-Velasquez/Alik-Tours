@@ -1,5 +1,5 @@
-import jsPDF from "jspdf";
-import { BRAND } from "../../config/brand";
+import { obtenerSitio } from "../../context/sitioIdentidad";
+import { cargarLogoPdf, lineasEmisor } from "../../utils/marcaPdf";
 import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { ClienteResponse } from "../../services/cliente.service";
@@ -38,6 +38,9 @@ export default function ComprobantePDF({ reservaId, clienteData, compacto = fals
     detalle: ReservaDetail,
     pagos: PagoResponse[] = [],
   ) => {
+    // jsPDF se descarga solo al pedir el PDF (no pesa en la carga del perfil).
+    const sitio = obtenerSitio();
+    const [{ jsPDF }, logo] = await Promise.all([import("jspdf"), cargarLogoPdf(sitio.logo_url)]);
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
@@ -53,14 +56,20 @@ export default function ComprobantePDF({ reservaId, clienteData, compacto = fals
     doc.setFillColor(201, 162, 39); // --chart-2 Dorado de Contraste #C9A227
     doc.rect(0, 37, W, 3, "F");
 
+    const textoX = logo ? margin + 18 : margin;
+    if (logo) {
+      doc.setFillColor(255, 255, 255);
+      doc.circle(margin + 7, 15, 8, "F");
+      doc.addImage(logo.dataUrl, logo.formato, margin + 1, 9, 12, 12);
+    }
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(22);
-    doc.text(BRAND.name, margin, 16);
+    doc.setFontSize(20);
+    doc.text(sitio.nombre_comercial, textoX, 16, { maxWidth: 100 });
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(BRAND.slogan.toUpperCase(), margin, 21);
+    if (sitio.eslogan) doc.text(sitio.eslogan.toUpperCase(), textoX, 21);
     doc.text(
       `Emisión: ${new Date().toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" })}`,
       margin,
@@ -316,7 +325,7 @@ export default function ComprobantePDF({ reservaId, clienteData, compacto = fals
       244,
       { maxWidth: W - margin * 2 },
     );
-    doc.text(`${BRAND.name} · RNT ${BRAND.rnt}`, margin, 249);
+    lineasEmisor(sitio).forEach((linea, i) => doc.text(linea, margin, 249 + i * 4, { maxWidth: W - margin * 2 }));
 
     // Barra de cierre en gris profundo elegante (evitando negro plano)
     doc.setFillColor(46, 46, 46); // #2E2E2E
@@ -326,7 +335,7 @@ export default function ComprobantePDF({ reservaId, clienteData, compacto = fals
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.text(
-      "¡Gracias por confiar en Alik Tours para descubrir el mundo!",
+      `¡Gracias por confiar en ${sitio.nombre_comercial} para descubrir el mundo!`,
       W / 2,
       281,
       { align: "center" },
@@ -336,7 +345,7 @@ export default function ComprobantePDF({ reservaId, clienteData, compacto = fals
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7);
     doc.text(
-      `Atención: ${BRAND.telefono}  |  ${BRAND.siteUrl.replace("https://", "")}`,
+      [sitio.telefono && `Atención: ${sitio.telefono}`, sitio.email_contacto, window.location.host].filter(Boolean).join("  |  "),
       W / 2,
       286,
       { align: "center" },

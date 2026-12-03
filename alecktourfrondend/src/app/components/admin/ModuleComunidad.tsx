@@ -284,8 +284,8 @@ export default function ModuleComunidad() {
                   )}
                   {p.imagenes.length > 0 && (
                     <div className="grid grid-cols-4 gap-0.5">
-                      {p.imagenes.map((u) => (
-                        <a key={u} href={resolveMediaComunidad(u)} target="_blank" rel="noopener noreferrer">
+                      {p.imagenes.map((u, i) => (
+                        <a key={u} href={resolveMediaComunidad(u)} target="_blank" rel="noopener noreferrer" aria-label={`Abrir foto ${i + 1} en otra pestaña`}>
                           <img src={resolveMediaComunidad(u)} alt="" className="w-full aspect-square object-cover" />
                         </a>
                       ))}

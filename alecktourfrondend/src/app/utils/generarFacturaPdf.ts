@@ -1,5 +1,6 @@
-import { jsPDF } from "jspdf";
-import { BRAND } from "../config/brand";
+import { obtenerSitio } from "../context/sitioIdentidad";
+import type { Sitio } from "../services/sitio.service";
+import { cargarLogoPdf, lineasEmisor } from "./marcaPdf";
 
 // Antes importaba Pago/Reserva/Cliente de admin/types.ts -- funcionaba
 // mientras el único llamador era ModulePagos.tsx (admin), pero esos tipos
@@ -65,21 +66,35 @@ function formatFecha(iso?: string): string {
 // de verdad. numero_factura viene del backend (ver Pago.numero_factura);
 // si el pago todavía no está 'pagado' no debería llamarse esta función
 // (el botón que la dispara solo aparece cuando numero_factura existe).
-export function generarFacturaPdf(pago: FacturaPago, reserva?: FacturaReserva, cliente?: FacturaCliente): void {
+//
+// Emisor: la identidad del sitio ("Sitio web": logo, nombre, razón social,
+// NIT, RNT, contacto). jsPDF (~350 KB) se descarga solo al generar el PDF.
+export async function generarFacturaPdf(
+  pago: FacturaPago,
+  reserva?: FacturaReserva,
+  cliente?: FacturaCliente,
+  sitio: Sitio = obtenerSitio(),
+): Promise<void> {
+  const [{ jsPDF }, logo] = await Promise.all([import("jspdf"), cargarLogoPdf(sitio.logo_url)]);
   const doc = new jsPDF();
   const marginX = 20;
   let y = 22;
+  const textoX = logo ? marginX + 20 : marginX;
+
+  if (logo) doc.addImage(logo.dataUrl, logo.formato, marginX, 12, 16, 16);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(20);
+  doc.setFontSize(18);
   doc.setTextColor(...GOLD);
-  doc.text(BRAND.name, marginX, y);
+  doc.text(sitio.nombre_comercial, textoX, y, { maxWidth: 100 });
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
+  doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
-  y += 7;
-  doc.text(`Agencia de viajes · RNT ${BRAND.rnt} · ${BRAND.telefono}`, marginX, y);
+  for (const linea of lineasEmisor(sitio)) {
+    y += 5;
+    doc.text(linea, textoX, y, { maxWidth: 110 });
+  }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
@@ -93,7 +108,7 @@ export function generarFacturaPdf(pago: FacturaPago, reserva?: FacturaReserva, c
   doc.setTextColor(...MUTED);
   doc.text(`Fecha de pago: ${formatFecha(pago.fecha_pago)}`, 190, 29, { align: "right" });
 
-  y += 12;
+  y += 9;
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.6);
   doc.line(marginX, y, 190, y);
@@ -164,7 +179,7 @@ export function generarFacturaPdf(pago: FacturaPago, reserva?: FacturaReserva, c
   doc.setFontSize(8);
   doc.setTextColor(160, 160, 160);
   doc.text(
-    "Comprobante de pago generado a partir del registro de la transacción en Alik Tours. NO es una factura electrónica de venta (DIAN).",
+    `Comprobante de pago generado a partir del registro de la transacción en ${sitio.nombre_comercial}. NO es una factura electrónica de venta (DIAN).`,
     marginX, 280, { maxWidth: 170 },
   );
 

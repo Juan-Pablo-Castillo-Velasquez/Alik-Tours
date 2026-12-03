@@ -20,7 +20,7 @@ type Estado = typeof ESTADOS[number];
 type EstadoFilter = "todos" | Estado;
 
 const ESTADO_STYLES: Record<Estado, string> = {
-  nuevo: "bg-gold/15 text-gold",
+  nuevo: "bg-gold/15 text-[var(--gold-texto)]",
   contactado: "bg-primary/15 text-primary",
   cerrado: "bg-success/15 text-success",
   descartado: "bg-muted text-muted-foreground",

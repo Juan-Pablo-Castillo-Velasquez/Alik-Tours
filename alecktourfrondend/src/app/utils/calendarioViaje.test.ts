@@ -22,6 +22,14 @@ describe("icsDeViaje", () => {
   it("escapa comas y lleva el código de la reserva", () => {
     expect(ics).toContain("SUMMARY:Viaje a Cartagena\\, Resort Sol y Arena");
     expect(ics).toContain("LOCATION:Av. Marítima 45\\, Cartagena");
-    expect(ics).toContain("UID:AT-000014@aliktours");
+    expect(ics).toContain("UID:AT-000014@alik-tours");
+  });
+
+  it("lleva el nombre de la agencia del sitio", () => {
+    const otra = icsDeViaje({ codigo: "AT-1", titulo: "Viaje", fechaInicio: "2026-12-20", fechaFin: "2026-12-21" }, new Date(), "Agencia Demo");
+    expect(otra).toContain("PRODID:-//Agencia Demo//Reservas//ES");
+    expect(otra).toContain("UID:AT-1@agencia-demo");
+    expect(otra).toContain("DESCRIPTION:Reserva AT-1 en Agencia Demo");
+    expect(otra).not.toContain("Alik");
   });
 });

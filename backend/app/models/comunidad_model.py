@@ -12,11 +12,12 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 ESTADOS_PUBLICACION = ("pendiente", "aprobada", "rechazada", "oculta")
 
 
-class PublicacionComunidad(Base):
+class PublicacionComunidad(DeAgencia, Base):
     __tablename__ = "publicaciones_comunidad"
 
     id_publicacion = Column(Integer, primary_key=True, index=True)
@@ -64,7 +65,7 @@ class PublicacionComunidad(Base):
     )
 
 
-class ImagenPublicacion(Base):
+class ImagenPublicacion(DeAgencia, Base):
     __tablename__ = "imagenes_publicacion"
 
     id_imagen = Column(Integer, primary_key=True, index=True)
@@ -77,7 +78,7 @@ class ImagenPublicacion(Base):
     publicacion = relationship("PublicacionComunidad", back_populates="imagenes")
 
 
-class ComentarioComunidad(Base):
+class ComentarioComunidad(DeAgencia, Base):
     """Comentario en una publicación de un cliente O en un video de la
     agencia (exactamente uno de los dos). Lo escribe un cliente o alguien
     del equipo (admin/asesor): el equipo responde con el nombre de la
@@ -111,7 +112,7 @@ class ComentarioComunidad(Base):
     cliente = relationship("Cliente")
 
 
-class VideoAgencia(Base):
+class VideoAgencia(DeAgencia, Base):
     """Videos propios de Alik Tours (sección "Lo que hacemos")."""
 
     __tablename__ = "videos_agencia"

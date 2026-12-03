@@ -4,29 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Título SEO -->
-    <title>Alik Tours | Agencia de Viajes en Colombia · RNT 224224</title>
+    <!-- Título SEO. El nombre (token NOMBRE_SITIO entre signos %) lo pone el build (VITE_NOMBRE_SITIO, valor por
+       defecto en scripts/marca-html.mjs) y en ejecución sitioIdentidad.ts lo cambia por
+       el nombre guardado en "Sitio web". Ver scripts/marca-html.mjs. -->
+    <title>%NOMBRE_SITIO% | Agencia de Viajes</title>
 
     <!-- Descripción SEO (~160 caracteres: lo que Google muestra completo) -->
     <meta
       name="description"
-      content="Alik Tours, agencia de viajes en Colombia (RNT 224224): paquetes nacionales e internacionales, hoteles y viajes a tu medida con asesoría humana y pago por abonos."
+      content="%NOMBRE_SITIO%, agencia de viajes: paquetes nacionales e internacionales, hoteles y viajes a tu medida con asesoría humana y pago por abonos."
     />
 
     <!-- Keywords -->
     <meta
       name="keywords"
-      content="Alik Tours, aliktours, agencia de viajes, agencia de viajes Colombia, paquetes turísticos, viajes nacionales, viajes internacionales, hoteles, viajes personalizados, RNT 224224"
+      content="%NOMBRE_SITIO%, agencia de viajes, paquetes turísticos, viajes nacionales, viajes internacionales, hoteles, viajes personalizados"
     />
 
     <!-- Robots -->
     <meta name="robots" content="index, follow" />
 
-    <!-- Autor: creador y fundador de la agencia -->
+    <!-- Autor: creador y fundador de la agencia por defecto -->
+    <!--marca-por-defecto-->
     <meta name="author" content="Juan Pablo Castillo Velásquez" />
     <meta name="creator" content="Juan Pablo Castillo Velásquez" />
-    <meta name="publisher" content="Alik Tours" />
-    <meta name="application-name" content="Alik Tours" />
+    <!--/marca-por-defecto-->
+    <meta name="publisher" content="%NOMBRE_SITIO%" />
+    <meta name="application-name" content="%NOMBRE_SITIO%" />
+    <meta name="apple-mobile-web-app-title" content="%NOMBRE_SITIO%" />
 
     <!-- Canonical -->
     <link rel="canonical" href="https://alik-tours.vercel.app/" />
@@ -35,17 +40,17 @@
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
-      content="Alik Tours · Agencia de viajes en Colombia · Viajar Para Vivir"
+      content="%NOMBRE_SITIO% · Agencia de viajes"
     />
     <meta
       property="og:description"
-      content="Viajar para vivir ✈️ Paquetes, hoteles y viajes a tu medida por Colombia y el mundo. Asesoría humana antes, durante y después del viaje, y pago por abonos. RNT 224224."
+      content="Paquetes, hoteles y viajes a tu medida por Colombia y el mundo. Asesoría humana antes, durante y después del viaje, y pago por abonos."
     />
     <meta property="og:url" content="https://alik-tours.vercel.app/" />
-    <meta property="og:site_name" content="Alik Tours" />
+    <meta property="og:site_name" content="%NOMBRE_SITIO%" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Tres amigos con gorros de Navidad celebrando: Esta Navidad, viaja con quienes más quieres. Alik Tours, RNT 224224" />
+    <meta property="og:image:alt" content="Tres amigos con gorros de Navidad celebrando: Esta Navidad, viaja con quienes más quieres. %NOMBRE_SITIO%" />
     <meta property="og:locale" content="es_CO" />
     <!-- Imagen de temporada (Navidad). Al terminar la temporada, volver a
          /og-image.jpg (el logo) aquí, en twitter:image y en el sitemap. -->
@@ -58,13 +63,13 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="Alik Tours · Agencia de viajes en Colombia · Viajar Para Vivir"
+      content="%NOMBRE_SITIO% · Agencia de viajes"
     />
     <meta
       name="twitter:description"
-      content="Viajar para vivir ✈️ Paquetes, hoteles y viajes a tu medida por Colombia y el mundo. Asesoría humana antes, durante y después del viaje, y pago por abonos. RNT 224224."
+      content="Paquetes, hoteles y viajes a tu medida por Colombia y el mundo. Asesoría humana antes, durante y después del viaje, y pago por abonos."
     />
-    <meta name="twitter:image:alt" content="Tres amigos con gorros de Navidad celebrando: Esta Navidad, viaja con quienes más quieres. Alik Tours" />
+    <meta name="twitter:image:alt" content="Tres amigos con gorros de Navidad celebrando: Esta Navidad, viaja con quienes más quieres. %NOMBRE_SITIO%" />
     <meta
       name="twitter:image"
       content="https://alik-tours.vercel.app/og-navidad.jpg"
@@ -80,8 +85,7 @@
        sitio -- ver aplicarTemaEnDOM(). -->
     <meta name="theme-color" content="#6e1832" />
 
-    <!-- Favicon: SIEMPRE el logo oficial (círculo "ALIK TOURS - Viajar Para
-       Vivir"), también con temas de temporada, para que la pestaña y el
+    <!-- Favicon: el logo por defecto (public/), también con temas de temporada, para que la pestaña y el
        resultado de Google muestren la marca. Google pide un tamaño múltiplo
        de 48 px: favicon-48.png y el .ico (16/32/48) salen del logo de 512.
        Los ids se mantienen porque TemaContext.tsx los usa. -->
@@ -101,10 +105,20 @@
     <!-- Una sola fuente para todo el sitio (títulos y texto): Plus Jakarta
        Sans, sin cursivas. display=swap: el texto se ve de inmediato con la
        fuente de respaldo y cambia cuando termina de bajar. -->
+    <!-- Rendimiento: la hoja de la fuente ya no bloquea el primer pintado
+       (se carga como preload y se aplica al llegar; sin JS, <noscript>). -->
     <link
-      rel="stylesheet"
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      />
+    </noscript>
 
     <!-- Contenido estático de respaldo (ver comentario junto al <div id="root">
        más abajo, y el mismo criterio explicado en TemaContext.tsx para el
@@ -179,7 +193,7 @@
             <a href="/search">Buscar Destinos</a>
             <a href="/packages">Paquetes</a>
             <a href="/corporate">Viajes Corporativos</a>
-            <a href="/benefits">Alik Tours Rewards</a>
+            <a href="/benefits">%NOMBRE_SITIO% Rewards</a>
             <a href="/testimonios">Opiniones de viajeros</a>
             <a href="/contact">Contacto</a>
             <a href="/faq">Preguntas Frecuentes</a>
@@ -207,7 +221,7 @@
         <h3>Opciones para todos</h3>
         <p>Encuentra el viaje ideal para ti.</p>
 
-        <h2>Beneficios Alik Tours</h2>
+        <h2>Beneficios %NOMBRE_SITIO%</h2>
         <h3>Abona y paga el saldo después</h3>
         <p>
           Separa tu viaje con un abono y completa el pago desde Mis Reservas
@@ -215,7 +229,7 @@
         </p>
         <h3>Asesoría humana, siempre</h3>
         <p>
-          Un asesor Alik Tours te acompaña antes, durante y después del viaje.
+          Un asesor %NOMBRE_SITIO% te acompaña antes, durante y después del viaje.
           Sin bots que no resuelven.
         </p>
         <h3>Compra protegida</h3>
@@ -238,7 +252,7 @@
           <nav aria-label="Empresa">
             <a href="/">Inicio</a>
             <a href="/corporate">Viajes Corporativos</a>
-            <a href="/benefits">Alik Tours Rewards</a>
+            <a href="/benefits">%NOMBRE_SITIO% Rewards</a>
             <a href="/testimonios">Opiniones de viajeros</a>
             <a href="/contact">Contacto</a>
           </nav>
@@ -257,12 +271,17 @@
             <a href="/terms">Términos y Condiciones</a> ·
             <a href="/privacy">Política de Privacidad</a>
           </p>
-          <p>© Alik Tours. Todos los derechos reservados.</p>
+          <p>© %NOMBRE_SITIO%. Todos los derechos reservados.</p>
+          <!--marca-por-defecto-->
           <p>Agencia fundada por Juan Pablo Castillo Velásquez.</p>
+          <!--/marca-por-defecto-->
         </footer>
       </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Datos estructurados de la agencia por defecto (RNT, teléfono,
+       fundador): se publican solo en su build, ver scripts/marca-html.mjs. -->
+    <!--marca-por-defecto-->
     <script type="application/ld+json">
 [
   {
@@ -328,5 +347,6 @@
   }
 ]
     </script>
+    <!--/marca-por-defecto-->
   </body>
 </html>

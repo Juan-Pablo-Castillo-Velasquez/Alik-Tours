@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useDialogo } from "../../hooks/useDialogo";
 
 interface ImageLightboxProps {
   /** Todas las fotos navegables (portada + galería, en el mismo orden que se
@@ -23,26 +24,20 @@ export default function ImageLightbox({ images, index, onClose, onIndexChange, a
   const abierto = index !== null && images.length > 0;
   const actual = index ?? 0;
 
+  // Escape, foco atrapado y de vuelta a la miniatura, scroll bloqueado.
+  const refCerrar = useRef<HTMLButtonElement>(null);
+  const refDialogo = useDialogo<HTMLDivElement>({ abierto, onCerrar: onClose, focoInicial: refCerrar });
+
   useEffect(() => {
     if (!abierto) return;
 
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight") onIndexChange((actual + 1) % images.length);
+      if (e.key === "ArrowRight") onIndexChange((actual + 1) % images.length);
       else if (e.key === "ArrowLeft") onIndexChange((actual - 1 + images.length) % images.length);
     }
     window.addEventListener("keydown", onKeyDown);
-
-    // Bloquea el scroll del fondo mientras el lightbox está abierto, como
-    // cualquier overlay de pantalla completa -- se restaura el valor previo
-    // (no siempre "") por si algún otro overlay ya lo había cambiado.
-    const overflowPrevio = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = overflowPrevio;
-    };
-  }, [abierto, actual, images.length, onClose, onIndexChange]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [abierto, actual, images.length, onIndexChange]);
 
   if (!abierto) return null;
 
@@ -50,11 +45,14 @@ export default function ImageLightbox({ images, index, onClose, onIndexChange, a
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
+      ref={refDialogo}
       role="dialog"
       aria-modal="true"
       aria-label="Imagen ampliada"
     >
       <button
+        type="button"
+        ref={refCerrar}
         onClick={(e) => {
           e.stopPropagation();
           onClose();
@@ -62,11 +60,12 @@ export default function ImageLightbox({ images, index, onClose, onIndexChange, a
         className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
         aria-label="Cerrar"
       >
-        <X className="w-5 h-5" />
+        <X className="w-5 h-5" aria-hidden />
       </button>
 
       {images.length > 1 && (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onIndexChange((actual - 1 + images.length) % images.length);
@@ -74,7 +73,7 @@ export default function ImageLightbox({ images, index, onClose, onIndexChange, a
           className="absolute left-2 md:left-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
           aria-label="Foto anterior"
         >
-          <ChevronLeft className="w-6 h-6" />
+          <ChevronLeft className="w-6 h-6" aria-hidden />
         </button>
       )}
 
@@ -87,6 +86,7 @@ export default function ImageLightbox({ images, index, onClose, onIndexChange, a
 
       {images.length > 1 && (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onIndexChange((actual + 1) % images.length);
@@ -94,12 +94,12 @@ export default function ImageLightbox({ images, index, onClose, onIndexChange, a
           className="absolute right-2 md:right-6 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
           aria-label="Foto siguiente"
         >
-          <ChevronRight className="w-6 h-6" />
+          <ChevronRight className="w-6 h-6" aria-hidden />
         </button>
       )}
 
       {images.length > 1 && (
-        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-medium tabular-nums">
+        <div aria-live="polite" className="absolute bottom-5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white/10 text-white text-xs font-medium tabular-nums">
           {actual + 1} / {images.length}
         </div>
       )}
