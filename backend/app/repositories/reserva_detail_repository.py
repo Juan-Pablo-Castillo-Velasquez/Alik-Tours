@@ -1,10 +1,13 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.agencia import id_agencia_sql
 from app.models.reserva_model import HistorialReserva, Reserva
 
 
 class ReservaDetailRepository:
+    # Consultas de texto: no pasan por el filtro central de agencia, así que
+    # cada una filtra por id_agencia a mano (ver app/core/agencia.py).
     @staticmethod
     def get_habitaciones(db: Session, reserva_id: int):
         result = db.execute(
@@ -19,9 +22,9 @@ class ReservaDetailRepository:
             JOIN habitaciones h ON h.id_habitacion = rh.id_habitacion
             JOIN tipo_habitacion th ON th.id_tipo_habitacion = h.id_tipo_habitacion
             JOIN hoteles hot ON hot.id_hotel = h.id_hotel
-            WHERE rh.id_reserva = :id
+            WHERE rh.id_reserva = :id AND rh.id_agencia = :ag
         """),
-            {"id": reserva_id},
+            {"id": reserva_id, "ag": id_agencia_sql()},
         ).fetchall()
         return [dict(r._mapping) for r in result]
 
@@ -35,9 +38,9 @@ class ReservaDetailRepository:
             FROM reserva_servicios rs
             JOIN servicios s ON s.id_servicio = rs.id_servicio
             LEFT JOIN categoria_servicio cs ON cs.id_categoria = s.id_categoria
-            WHERE rs.id_reserva = :id
+            WHERE rs.id_reserva = :id AND rs.id_agencia = :ag
         """),
-            {"id": reserva_id},
+            {"id": reserva_id, "ag": id_agencia_sql()},
         ).fetchall()
         return [dict(r._mapping) for r in result]
 
@@ -57,10 +60,11 @@ class ReservaDetailRepository:
                    COALESCE(e.nombre || ' ' || e.apellido, 'Sistema') AS nombre_empleado
             FROM historial_reservas hr
             LEFT JOIN empleados e ON e.id_empleado = hr.id_empleado_responsable
+            WHERE hr.id_agencia = :ag
             ORDER BY hr.fecha_cambio DESC
             LIMIT :limit
         """),
-            {"limit": limit},
+            {"limit": limit, "ag": id_agencia_sql()},
         ).fetchall()
         return [dict(r._mapping) for r in result]
 
@@ -81,11 +85,12 @@ class ReservaDetailRepository:
             FROM historial_reservas hr
             JOIN reservas r ON r.id_reserva = hr.id_reserva
             WHERE r.id_cliente = :id_cliente
+              AND hr.id_agencia = :ag
               AND hr.estado_anterior IS DISTINCT FROM hr.estado_nuevo
             ORDER BY hr.fecha_cambio DESC
             LIMIT :limit
         """),
-            {"id_cliente": id_cliente, "limit": limit},
+            {"id_cliente": id_cliente, "limit": limit, "ag": id_agencia_sql()},
         ).fetchall()
         return [dict(r._mapping) for r in result]
 
@@ -98,10 +103,10 @@ class ReservaDetailRepository:
                    COALESCE(e.nombre || ' ' || e.apellido, 'Sistema') AS nombre_empleado
             FROM historial_reservas hr
             LEFT JOIN empleados e ON e.id_empleado = hr.id_empleado_responsable
-            WHERE hr.id_reserva = :id
+            WHERE hr.id_reserva = :id AND hr.id_agencia = :ag
             ORDER BY hr.fecha_cambio ASC
         """),
-            {"id": reserva_id},
+            {"id": reserva_id, "ag": id_agencia_sql()},
         ).fetchall()
         return [dict(r._mapping) for r in result]
 

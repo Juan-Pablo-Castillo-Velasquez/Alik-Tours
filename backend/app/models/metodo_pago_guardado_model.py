@@ -3,9 +3,10 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class MetodoPagoGuardado(Base):
+class MetodoPagoGuardado(DeAgencia, Base):
     """
     Método de pago guardado por el cliente para usar en futuras reservas.
 

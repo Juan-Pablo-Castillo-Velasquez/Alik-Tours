@@ -1,10 +1,11 @@
-from sqlalchemy import TIMESTAMP, Boolean, Column, Integer, String
+from sqlalchemy import TIMESTAMP, Boolean, Column, Integer, String, UniqueConstraint
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Tema(Base):
+class Tema(DeAgencia, Base):
     """Temas de color de temporada (Navidad, Halloween, etc.) que el
     administrador puede crear y activar para recolorear el acento de marca
     en TODO el sitio -- botones, enlaces, sidebar admin, navbar, degradados
@@ -29,13 +30,14 @@ class Tema(Base):
     porque es la misma regla objetiva de "se lee bien")."""
 
     __tablename__ = "temas_color"
+    __table_args__ = (UniqueConstraint("id_agencia", "clave", name="uq_temas_color_agencia_clave"),)
 
     id_tema = Column(Integer, primary_key=True, index=True)
     nombre = Column(String(60), nullable=False)
     # Identificador corto y estable (ej. "navidad") -- lo usa el frontend
     # como atributo data-tema-temporada para aplicar el CSS del tema activo,
     # así que nunca cambia aunque el admin edite el nombre visible.
-    clave = Column(String(40), nullable=False, unique=True, index=True)
+    clave = Column(String(40), nullable=False, index=True)
     color_primario_claro = Column(String(7), nullable=False)
     color_primario_oscuro = Column(String(7), nullable=False)
     color_secundario_claro = Column(String(7), nullable=False)

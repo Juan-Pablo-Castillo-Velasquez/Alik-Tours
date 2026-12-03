@@ -242,6 +242,22 @@ def vencer_reservas_seguro(db: Session) -> None:
         logger.exception("No se pudieron vencer las reservas pendientes")
 
 
+def vencer_reservas_todas_las_agencias(db: Session) -> int:
+    """Pasada del proceso en segundo plano (app/main.py): no hay petición ni
+    agencia en el contexto, así que se recorre cada agencia con la suya
+    fijada. Así el historial, las notificaciones y la caché que se tocan
+    quedan en la agencia correcta y se usan sus propias reglas de
+    vencimiento. Devuelve cuántas agencias se procesaron."""
+    from app.core.agencia import usar_agencia
+    from app.models.agencia_model import Agencia
+
+    ids = [fila[0] for fila in db.query(Agencia.id_agencia).order_by(Agencia.id_agencia).all()]
+    for id_agencia in ids:
+        with usar_agencia(id_agencia):
+            vencer_reservas_seguro(db)
+    return len(ids)
+
+
 # ---------------------------------------------------------------------------
 # Cancelación y reembolsos
 # ---------------------------------------------------------------------------

@@ -27,6 +27,7 @@ from app.services.contenido_ejemplo import borrar, sembrar  # noqa: E402
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--borrar", action="store_true", help="Quita el contenido de ejemplo")
+    parser.add_argument("--agencia", type=int, default=1, help="id de la agencia (por defecto 1)")
     args = parser.parse_args()
 
     url = os.getenv("DATABASE_URL", "")
@@ -35,8 +36,8 @@ def main() -> None:
 
     engine = sa.create_engine(url)
     with engine.begin() as conn:
-        borrar(conn)  # idempotente: siempre deja exactamente un juego de ejemplo
-        resumen = None if args.borrar else sembrar(conn)
+        borrar(conn, args.agencia)  # idempotente: siempre deja exactamente un juego de ejemplo
+        resumen = None if args.borrar else sembrar(conn, args.agencia)
     if resumen:
         print(
             f"Contenido de ejemplo creado: {resumen['perfiles']} perfiles, {resumen['resenas']} reseñas "

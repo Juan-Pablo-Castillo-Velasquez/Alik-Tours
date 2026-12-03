@@ -3,9 +3,10 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Favorito(Base):
+class Favorito(DeAgencia, Base):
     __tablename__ = "favoritos"
     __table_args__ = (UniqueConstraint("id_cliente", "id_hotel", name="uq_favoritos_cliente_hotel"),)
 

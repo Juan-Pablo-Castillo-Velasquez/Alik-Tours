@@ -1,9 +1,10 @@
 from sqlalchemy import TIMESTAMP, Boolean, Column, ForeignKey, Integer, String, Text, func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Notificacion(Base):
+class Notificacion(DeAgencia, Base):
     """Notificación real para el admin — creada en el punto exacto donde
     ocurre el evento (nueva solicitud de cancelación, mensaje de contacto,
     solicitud corporativa, pago aprobado...) vía

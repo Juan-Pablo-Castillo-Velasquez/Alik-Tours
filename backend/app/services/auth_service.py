@@ -87,7 +87,9 @@ def register_user(db: Session, username: str, email: str, password: str, termino
     # para que el flujo no falle con 401. El rol por defecto es "cliente"
     # (id_rol 2). Un access token expira en minutos, de modo que no deja la
     # cuenta abierta indefinidamente; la verificación de email sigue aparte.
-    access_token = create_access_token(data={"sub": str(user.id_usuario), "roles": ["cliente"]})
+    access_token = create_access_token(
+        data={"sub": str(user.id_usuario), "roles": ["cliente"], "agencia": user.id_agencia}
+    )
 
     return {
         "user_id": user.id_usuario,
@@ -122,7 +124,7 @@ def _emitir_tokens_sesion(db: Session, user) -> dict:
     ).fetchall()
     roles = [r.nombre_rol for r in rows]
 
-    tokens = generate_token_pair(user.id_usuario, roles=roles)
+    tokens = generate_token_pair(user.id_usuario, roles=roles, id_agencia=user.id_agencia)
     tokens.update(
         {
             "user_id": user.id_usuario,
@@ -201,12 +203,27 @@ def verify_email_code(db: Session, correo_electronico: str, codigo: str):
     return _emitir_tokens_sesion(db, user)
 
 
+def _cuenta_de_plataforma(db: Session, correo_electronico: str):
+    from app.core.agencia import TODAS_LAS_AGENCIAS
+    from app.models.user_model import Usuario
+
+    return (
+        db.query(Usuario)
+        .execution_options(**TODAS_LAS_AGENCIAS)
+        .filter(Usuario.correo_electronico == correo_electronico, Usuario.id_agencia.is_(None))
+        .first()
+    )
+
+
 def login_user(db: Session, correo_electronico: str, password: str):
     """
     Autentica un usuario por su correo electrónico (único método de login
     soportado: nunca por username) y retorna tokens JWT + datos del usuario.
     """
-    user = get_user_by_email(db, correo_electronico)
+    # Multi-agencia: get_user_by_email solo ve las cuentas de la agencia de
+    # la petición. Si no hay, puede ser una cuenta de plataforma (superadmin,
+    # sin agencia), que inicia sesión desde cualquier agencia.
+    user = get_user_by_email(db, correo_electronico) or _cuenta_de_plataforma(db, correo_electronico)
     if not user:
         return None
 
@@ -245,7 +262,10 @@ def login_user(db: Session, correo_electronico: str, password: str):
     ).fetchall()
     roles = [r.nombre_rol for r in rows]
 
-    tokens = generate_token_pair(user.id_usuario, roles=roles)
+    if user.id_agencia is None and "superadmin" not in roles:
+        # Cuenta sin agencia que no es de plataforma: no debería existir.
+        return None
+    tokens = generate_token_pair(user.id_usuario, roles=roles, id_agencia=user.id_agencia)
     tokens.update(
         {
             "user_id": user.id_usuario,

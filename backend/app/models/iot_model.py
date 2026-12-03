@@ -11,9 +11,10 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class DispositivoIoT(Base):
+class DispositivoIoT(DeAgencia, Base):
     __tablename__ = "dispositivos_iot"
 
     id_dispositivo = Column(Integer, primary_key=True, index=True)
@@ -32,7 +33,7 @@ class DispositivoIoT(Base):
     )
 
 
-class LecturaIoT(Base):
+class LecturaIoT(DeAgencia, Base):
     __tablename__ = "lecturas_iot"
 
     id_lectura = Column(Integer, primary_key=True, index=True)

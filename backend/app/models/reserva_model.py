@@ -16,9 +16,10 @@ from sqlalchemy.sql import func
 from sqlalchemy.types import JSON
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Paquete(Base):
+class Paquete(DeAgencia, Base):
     __tablename__ = "paquetes"
 
     id_paquete = Column(Integer, primary_key=True, index=True)
@@ -129,7 +130,7 @@ class Paquete(Base):
         return None
 
 
-class PaqueteServicio(Base):
+class PaqueteServicio(DeAgencia, Base):
     __tablename__ = "paquete_servicios"
 
     id_paquete = Column(Integer, ForeignKey("paquetes.id_paquete", ondelete="CASCADE"), primary_key=True)
@@ -141,7 +142,7 @@ class PaqueteServicio(Base):
     servicio = relationship("Servicio", back_populates="paquete_servicios")
 
 
-class PaqueteHotel(Base):
+class PaqueteHotel(DeAgencia, Base):
     __tablename__ = "paquete_hotel"
 
     id_paquete = Column(Integer, ForeignKey("paquetes.id_paquete", ondelete="CASCADE"), primary_key=True)
@@ -152,7 +153,7 @@ class PaqueteHotel(Base):
     hotel = relationship("Hotel")
 
 
-class ItinerarioDia(Base):
+class ItinerarioDia(DeAgencia, Base):
     """Un día del itinerario real del paquete (lo define el admin; nunca se
     genera automáticamente)."""
 
@@ -189,7 +190,7 @@ CATEGORIAS_INCLUSION = (
 )
 
 
-class PaqueteInclusion(Base):
+class PaqueteInclusion(DeAgencia, Base):
     """Qué incluye / qué NO incluye el paquete, ítem por ítem y con su
     descripción propia (reemplaza a futuro el texto libre `no_incluye`, que
     se sigue mostrando mientras el paquete no tenga ítems estructurados)."""
@@ -210,7 +211,7 @@ class PaqueteInclusion(Base):
     paquete = relationship("Paquete", back_populates="inclusiones")
 
 
-class SalidaPaquete(Base):
+class SalidaPaquete(DeAgencia, Base):
     """Fecha de salida programada con cupos. Si un paquete no tiene salidas,
     el cliente elige la fecha de inicio (dentro de la vigencia)."""
 
@@ -232,7 +233,7 @@ class SalidaPaquete(Base):
     paquete = relationship("Paquete", back_populates="salidas")
 
 
-class ImagenPaquete(Base):
+class ImagenPaquete(DeAgencia, Base):
     """Una foto de la galería de un paquete turístico (distinta de
     Paquete.imagen_url, que es solo la portada) -- mismo patrón que
     ImagenHotel en hotel_model.py. `orden` es la posición en que el admin
@@ -250,7 +251,7 @@ class ImagenPaquete(Base):
     paquete = relationship("Paquete", back_populates="imagenes")
 
 
-class Reserva(Base):
+class Reserva(DeAgencia, Base):
     __tablename__ = "reservas"
     __table_args__ = (
         UniqueConstraint("id_cliente", "clave_idempotencia", name="uq_reserva_cliente_clave_idempotencia"),
@@ -440,7 +441,7 @@ class Reserva(Base):
         return self.fecha_reserva
 
 
-class ReservaHabitacion(Base):
+class ReservaHabitacion(DeAgencia, Base):
     __tablename__ = "reserva_habitaciones"
 
     id_reserva = Column(Integer, ForeignKey("reservas.id_reserva", ondelete="CASCADE"), primary_key=True)
@@ -453,7 +454,7 @@ class ReservaHabitacion(Base):
     habitacion = relationship("Habitacion", back_populates="reserva_habitaciones")
 
 
-class ReservaServicio(Base):
+class ReservaServicio(DeAgencia, Base):
     __tablename__ = "reserva_servicios"
 
     id_reserva = Column(Integer, ForeignKey("reservas.id_reserva", ondelete="CASCADE"), primary_key=True)
@@ -480,7 +481,7 @@ TIPOS_CONCEPTO = (
 )
 
 
-class ReservaConcepto(Base):
+class ReservaConcepto(DeAgencia, Base):
     """Línea del desglose de precio de una reserva, congelada al reservar
     (precio unitario y descripción del momento de la compra). Lo incluido
     en el paquete aparece con subtotal 0 para que el cliente vea que no se
@@ -507,7 +508,7 @@ class ReservaConcepto(Base):
     reserva = relationship("Reserva", back_populates="conceptos")
 
 
-class ViajeroReserva(Base):
+class ViajeroReserva(DeAgencia, Base):
     """Viajero / pasajero / huésped de una reserva. Solo los datos que pide
     la operación; el documento nunca se escribe en logs y al cliente se le
     devuelve enmascarado."""
@@ -543,7 +544,7 @@ class MetodoPago(Base):
     pagos = relationship("Pago", back_populates="metodo_pago")
 
 
-class Pago(Base):
+class Pago(DeAgencia, Base):
     __tablename__ = "pagos"
 
     id_pago = Column(Integer, primary_key=True, index=True)
@@ -591,7 +592,7 @@ class Pago(Base):
     metodo_pago = relationship("MetodoPago", back_populates="pagos")
 
 
-class HistorialReserva(Base):
+class HistorialReserva(DeAgencia, Base):
     __tablename__ = "historial_reservas"
 
     id_historial = Column(Integer, primary_key=True, index=True)
@@ -606,7 +607,7 @@ class HistorialReserva(Base):
     empleado_responsable = relationship("Empleado", back_populates="historial_reservas")
 
 
-class SolicitudCancelacion(Base):
+class SolicitudCancelacion(DeAgencia, Base):
     """
     Solicitud de cancelación enviada por el cliente desde el modal
     'Solicitar cancelación'. Queda en estado 'pendiente' hasta que

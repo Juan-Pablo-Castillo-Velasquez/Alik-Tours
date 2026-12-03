@@ -22,6 +22,7 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
+from app.core.agencia import id_agencia_sql
 from app.core.dias_habiles import hoy_colombia
 from app.models.facturacion_model import ConfigFacturacion
 from app.services.facturacion.nit import dv_valido
@@ -56,8 +57,10 @@ class ErrorNumeracion(Exception):
 
 
 def obtener_config(db: Session, *, bloquear: bool = False, id_agencia: int | None = None) -> ConfigFacturacion | None:
+    # Una configuración (y una numeración) por agencia: la de la petición o
+    # proceso en curso si no se pide otra.
     q = db.query(ConfigFacturacion).filter(
-        ConfigFacturacion.id_agencia.is_(None) if id_agencia is None else ConfigFacturacion.id_agencia == id_agencia
+        ConfigFacturacion.id_agencia == (id_agencia_sql() if id_agencia is None else id_agencia)
     )
     if bloquear:
         q = q.with_for_update()

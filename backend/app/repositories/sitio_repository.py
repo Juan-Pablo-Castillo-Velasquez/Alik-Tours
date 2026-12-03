@@ -1,8 +1,8 @@
 """Acceso a datos del constructor de sitio (identidad, páginas, secciones).
 
-Fase 1: un solo sitio, todas las filas con id_agencia NULL. Cuando llegue
-la fase 2 (multi-agencia) estas consultas recibirán el id_agencia y lo
-usarán como filtro; por eso todo el acceso pasa por aquí y no por las rutas.
+Multi-agencia: cada agencia tiene su sitio. El filtro central
+(app/core/agencia.py) restringe todas estas consultas a la agencia de la
+petición; la identidad además se busca explícitamente por agencia.
 """
 
 import re
@@ -11,6 +11,7 @@ import unicodedata
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.agencia import id_agencia_sql
 from app.core.exceptions import NotFoundError
 from app.models.sitio_model import Pagina, Seccion, SitioConfig
 
@@ -49,7 +50,7 @@ def generar_slug(texto: str) -> str:
 class SitioRepository:
     @staticmethod
     def get(db: Session) -> SitioConfig | None:
-        return db.query(SitioConfig).filter(SitioConfig.id_agencia.is_(None)).order_by(SitioConfig.id).first()
+        return db.query(SitioConfig).filter(SitioConfig.id_agencia == id_agencia_sql()).order_by(SitioConfig.id).first()
 
     @staticmethod
     def get_o_defecto(db: Session) -> SitioConfig:

@@ -8,6 +8,7 @@ from app.core.deps import get_current_usuario, require_permission
 from app.core.file_validation import validar_y_leer_archivo
 from app.core.image_storage import borrar_imagen, guardar_imagen
 from app.core.security import _roles_vigentes, hash_password, verify_password
+from app.models.agencia_model import ROL_PLATAFORMA, ROLES_DEL_SISTEMA
 from app.models.auth_model import Permiso, Rol, RolPermiso, UsuarioRol
 from app.models.user_model import Usuario
 from app.schemas.user_schema import UsuarioResponse
@@ -58,6 +59,10 @@ def _permisos_de(db: Session, id_usuario: int) -> set[str]:
 
 
 def _solo_admin_asigna_admin(db: Session, quien: int, roles_nuevos: list[str] | None, objetivo: int | None) -> None:
+    # Multi-agencia: el rol de plataforma nunca se reparte desde el panel de
+    # una agencia (ni siquiera su admin): da acceso a TODAS las agencias.
+    if roles_nuevos is not None and ROL_PLATAFORMA in roles_nuevos:
+        raise HTTPException(status_code=403, detail="El rol superadmin solo se asigna desde la plataforma.")
     if _es_admin(db, quien):
         return
     if roles_nuevos is not None and "admin" in roles_nuevos:
@@ -225,7 +230,9 @@ def get_roles(
     # basta (ver require_permission en deps.py).
     _u: int = Depends(require_permission("usuarios.gestionar", "roles.gestionar")),
 ):
-    return db.query(Rol).order_by(Rol.nombre_rol.asc()).all()
+    # Roles del sistema (compartidos) y los propios de la agencia; el de
+    # plataforma no se muestra en el panel de una agencia.
+    return db.query(Rol).filter(Rol.nombre_rol != ROL_PLATAFORMA).order_by(Rol.nombre_rol.asc()).all()
 
 
 @roles_router.post("", response_model=RolResponse, status_code=201)
@@ -233,7 +240,9 @@ def crear_rol(data: RolCreate, db: Session = Depends(get_db), _u: int = Depends(
     nombre = data.nombre_rol.strip().lower()
     if not nombre:
         raise HTTPException(status_code=400, detail="El nombre del rol no puede estar vacío")
-    if db.query(Rol).filter(Rol.nombre_rol == nombre).first():
+    # La búsqueda ve los roles del sistema y los de esta agencia: no se puede
+    # repetir ninguno (tampoco el de plataforma).
+    if nombre == ROL_PLATAFORMA or db.query(Rol).filter(Rol.nombre_rol == nombre).first():
         raise HTTPException(status_code=409, detail="Ya existe un rol con ese nombre")
     rol = Rol(nombre_rol=nombre)
     db.add(rol)
@@ -255,6 +264,10 @@ def eliminar_rol(rol_id: int, db: Session = Depends(get_db), _u: int = Depends(r
     # sigan funcionando hasta que su token expire.
     if rol.nombre_rol == "admin":
         raise HTTPException(status_code=400, detail="El rol 'admin' no se puede eliminar")
+    # Multi-agencia: los roles del sistema son de todas las agencias; una
+    # agencia solo borra los que creó ella.
+    if rol.id_agencia is None and rol.nombre_rol in ROLES_DEL_SISTEMA:
+        raise HTTPException(status_code=400, detail="Los roles del sistema no se pueden eliminar")
 
     tiene_usuarios = db.query(UsuarioRol).filter(UsuarioRol.id_rol == rol_id).first()
     if tiene_usuarios:

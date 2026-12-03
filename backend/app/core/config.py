@@ -66,6 +66,12 @@ class Settings(BaseSettings):
     STRIPE_WEBHOOK_SECRET: str = ""
     STRIPE_PUBLISHABLE_KEY: str = ""
 
+    # Multi-agencia (docs/MULTI-AGENCIA.md): con DOMINIO_BASE="aliktours.com"
+    # la petición a "miagencia.aliktours.com" se atiende como la agencia de
+    # slug "miagencia". Vacío: solo cabecera X-Agencia, dominio propio o la
+    # agencia 1 por defecto.
+    DOMINIO_BASE: str = ""
+
     model_config = SettingsConfigDict(env_file=".env")
 
     @field_validator("SECRET_KEY")

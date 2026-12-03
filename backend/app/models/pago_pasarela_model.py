@@ -15,11 +15,12 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 ESTADOS_REEMBOLSO = ("pendiente", "procesando", "completado", "fallido")
 
 
-class Reembolso(Base):
+class Reembolso(DeAgencia, Base):
     __tablename__ = "reembolsos"
     __table_args__ = (
         CheckConstraint("monto > 0", name="ck_reembolso_monto"),

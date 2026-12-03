@@ -2,9 +2,10 @@ from sqlalchemy import Boolean, CheckConstraint, Column, Date, ForeignKey, Integ
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Destino(Base):
+class Destino(DeAgencia, Base):
     __tablename__ = "destinos"
 
     id_destino = Column(Integer, primary_key=True, index=True)
@@ -27,7 +28,7 @@ class CategoriaServicio(Base):
     servicios = relationship("Servicio", back_populates="categoria")
 
 
-class Servicio(Base):
+class Servicio(DeAgencia, Base):
     __tablename__ = "servicios"
 
     id_servicio = Column(Integer, primary_key=True, index=True)
@@ -46,7 +47,7 @@ class Servicio(Base):
     reserva_servicios = relationship("ReservaServicio", back_populates="servicio")
 
 
-class Proveedor(Base):
+class Proveedor(DeAgencia, Base):
     __tablename__ = "proveedores"
 
     id_proveedor = Column(Integer, primary_key=True, index=True)
@@ -63,7 +64,7 @@ class Proveedor(Base):
     servicio_proveedor = relationship("ServicioProveedor", back_populates="proveedor")
 
 
-class ServicioProveedor(Base):
+class ServicioProveedor(DeAgencia, Base):
     __tablename__ = "servicio_proveedor"
 
     id_servicio = Column(Integer, ForeignKey("servicios.id_servicio", ondelete="CASCADE"), primary_key=True)
