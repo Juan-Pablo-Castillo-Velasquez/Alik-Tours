@@ -345,8 +345,8 @@ export default function TabMetodosPago({ obligatorio = false, onMetodosChange }:
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground">Alias</label>
-                <input maxLength={40}
+                <label htmlFor="metodo-alias" className="text-xs font-semibold text-muted-foreground">Alias</label>
+                <input id="metodo-alias" maxLength={40}
                   type="text"
                   value={formMetodo.alias}
                   onChange={(e) => setFormMetodo((f) => ({ ...f, alias: e.target.value }))}
@@ -355,8 +355,8 @@ export default function TabMetodosPago({ obligatorio = false, onMetodosChange }:
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground">Tipo</label>
-                <select
+                <label htmlFor="metodo-tipo" className="text-xs font-semibold text-muted-foreground">Tipo</label>
+                <select id="metodo-tipo"
                   value={formMetodo.tipo}
                   onChange={(e) => setFormMetodo((f) => ({ ...f, tipo: e.target.value }))}
                   className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
@@ -367,10 +367,10 @@ export default function TabMetodosPago({ obligatorio = false, onMetodosChange }:
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground">
+                <label htmlFor="metodo-ultimos4" className="text-xs font-semibold text-muted-foreground">
                   Últimos 4 dígitos (opcional)
                 </label>
-                <input
+                <input id="metodo-ultimos4"
                   type="text"
                   inputMode="numeric"
                   maxLength={4}
@@ -395,10 +395,10 @@ export default function TabMetodosPago({ obligatorio = false, onMetodosChange }:
                 </label>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                <label htmlFor="metodo-clave" className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
                   <KeyRound className="w-3 h-3" /> Clave de confirmación (4-6 dígitos)
                 </label>
-                <input
+                <input id="metodo-clave"
                   type="password"
                   inputMode="numeric"
                   maxLength={6}
@@ -409,8 +409,8 @@ export default function TabMetodosPago({ obligatorio = false, onMetodosChange }:
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground">Confirmar clave</label>
-                <input
+                <label htmlFor="metodo-confirmar-clave" className="text-xs font-semibold text-muted-foreground">Confirmar clave</label>
+                <input id="metodo-confirmar-clave"
                   type="password"
                   inputMode="numeric"
                   maxLength={6}

@@ -85,6 +85,7 @@ export default function FAQ() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground w-5 h-5" />
             <input maxLength={100}
               type="text"
+              aria-label="Buscar en las preguntas frecuentes"
               placeholder="Buscar pregunta o palabra clave..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

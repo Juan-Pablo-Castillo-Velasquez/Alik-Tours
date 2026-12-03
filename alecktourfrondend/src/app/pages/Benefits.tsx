@@ -76,6 +76,7 @@ export default function Benefits() {
     <>
       <div className="min-h-screen bg-background transition-colors duration-300">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
@@ -251,6 +252,7 @@ export default function Benefits() {
             </motion.div>
           </div>
         </section>
+        </main>
       </div>
       <Footer />
     </>

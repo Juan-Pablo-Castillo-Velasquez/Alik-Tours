@@ -149,6 +149,7 @@ export default function TravelInfo() {
     <>
       <div className="min-h-screen bg-background transition-colors duration-300">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         {/* Hero Section - color primario de la agencia usando variables */}
         <section className="relative py-20 overflow-hidden bg-gradient-to-br from-primary to-primary/80">
@@ -314,6 +315,7 @@ export default function TravelInfo() {
             </motion.div>
           </div>
         </section>
+        </main>
       </div>
       <Footer />
     </>

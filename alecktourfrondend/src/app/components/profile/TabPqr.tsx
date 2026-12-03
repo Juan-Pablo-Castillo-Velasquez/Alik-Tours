@@ -604,6 +604,7 @@ function DetallePqr({ id, onVolver }: { id: number; onVolver: () => void }) {
             ))}
           </div>
           <textarea
+            aria-label="Comentario sobre la respuesta (opcional)"
             value={comentario}
             onChange={(e) => setComentario(e.target.value)}
             rows={2}

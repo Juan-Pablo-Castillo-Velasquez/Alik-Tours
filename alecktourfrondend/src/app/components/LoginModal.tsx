@@ -10,6 +10,7 @@ import OtpCodeInput from "./ui/OtpCodeInput";
 import { useAuth } from "../context/AuthContext";
 import { authService } from "../services/auth.service";
 import { useT } from "../i18n";
+import { propsDialogo, useDialogo } from "../hooks/useDialogo";
 import PanelMarcaAuth from "./auth/PanelMarcaAuth";
 import { BotonPrincipal, CampoTexto, ErrorFormulario } from "./forms/Campos";
 
@@ -226,6 +227,10 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
         setForgotEmail("");
     }
 
+    // Foco atrapado, Escape, foco de vuelta y scroll bloqueado (WCAG 2.1.2 / 2.4.3).
+    const refDialogo = useDialogo<HTMLDivElement>({ abierto: isOpen, onCerrar: cerrarConservando, cerrarConEscape: !welcomeInfo });
+    const refOlvido = useDialogo<HTMLDivElement>({ abierto: isOpen && showForgot, onCerrar: closeForgotSub, bloquearScroll: false });
+
     const verificandoTitulo = needsVerification ? t("login.tituloVerificar") : t("login.titulo");
     const verificandoSub = needsVerification ? t("login.subtituloVerificar") : t("login.subtitulo");
 
@@ -239,10 +244,8 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
                         exit={{ opacity: 0, scale: 0.96, y: 16 }}
                         transition={{ type: "spring", damping: 26, stiffness: 320 }}
                         onClick={(e) => e.stopPropagation()}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="login-titulo"
-                        aria-describedby="login-sub"
+                        ref={refDialogo}
+                        {...propsDialogo("login-titulo", "login-sub")}
                         className="relative my-auto grid w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl md:max-w-4xl md:grid-cols-[0.95fr_1.05fr]"
                     >
                         <PanelMarcaAuth variante="login" />
@@ -269,9 +272,9 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
                                         exit={{ opacity: 0, y: 6 }}
                                         transition={{ duration: 0.18 }}
                                     >
-                                        <h1 id="login-titulo" className="text-2xl font-bold tracking-tight text-foreground sm:text-[1.7rem]">
+                                        <h2 id="login-titulo" className="text-2xl font-bold tracking-tight text-foreground sm:text-[1.7rem]">
                                             {verificandoTitulo}
-                                        </h1>
+                                        </h2>
                                         <p id="login-sub" className="mt-1.5 text-sm text-muted-foreground">
                                             {verificandoSub}
                                         </p>
@@ -293,7 +296,7 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
                                             {welcomeInfo.isAdmin ? <Shield className="h-8 w-8" aria-hidden /> : <User className="h-8 w-8" aria-hidden />}
                                         </div>
                                         <p className="text-lg font-bold text-foreground">{t("login.hola", { nombre: welcomeInfo.username })}</p>
-                                        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${welcomeInfo.isAdmin ? "bg-gold/15 text-gold" : "bg-primary/10 text-primary"}`}>
+                                        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${welcomeInfo.isAdmin ? "bg-gold/15 text-[var(--gold-texto)]" : "bg-primary/10 text-primary"}`}>
                                             {welcomeInfo.isAdmin ? t("login.admin") : t("login.cliente")}
                                         </span>
                                         <p className="text-sm text-muted-foreground">{t("login.redirigiendo")}</p>
@@ -416,9 +419,8 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
                                         animate={{ opacity: 1, scale: 1, y: 0 }}
                                         exit={{ opacity: 0, scale: 0.94, y: 12 }}
                                         onClick={(e) => e.stopPropagation()}
-                                        role="dialog"
-                                        aria-modal="true"
-                                        aria-labelledby="olvido-titulo"
+                                        ref={refOlvido}
+                                        {...propsDialogo("olvido-titulo")}
                                         className="w-full max-w-sm rounded-2xl border border-border bg-card p-7 text-card-foreground shadow-2xl"
                                     >
                                         <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary" aria-hidden>

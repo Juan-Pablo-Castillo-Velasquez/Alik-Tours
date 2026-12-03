@@ -105,10 +105,20 @@
     <!-- Una sola fuente para todo el sitio (títulos y texto): Plus Jakarta
        Sans, sin cursivas. display=swap: el texto se ve de inmediato con la
        fuente de respaldo y cambia cuando termina de bajar. -->
+    <!-- Rendimiento: la hoja de la fuente ya no bloquea el primer pintado
+       (se carga como preload y se aplica al llegar; sin JS, <noscript>). -->
     <link
-      rel="stylesheet"
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      />
+    </noscript>
 
     <!-- Contenido estático de respaldo (ver comentario junto al <div id="root">
        más abajo, y el mismo criterio explicado en TemaContext.tsx para el

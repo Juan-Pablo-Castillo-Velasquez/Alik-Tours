@@ -402,9 +402,9 @@ export default function TabCuenta({ clienteData, onClienteActualizado }: Props) 
           <div className="space-y-5 max-w-md ml-13">
             {/* Input: Contraseña actual */}
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Contraseña actual</label>
+              <label htmlFor="cuenta-clave-actual" className="text-sm font-medium text-foreground">Contraseña actual</label>
               <div className="relative">
-                <input maxLength={72}
+                <input id="cuenta-clave-actual" maxLength={72}
                   type={showPassword ? "text" : "password"}
                   value={contrasenaActual}
                   onChange={(e) => setContrasenaActual(e.target.value)}
@@ -423,9 +423,9 @@ export default function TabCuenta({ clienteData, onClienteActualizado }: Props) 
 
             {/* Input: Nueva contraseña */}
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Nueva contraseña</label>
+              <label htmlFor="cuenta-clave-nueva" className="text-sm font-medium text-foreground">Nueva contraseña</label>
               <div className="relative">
-                <input maxLength={72}
+                <input id="cuenta-clave-nueva" maxLength={72}
                   type={showPassword ? "text" : "password"}
                   value={nuevaContrasena}
                   onChange={(e) => setNuevaContrasena(e.target.value)}
@@ -444,9 +444,9 @@ export default function TabCuenta({ clienteData, onClienteActualizado }: Props) 
 
             {/* Input: Confirmar nueva contraseña */}
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">Confirmar nueva contraseña</label>
+              <label htmlFor="cuenta-clave-confirmar" className="text-sm font-medium text-foreground">Confirmar nueva contraseña</label>
               <div className="relative">
-                <input maxLength={72}
+                <input id="cuenta-clave-confirmar" maxLength={72}
                   type={showPassword ? "text" : "password"}
                   value={confirmarContrasena}
                   onChange={(e) => setConfirmarContrasena(e.target.value)}

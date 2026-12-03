@@ -45,6 +45,22 @@ export default defineConfig({
     },
   },
 
+  // Librerías base en sus propios archivos: cambian poco entre despliegues,
+  // así el navegador las conserva en caché aunque cambie el código del sitio
+  // (y se descargan en paralelo con el resto).
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (/[\\/]node_modules[\\/](\.pnpm[\\/])?(react|react-dom|scheduler|react-router)[@\\/]/.test(id)) return 'vendor-react'
+          if (/[\\/]node_modules[\\/](\.pnpm[\\/])?(motion|framer-motion|motion-dom|motion-utils)[@\\/]/.test(id)) return 'vendor-motion'
+          return undefined
+        },
+      },
+    },
+  },
+
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
 

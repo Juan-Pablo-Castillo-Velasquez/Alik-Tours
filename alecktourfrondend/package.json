@@ -8,7 +8,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "build": "vite build && node scripts/prerender-seo.mjs",
+    "build": "vite build && node scripts/prerender-seo.mjs && node scripts/generar-sitemap.mjs",
     "dev": "vite",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
