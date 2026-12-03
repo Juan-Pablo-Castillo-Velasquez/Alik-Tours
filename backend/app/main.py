@@ -46,6 +46,7 @@ from app.routes.mensaje_chat_route import router as mensaje_chat_router
 from app.routes.metodo_pago_guardado_route import router as metodo_pago_guardado_router
 from app.routes.notificacion_route import router as notificacion_router
 from app.routes.pago_pasarela_route import router as pago_pasarela_router
+from app.routes.plataforma_route import router as plataforma_router
 from app.routes.pqr_route import router as pqr_router
 from app.routes.preferencias_route import router as preferencias_router
 from app.routes.promociones_route import router as promociones_router
@@ -278,6 +279,7 @@ app.include_router(vuelo_router)
 app.include_router(iot_router)
 app.include_router(pqr_router)
 app.include_router(facturacion_router)
+app.include_router(plataforma_router)
 
 # ============================================================================
 # ARCHIVOS ESTATICOS (fotos de perfil, etc.)

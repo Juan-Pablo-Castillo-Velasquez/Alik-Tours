@@ -1602,7 +1602,11 @@ def delete_pago(pago_id: int, db: Session = Depends(get_db), admin_id: int = Dep
     borra: es el registro de un dinero recibido y su trazabilidad debe
     quedar. Para revertir una venta se usa la cancelación de la reserva."""
     existente = PagoRepository.get_by_id(db, pago_id)
-    if existente and (existente.estado == "pagado" or existente.numero_factura):
+    if existente is None:
+        # Antes respondía 200 "eliminado" aunque el pago no existiera (o fuera
+        # de otra agencia): ahora 404, como el resto de recursos.
+        raise HTTPException(status_code=404, detail="Pago no encontrado")
+    if existente.estado == "pagado" or existente.numero_factura:
         raise HTTPException(
             status_code=409,
             detail="No se puede eliminar un pago aprobado o con comprobante emitido",

@@ -19,6 +19,21 @@ from app.core.database import Base
 
 ESTADOS_AGENCIA = ("activa", "suspendida")
 AGENCIA_POR_DEFECTO = 1
+# Roles que trae el producto: compartidos por todas las agencias (id_agencia
+# NULL en roles). Cada agencia decide sus permisos (roles_permisos).
+ROLES_DEL_SISTEMA = (
+    "admin",
+    "cliente",
+    "empleado",
+    "supervisor",
+    "gerente",
+    "agente_ventas",
+    "soporte",
+    "guia_turistico",
+    "auditor",
+    "marketing",
+)
+ROL_PLATAFORMA = "superadmin"
 
 
 class Agencia(Base):
