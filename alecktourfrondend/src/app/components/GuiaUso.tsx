@@ -1,4 +1,5 @@
 import { useT } from "../i18n";
+import { esRutaPlataforma } from "../utils/rutasPlataforma";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import {
@@ -273,7 +274,7 @@ export default function GuiaUso({ pedido }: { pedido?: { recorrido?: string } } 
   };
 
   // El panel de administración tiene su propio flujo.
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || esRutaPlataforma(pathname)) return null;
 
   return (
     <Dialog open={abierta} onOpenChange={abrir}>

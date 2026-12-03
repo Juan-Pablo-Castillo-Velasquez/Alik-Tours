@@ -1,3 +1,4 @@
+import { esRutaPlataforma } from "../../utils/rutasPlataforma";
 import type { Tema } from "../../services/tema.service";
 
 // Qué decoración ambiental trae cada tema de temporada. La paleta sigue
@@ -63,5 +64,5 @@ export function decoracionDeTema(tema: Tema | null | undefined): DecoracionTempo
 const RUTAS_SIN_AMBIENTE = [/^\/admin/, /^\/checkout/, /^\/pagar/, /^\/reservar/, /^\/confirmation/];
 
 export function rutaPermiteAmbiente(pathname: string): boolean {
-  return !RUTAS_SIN_AMBIENTE.some((r) => r.test(pathname));
+  return !esRutaPlataforma(pathname) && !RUTAS_SIN_AMBIENTE.some((r) => r.test(pathname));
 }

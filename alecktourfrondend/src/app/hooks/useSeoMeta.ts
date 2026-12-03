@@ -15,6 +15,9 @@ interface SeoMetaOptions {
   noIndex?: boolean;
   /** Datos estructurados schema.org de la página (JSON-LD). */
   jsonLd?: Record<string, unknown> | Record<string, unknown>[] | null;
+  /** Nombre que firma el título en lugar del de la agencia (páginas de la
+   * plataforma SaaS: /para-agencias, registro y legales de la plataforma). */
+  nombreSitio?: string;
 }
 
 // El nombre del sitio (sufijo del <title> y og:site_name) es el nombre
@@ -80,8 +83,18 @@ export function setJsonLd(datos: SeoMetaOptions["jsonLd"]) {
 // título y descripción reales, lo cual importa para SEO (cada resultado en
 // Google se ve distinto) y para que Search Console indexe contenido único
 // en vez de páginas que parecen duplicadas entre sí.
-export function useSeoMeta({ title, description, path, imagen, tipo = "website", noIndex = false, jsonLd }: SeoMetaOptions) {
-  const nombreSitio = useSitio().sitio.nombre_comercial;
+export function useSeoMeta({
+  title,
+  description,
+  path,
+  imagen,
+  tipo = "website",
+  noIndex = false,
+  jsonLd,
+  nombreSitio: nombrePropio,
+}: SeoMetaOptions) {
+  const nombreAgencia = useSitio().sitio.nombre_comercial;
+  const nombreSitio = nombrePropio ?? nombreAgencia;
   useEffect(() => {
     const fullTitle = title ? `${title} | ${nombreSitio}` : nombreSitio;
     document.title = fullTitle;
