@@ -226,7 +226,9 @@ export function RecorridoGuia({ pasos, onIr }: { pasos: PasoGuia[]; onIr?: () =>
   );
 }
 
-export default function GuiaUso() {
+/** `pedido`: la guía se cargó porque alguien la pidió con "guia:abrir" antes
+ * de que terminara de descargarse (ver RootLayout): se abre al montar. */
+export default function GuiaUso({ pedido }: { pedido?: { recorrido?: string } } = {}) {
   const t = useT();
   const { pathname } = useLocation();
   const [abierta, setAbierta] = useState(false);
@@ -247,7 +249,10 @@ export default function GuiaUso() {
       setAbierta(true);
     };
     window.addEventListener("guia:abrir", abrirDesdeEvento);
+    if (pedido) abrirDesdeEvento(new CustomEvent("guia:abrir", { detail: pedido.recorrido }));
     return () => window.removeEventListener("guia:abrir", abrirDesdeEvento);
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
