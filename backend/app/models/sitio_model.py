@@ -12,6 +12,18 @@ sin tocar código:
 
 `id_agencia` queda nulo en las tres por ahora: en la fase 2 (multi-agencia)
 cada fila pertenecerá a una agencia y las consultas filtrarán por ella.
+
+Constructor avanzado (fase 2, rama saas/constructor-pro):
+
+- `secciones` es SIEMPRE el borrador. Lo que ve el público sale de una
+  `pagina_versiones` (foto JSON de la página al pulsar "Publicar"): editar
+  no cambia lo publicado hasta volver a publicar.
+- `pagina_versiones` guarda el historial (últimas N publicaciones) y la
+  versión programada, si la hay.
+- `pagina_redirecciones`: slugs viejos que siguen llevando a la página.
+- `sitio_menus`: menú «Más» de la barra y enlaces del pie, configurables.
+- `medios`: biblioteca de imágenes subidas para las secciones.
+Las tablas nuevas traen `id_agencia` nula: la rellena multi-agencia.
 """
 
 from sqlalchemy import JSON, TIMESTAMP, Boolean, CheckConstraint, Column, ForeignKey, Index, Integer, String
@@ -61,6 +73,22 @@ class Pagina(Base):
     en_menu = Column(Boolean, nullable=False, default=False, server_default="false")
     orden_menu = Column(Integer, nullable=False, default=0, server_default="0")
     es_inicio = Column(Boolean, nullable=False, default=False, server_default="false")
+    # Una página "oculta" no sale en menús ni sitemap; con esto activo se
+    # puede abrir por enlace directo (sin esto, responde 404 como siempre).
+    acceso_por_enlace = Column(Boolean, nullable=False, default=False, server_default="false")
+    seo_titulo = Column(String(70), nullable=True)
+    seo_imagen_url = Column(String(500), nullable=True)
+    noindex = Column(Boolean, nullable=False, default=False, server_default="false")
+    # Versión que ve el público (sin FK para no crear un ciclo con
+    # pagina_versiones; el repositorio la mantiene coherente).
+    id_version_publicada = Column(Integer, nullable=True)
+    publicada_en = Column(TIMESTAMP, nullable=True)
+    # Publicación programada: la versión ya está congelada y se activa
+    # cuando llega `publicar_en` (UTC sin zona).
+    id_version_programada = Column(Integer, nullable=True)
+    publicar_en = Column(TIMESTAMP, nullable=True, index=True)
+    # Papelera: con fecha, la página no existe para el público.
+    eliminado_en = Column(TIMESTAMP, nullable=True, index=True)
     fecha_creacion = Column(TIMESTAMP, server_default=func.now())
     fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 
@@ -82,7 +110,62 @@ class Seccion(Base):
     orden = Column(Integer, nullable=False, default=0)
     visible = Column(Boolean, nullable=False, default=True, server_default="true")
     datos = Column(JSON, nullable=False, default=dict)
+    # Diseño de la sección (fondo, espaciado, ancho...): lista blanca
+    # validada en app/schemas/sitio_schema.py, nunca CSS libre.
+    estilo = Column(JSON, nullable=False, default=dict)
     fecha_creacion = Column(TIMESTAMP, server_default=func.now())
     fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 
     pagina = relationship("Pagina", back_populates="secciones")
+
+
+class PaginaVersion(Base):
+    __tablename__ = "pagina_versiones"
+    __table_args__ = (Index("ix_pagina_versiones_pagina_numero", "id_pagina", "numero"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
+    id_pagina = Column(Integer, ForeignKey("paginas.id", ondelete="CASCADE"), nullable=False)
+    numero = Column(Integer, nullable=False)
+    # {titulo, descripcion_seo, seo_titulo, seo_imagen_url, noindex,
+    #  secciones: [{id, tipo, orden, visible, datos, estilo}]}
+    contenido = Column(JSON, nullable=False)
+    nota = Column(String(120), nullable=True)
+    id_usuario = Column(Integer, nullable=True)
+    creado_en = Column(TIMESTAMP, nullable=False)
+
+
+class PaginaRedireccion(Base):
+    __tablename__ = "pagina_redirecciones"
+
+    id = Column(Integer, primary_key=True, index=True)
+    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
+    slug_antiguo = Column(String(80), nullable=False, unique=True, index=True)
+    id_pagina = Column(Integer, ForeignKey("paginas.id", ondelete="CASCADE"), nullable=False, index=True)
+    creado_en = Column(TIMESTAMP, server_default=func.now())
+
+
+class SitioMenu(Base):
+    __tablename__ = "sitio_menus"
+    __table_args__ = (CheckConstraint("ubicacion IN ('principal', 'pie')", name="ck_sitio_menus_ubicacion"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
+    ubicacion = Column(String(20), nullable=False, index=True)
+    # [{tipo: "pagina", id_pagina, etiqueta} | {tipo: "fijo", clave, etiqueta}]
+    items = Column(JSON, nullable=False, default=list)
+    fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+
+
+class Medio(Base):
+    __tablename__ = "medios"
+
+    id = Column(Integer, primary_key=True, index=True)
+    id_agencia = Column(Integer, nullable=True, index=True)  # la rellena multi-agencia
+    url = Column(String(500), nullable=False)
+    nombre = Column(String(160), nullable=False)
+    alt = Column(String(160), nullable=False, default="", server_default="")
+    tipo_mime = Column(String(40), nullable=False)
+    tamano_bytes = Column(Integer, nullable=False)
+    id_usuario = Column(Integer, nullable=True)
+    fecha_creacion = Column(TIMESTAMP, server_default=func.now())
