@@ -93,14 +93,22 @@ def marca_por_defecto() -> Marca:
     return _desde_dict(SITIO_POR_DEFECTO)
 
 
-_vigente: Marca | None = None
+# Última identidad leída, por agencia: con varias agencias en el mismo
+# proceso, un correo de una agencia nunca debe salir con la marca de otra.
+_vigentes: dict[int, Marca] = {}
+
+
+def _agencia() -> int:
+    from app.core.agencia import id_agencia_sql
+
+    return id_agencia_sql()
 
 
 def recordar(sitio) -> Marca:
     """Guarda la identidad leída por una ruta (modelo o dict de SitioResponse)."""
-    global _vigente
-    _vigente = _desde_dict(sitio) if isinstance(sitio, dict) else _desde_modelo(sitio)
-    return _vigente
+    marca = _desde_dict(sitio) if isinstance(sitio, dict) else _desde_modelo(sitio)
+    _vigentes[_agencia()] = marca
+    return marca
 
 
 def obtener_marca(db=None) -> Marca:
@@ -118,12 +126,11 @@ def obtener_marca(db=None) -> Marca:
             return _desde_dict(cached)
     except Exception:  # noqa: BLE001
         logger.debug("Sin caché de identidad del sitio", exc_info=True)
-    return _vigente or marca_por_defecto()
+    return _vigentes.get(_agencia()) or marca_por_defecto()
 
 
 def olvidar_para_tests() -> None:
-    global _vigente
-    _vigente = None
+    _vigentes.clear()
 
 
 def url_absoluta(url: str | None) -> str | None:
