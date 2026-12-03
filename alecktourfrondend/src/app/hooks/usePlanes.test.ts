@@ -15,12 +15,15 @@ describe("usePlanes", () => {
   it("usa los precios de la API (sin la prueba ni los ocultos) y en orden", async () => {
     server.use(
       http.get(`${API}/api/planes`, () =>
-        HttpResponse.json([
-          { ...planesApi[2], descripcion: null },
-          { clave: "prueba", nombre: "Prueba", precio_mensual_cop: 0, precio_anual_cop: 0, limites: {} },
-          planesApi[0],
-          { ...planesApi[1], visible: false },
-        ]),
+        HttpResponse.json({
+          planes: [
+            { ...planesApi[2], descripcion: null },
+            { clave: "prueba", nombre: "Prueba", precio_mensual_cop: 0, precio_anual_cop: 0, limites: {} },
+            planesApi[0],
+            { ...planesApi[1], visible: false },
+          ],
+          dias_prueba: 14,
+        }),
       ),
     );
     const { result } = renderHook(() => usePlanes());
@@ -40,7 +43,7 @@ describe("usePlanes", () => {
   });
 
   it("una lista vacía deja los de referencia", async () => {
-    server.use(http.get(`${API}/api/planes`, () => HttpResponse.json([])));
+    server.use(http.get(`${API}/api/planes`, () => HttpResponse.json({ planes: [] })));
     const { result } = renderHook(() => usePlanes());
     await waitFor(() => expect(result.current.cargando).toBe(false));
     expect(result.current.origen).toBe("referencia");

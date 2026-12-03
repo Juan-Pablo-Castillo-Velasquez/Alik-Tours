@@ -31,7 +31,25 @@ describe("límite del plan", () => {
     expect(mensajeLimitePlan({ codigo: "modulo_no_incluido" })).toMatch(/^Este módulo: no está incluido en tu plan/);
   });
 
-  it("un 403 limite_plan lanza el mensaje claro y avisa a toda la app", async () => {
+  it("con el formato de la API (codigo junto a detail) muestra detail tal cual", async () => {
+    server.use(
+      http.post(`${API}/api/paquetes`, () =>
+        HttpResponse.json(
+          { detail: "Tu plan Inicial permite 30 productos. Mejora tu plan para agregar más.", codigo: "limite_plan", clave: "max_productos", limite: 30, uso: 30, plan: "inicial" },
+          { status: 403 },
+        ),
+      ),
+    );
+    const oyente = vi.fn();
+    window.addEventListener(EVENTO_LIMITE_PLAN, oyente);
+    const error = await apiFetch("/paquetes", { method: "POST", body: {} }).catch((e) => e);
+    window.removeEventListener(EVENTO_LIMITE_PLAN, oyente);
+    expect(error.message).toBe("Tu plan Inicial permite 30 productos. Mejora tu plan para agregar más.");
+    expect(error.datos.codigo).toBe("limite_plan");
+    expect(oyente).toHaveBeenCalledTimes(1);
+  });
+
+  it("un 403 limite_plan sin texto arma el mensaje claro y avisa a toda la app", async () => {
     server.use(
       http.post(`${API}/api/hoteles`, () =>
         HttpResponse.json(

@@ -288,7 +288,8 @@ async function apiFetchRed<T>(
     // "modulo_no_incluido". Mensaje claro y aviso global con "Mejorar plan".
     const limitePlan = response.status === 403 ? extraerLimitePlan(errorData) : null;
     if (limitePlan) {
-      msg = mensajeLimitePlan(limitePlan);
+      // docs/API-SAAS.md: "detail" ya trae el texto para mostrar; si no, se arma.
+      if (typeof detail !== "string" || !detail) msg = mensajeLimitePlan(limitePlan);
       window.dispatchEvent(new CustomEvent(EVENTO_LIMITE_PLAN, { detail: limitePlan }));
     }
 

@@ -9,11 +9,13 @@ import { CORREO_PLATAFORMA, DIAS_PRUEBA, NOMBRE_PLATAFORMA } from "./plataforma"
 // de la empresa que opera la plataforma no se inventan: salen como
 // "[Pendiente: …]" hasta que legal los entregue.
 //
-// La versión se guarda con la aceptación de cada agencia en el registro
-// (version_terminos / version_tratamiento_datos): al cambiar el texto, sube la versión.
+// La versión vigente la publica el backend (GET /api/registro-agencia/legal) y
+// se envía con la aceptación en el registro: al cambiar el texto, sube la
+// versión aquí Y en el backend (si no coinciden, el alta responde 422
+// version_desactualizada).
 
-export const TERMINOS_PLATAFORMA_VERSION = "2026-12-02-borrador";
-export const DPA_PLATAFORMA_VERSION = "2026-12-02-borrador";
+export const TERMINOS_PLATAFORMA_VERSION = "2026-12-02";
+export const DPA_PLATAFORMA_VERSION = "2026-12-02";
 export const LEGAL_PLATAFORMA_FECHA = "2 de diciembre de 2026";
 export const LEGAL_PLATAFORMA_ES_BORRADOR = true;
 

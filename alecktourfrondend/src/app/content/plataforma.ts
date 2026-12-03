@@ -25,7 +25,7 @@ export const DIAS_PRUEBA = 14;
 
 export type ClavePlan = "prueba" | "inicial" | "profesional" | "empresarial";
 export type Ciclo = "mensual" | "anual";
-export type Soporte = "correo_72h" | "correo_chat_24h" | "prioritario_4h";
+export type Soporte = "correo_72h" | "correo_chat_24h" | "prioritario_4h" | "dedicado";
 
 /** Claves de planes.limites (docs/SAAS-PRODUCTO.md 1.4). null = ilimitado. */
 export interface LimitesPlan {
@@ -66,6 +66,9 @@ export interface Plan {
   limites: LimitesPlan;
   visible?: boolean;
   orden?: number;
+  activo?: boolean;
+  /** Stripe Billing configurado y el plan con price de Stripe. */
+  stripe_disponible?: boolean;
   /** Para quién es (texto corto). Si la API no lo trae, se usa el del doc. */
   descripcion?: string | null;
 }
@@ -192,6 +195,7 @@ export const TEXTO_SOPORTE: Record<Soporte, string> = {
   correo_72h: "Correo, primera respuesta en 72 h hábiles",
   correo_chat_24h: "Correo y chat, primera respuesta en 24 h hábiles",
   prioritario_4h: "Prioritario, primera respuesta en 4 h hábiles",
+  dedicado: "Acompañamiento dedicado",
 };
 
 /** Etiquetas de los límites que se muestran al cliente (uso vs. límite y tabla de planes). */

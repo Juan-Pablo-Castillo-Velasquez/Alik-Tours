@@ -6,7 +6,7 @@ import { BotonPrincipal, CampoSelect, CampoTexto, ErrorFormulario } from "../com
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import { DIAS_PRUEBA, NOMBRE_PLAN, NOMBRE_PLATAFORMA, dominioPlataforma } from "../content/plataforma";
 import { DPA_PLATAFORMA_VERSION, TERMINOS_PLATAFORMA_VERSION } from "../content/legalPlataforma";
-import { saasService, type RegistroAgenciaRespuesta } from "../services/saas.service";
+import { codigoError, datoError, saasService, type RegistroAgenciaRespuesta, type VersionesLegales } from "../services/saas.service";
 import { estadoHttp } from "../api/v1/api";
 import { problemaSlug, sugerirSlug } from "../utils/slugAgencia";
 import {
@@ -87,7 +87,7 @@ function RevisaTuCorreo({ registro }: { registro: RegistroAgenciaRespuesta }) {
   const reenviar = async () => {
     setEstado("enviando");
     try {
-      await saasService.reenviarVerificacion(registro.correo_electronico, registro.slug);
+      await saasService.reenviarVerificacion(registro.correo, registro.slug);
       setEstado("enviado");
       setMensaje("Te enviamos un correo nuevo. Revisa también la carpeta de spam o promociones.");
     } catch (e) {
@@ -109,7 +109,7 @@ function RevisaTuCorreo({ registro }: { registro: RegistroAgenciaRespuesta }) {
         Revisa tu correo
       </h1>
       <p className="mt-4 leading-relaxed text-muted-foreground">
-        Enviamos un enlace de confirmación a <strong className="text-foreground">{enmascararCorreo(registro.correo_electronico)}</strong>.
+        Enviamos un enlace de confirmación a <strong className="text-foreground">{enmascararCorreo(registro.correo)}</strong>.
         Ábrelo en las próximas 24 horas para activar tu cuenta. Tus {DIAS_PRUEBA} días de prueba empiezan al confirmar.
       </p>
       <div className="mt-8 rounded-2xl border border-border bg-card p-5 text-left">
@@ -151,6 +151,11 @@ export default function RegistroAgencia() {
   const [slugEditado, setSlugEditado] = useState(false);
   const [estadoSlug, setEstadoSlug] = useState<EstadoSlug>("inactivo");
   const [motivoSlug, setMotivoSlug] = useState<string | null>(null);
+  const [sugerencias, setSugerencias] = useState<string[]>([]);
+  const [versiones, setVersiones] = useState<VersionesLegales>({
+    terminos_version: TERMINOS_PLATAFORMA_VERSION,
+    tratamiento_datos_version: DPA_PLATAFORMA_VERSION,
+  });
   const [enviando, setEnviando] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [registro, setRegistro] = useState<RegistroAgenciaRespuesta | null>(null);
@@ -186,12 +191,26 @@ export default function RegistroAgencia() {
     setErrores((e) => ({ ...e, [campo]: validarCampo(campo, datos) }));
   };
 
+  // Versiones vigentes de los documentos legales (se envían con la aceptación).
+  const cargarVersiones = () =>
+    saasService
+      .versionesLegales()
+      .then((v) => v?.terminos_version && setVersiones(v))
+      .catch(() => {
+        /* se quedan las de content/legalPlataforma.ts */
+      });
+  useEffect(() => {
+    cargarVersiones();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Disponibilidad del subdominio en vivo (con espera de 400 ms al escribir).
   useEffect(() => {
     const slug = datos.slug;
     if (problemaSlug(slug)) {
       setEstadoSlug("inactivo");
       setMotivoSlug(null);
+      setSugerencias([]);
       return;
     }
     let vivo = true;
@@ -202,7 +221,8 @@ export default function RegistroAgencia() {
         .then((r) => {
           if (!vivo) return;
           setEstadoSlug(r.disponible ? "disponible" : "ocupado");
-          setMotivoSlug(r.disponible ? null : r.motivo || "Este subdominio no está disponible.");
+          setMotivoSlug(r.disponible ? null : r.mensaje || "Este subdominio no está disponible.");
+          setSugerencias(r.disponible ? [] : (r.sugerencias ?? []).slice(0, 3));
         })
         .catch(() => vivo && setEstadoSlug("error"));
     }, 400);
@@ -264,21 +284,20 @@ export default function RegistroAgencia() {
       const r = await saasService.registrar({
         nombre_agencia: datos.nombre_agencia.trim(),
         slug: datos.slug,
-        nombre: datos.nombre.trim(),
-        apellido: datos.apellido.trim(),
-        correo_electronico: datos.correo_electronico.trim().toLowerCase(),
-        celular: normalizarCelular(datos.celular),
+        nombre_admin: `${datos.nombre.trim()} ${datos.apellido.trim()}`,
+        correo: datos.correo_electronico.trim().toLowerCase(),
+        telefono: normalizarCelular(datos.celular),
         pais: datos.pais,
         ciudad: datos.ciudad.trim(),
         password: datos.password,
         plan_interes: datos.plan_interes,
         acepta_terminos: true,
         acepta_tratamiento_datos: true,
-        version_terminos: TERMINOS_PLATAFORMA_VERSION,
-        version_tratamiento_datos: DPA_PLATAFORMA_VERSION,
+        terminos_version: versiones.terminos_version,
+        tratamiento_datos_version: versiones.tratamiento_datos_version,
         sitio_web: honeypot,
       });
-      setRegistro({ ...r, slug: r.slug ?? datos.slug, correo_electronico: r.correo_electronico ?? datos.correo_electronico });
+      setRegistro({ ...r, slug: r.slug ?? datos.slug, correo: r.correo ?? datos.correo_electronico.trim().toLowerCase() });
     } catch (e) {
       const status = estadoHttp(e);
       const mensaje = (e as Error).message || "No pudimos crear la cuenta.";
@@ -286,7 +305,23 @@ export default function RegistroAgencia() {
         setErrorGeneral("Hubo demasiados registros desde tu conexión. Espera unos minutos e inténtalo de nuevo.");
         return;
       }
-      const campo = status === 409 || status === 422 ? campoDeErrorServidor(mensaje) : null;
+      const codigo = codigoError(e);
+      if (codigo === "version_desactualizada") {
+        // Cambiaron los documentos mientras llenaba el formulario: debe volver a aceptarlos.
+        await cargarVersiones();
+        setDatos((d) => ({ ...d, acepta_terminos: false, acepta_tratamiento_datos: false }));
+        setErrorGeneral("Los documentos legales se actualizaron. Revísalos y vuelve a marcar las casillas.");
+        return;
+      }
+      if (codigo === "slug_no_disponible") setSugerencias((datoError<string[]>(e, "sugerencias") ?? []).slice(0, 3));
+      const campo =
+        codigo === "slug_no_disponible"
+          ? "slug"
+          : codigo === "correo_en_uso"
+            ? "correo_electronico"
+            : status === 409 || status === 422
+              ? campoDeErrorServidor(mensaje)
+              : null;
       if (campo) {
         const pasoDelCampo = CAMPOS_POR_PASO.findIndex((c) => c.includes(campo));
         setErrores((er) => ({ ...er, [campo]: mensaje }));
@@ -387,6 +422,24 @@ export default function RegistroAgencia() {
                     {estadoSlug === "disponible" && (
                       <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--success)]">
                         <Check className="h-4 w-4" aria-hidden /> Disponible
+                      </span>
+                    )}
+                    {estadoSlug === "ocupado" && sugerencias.length > 0 && (
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-muted-foreground">Prueba con:</span>
+                        {sugerencias.map((sug) => (
+                          <button
+                            key={sug}
+                            type="button"
+                            onClick={() => {
+                              setSlugEditado(true);
+                              cambiar("slug", sug);
+                            }}
+                            className="cifras rounded-full border border-border px-2.5 py-0.5 font-medium text-primary hover:border-primary"
+                          >
+                            {sug}
+                          </button>
+                        ))}
                       </span>
                     )}
                     {estadoSlug === "error" && (

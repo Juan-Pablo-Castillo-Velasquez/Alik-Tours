@@ -1,123 +1,172 @@
-import { apiFetch } from "../api/v1/api";
+import { apiFetch, obtenerArchivoProtegido } from "../api/v1/api";
 import type { Ciclo, LimitesPlan, Plan } from "../content/plataforma";
 
 // Cliente del backend del SaaS: planes, alta pública de agencias, suscripción
 // de la agencia y consola de la plataforma (superadmin).
 //
-// CONTRATO PROVISIONAL. Lo construye en paralelo el equipo "suscripciones"
-// (documentará el definitivo en docs/API-SAAS.md). Mientras tanto las rutas y
-// formas siguen docs/SAAS-PRODUCTO.md y la petición del líder. TODAS las rutas
-// están en RUTAS_SAAS: si el backend final cambia una, se ajusta solo aquí
-// (y su handler en src/test/msw/saas.ts).
-//
-// Ya existentes (equipo multi-agencia): GET /plataforma/agencias,
-// GET /plataforma/agencias/{id}, POST /plataforma/agencias/{id}/suspender y
-// /reactivar.
+// Contrato: docs/API-SAAS.md (rama saas/suscripciones, versión 2026-12-02).
+// TODAS las rutas están en RUTAS_SAAS: si el backend cambia una, se ajusta
+// solo aquí (y su handler en src/test/msw/saas.ts).
 
 export const RUTAS_SAAS = {
   planes: "/planes",
+  funciones: "/agencia/funciones",
   registro: "/registro-agencia",
+  registroLegal: "/registro-agencia/legal",
   slugDisponible: (slug: string) => `/registro-agencia/slug-disponible?slug=${encodeURIComponent(slug)}`,
-  reenviarVerificacion: "/registro-agencia/reenviar-verificacion",
+  reenviarVerificacion: "/auth/resend-verification",
+  // Agencia (rol admin)
   miSuscripcion: "/mi-suscripcion",
-  cambiarPlan: "/mi-suscripcion/cambiar-plan",
+  misPagos: "/mi-suscripcion/pagos",
+  datosPagoManual: (plan: string, ciclo: Ciclo) =>
+    `/mi-suscripcion/pago-manual?plan=${encodeURIComponent(plan)}&ciclo=${ciclo}`,
+  pagosManuales: "/mi-suscripcion/pagos-manuales",
   checkout: "/mi-suscripcion/checkout",
-  pagoManual: "/mi-suscripcion/pago-manual",
+  portal: "/mi-suscripcion/portal",
+  cambiarPlan: "/mi-suscripcion/cambiar-plan",
   cancelar: "/mi-suscripcion/cancelar",
+  reanudar: "/mi-suscripcion/reanudar",
   // Consola superadmin
   metricas: "/plataforma/metricas",
   agencias: "/plataforma/agencias",
-  agencia: (id: number) => `/plataforma/agencias/${id}`,
+  detalleAgencia: (id: number) => `/plataforma/agencias/${id}/detalle`,
+  planAgencia: (id: number) => `/plataforma/agencias/${id}/plan`,
+  extenderPrueba: (id: number) => `/plataforma/agencias/${id}/extender-prueba`,
   suspender: (id: number) => `/plataforma/agencias/${id}/suspender`,
   reactivar: (id: number) => `/plataforma/agencias/${id}/reactivar`,
-  cambiarPlanAgencia: (id: number) => `/plataforma/agencias/${id}/cambiar-plan`,
-  extenderPrueba: (id: number) => `/plataforma/agencias/${id}/extender-prueba`,
   soporte: (id: number) => `/plataforma/agencias/${id}/soporte`,
-  pagosManuales: "/plataforma/pagos-manuales",
-  aprobarPago: (id: number) => `/plataforma/pagos-manuales/${id}/aprobar`,
-  rechazarPago: (id: number) => `/plataforma/pagos-manuales/${id}/rechazar`,
+  cerrarSoporte: (idSesion: number) => `/plataforma/soporte/${idSesion}/cerrar`,
+  pagosSuscripcion: "/plataforma/pagos-suscripcion",
+  comprobante: (id: number) => `/plataforma/pagos-suscripcion/${id}/comprobante`,
+  aprobarPago: (id: number) => `/plataforma/pagos-suscripcion/${id}/aprobar`,
+  rechazarPago: (id: number) => `/plataforma/pagos-suscripcion/${id}/rechazar`,
   auditoria: "/plataforma/auditoria",
+  auditoriaCsv: "/plataforma/auditoria/csv",
 } as const;
+
+// ─── Planes ──────────────────────────────────────────────────────────────────
+
+export interface PlanesRespuesta {
+  planes: Plan[];
+  dias_prueba?: number;
+  moneda?: string;
+  precios_antes_de_iva?: boolean;
+  trm_referencia?: number;
+  stripe_disponible?: boolean;
+}
+
+export interface FuncionesAgencia {
+  slug: string;
+  nombre: string;
+  plan: string;
+  estado: string;
+  funciones: Partial<Record<string, boolean>>;
+  mostrar_marca_plataforma?: boolean;
+  sitio_en_prueba?: boolean;
+}
 
 // ─── Alta pública ────────────────────────────────────────────────────────────
 
 export interface SlugDisponible {
+  slug?: string;
   disponible: boolean;
-  /** Por qué no (reservado, en uso, formato). */
+  /** null | "formato" | "reservado" | "en_uso" */
   motivo?: string | null;
+  mensaje?: string | null;
+  sugerencias?: string[];
+}
+
+export interface VersionesLegales {
+  terminos_version: string;
+  tratamiento_datos_version: string;
+  privacidad_version?: string;
 }
 
 export interface RegistroAgenciaInput {
   nombre_agencia: string;
   slug: string;
-  nombre: string;
-  apellido: string;
-  correo_electronico: string;
-  celular: string;
+  nombre_admin: string;
+  correo: string;
+  password: string;
+  telefono: string;
   pais: string;
   ciudad: string;
-  password: string;
   plan_interes: string;
   acepta_terminos: true;
   acepta_tratamiento_datos: true;
-  version_terminos: string;
-  version_tratamiento_datos: string;
+  terminos_version: string;
+  tratamiento_datos_version: string;
   /** Honeypot: las personas lo dejan vacío. */
   sitio_web: string;
 }
 
 export interface RegistroAgenciaRespuesta {
-  id_agencia?: number;
+  mensaje?: string;
   slug: string;
-  correo_electronico: string;
-  requiere_verificacion?: boolean;
+  correo: string;
+  estado?: string;
+  url_panel?: string | null;
 }
 
 // ─── Suscripción de la agencia ────────────────────────────────────────────────
 
-export type EstadoSuscripcion = "prueba" | "activa" | "vencida" | "suspendida" | "cancelada";
+export type EstadoSuscripcion = "pendiente_verificacion" | "prueba" | "activa" | "vencida" | "suspendida" | "cancelada";
 export type MetodoCobro = "stripe" | "manual";
 export type EstadoPagoSuscripcion = "pendiente_verificacion" | "aprobado" | "rechazado";
 
 export interface PagoSuscripcion {
   id: number;
+  id_agencia?: number;
   metodo: "stripe" | "transferencia" | "nequi" | string;
-  monto_cop: number;
-  estado: EstadoPagoSuscripcion;
-  referencia?: string | null;
-  fecha?: string | null;
   plan?: string | null;
   ciclo?: Ciclo | null;
+  monto_cop: number;
+  moneda?: string;
+  periodo_desde?: string | null;
+  periodo_hasta?: string | null;
+  estado: EstadoPagoSuscripcion;
+  referencia?: string | null;
+  fecha_pago?: string | null;
+  tiene_comprobante?: boolean;
+  verificado_en?: string | null;
   motivo_rechazo?: string | null;
+  creado_en?: string | null;
+  /** Solo en la consola de la plataforma. */
+  agencia?: { id_agencia: number; slug: string; nombre: string } | null;
 }
 
-export interface DatosPagoManual {
-  banco?: string | null;
-  tipo_cuenta?: string | null;
-  numero_cuenta?: string | null;
-  nequi?: string | null;
-  titular?: string | null;
-  documento_titular?: string | null;
+export interface UsoLimite {
+  uso: number | null;
+  limite: number | null;
+}
+
+export interface AvisoSuscripcion {
+  tipo: string;
+  nivel: "info" | "aviso" | "error";
+  mensaje: string;
 }
 
 export interface MiSuscripcion {
+  agencia?: { id_agencia: number; slug: string; nombre: string };
+  plan: Plan;
   estado: EstadoSuscripcion;
-  plan: Pick<Plan, "clave" | "nombre"> & Partial<Pick<Plan, "precio_mensual_cop" | "precio_anual_cop">>;
   ciclo?: Ciclo | null;
   metodo_cobro?: MetodoCobro | null;
+  es_fundador?: boolean;
   prueba_fin?: string | null;
   periodo_fin?: string | null;
   gracia_hasta?: string | null;
+  suspendida_en?: string | null;
+  cancelada_en?: string | null;
   cancelar_al_final_periodo?: boolean;
-  /** Límite efectivo (personalizado ?? plan). */
+  dias_restantes?: number | null;
+  aviso?: AvisoSuscripcion | null;
   limites?: LimitesPlan;
-  /** Uso actual por clave de límite (max_productos: 12…). */
-  uso?: Record<string, number>;
-  pagos?: PagoSuscripcion[];
-  /** Stripe Billing configurado en la plataforma (si no, solo pago manual). */
+  uso?: Record<string, UsoLimite>;
+  plan_siguiente?: string | Plan | null;
+  proximo_cobro?: { fecha: string; monto_cop: number; plan: string; ciclo: Ciclo; metodo: string } | null;
+  pago_pendiente?: PagoSuscripcion | null;
   stripe_disponible?: boolean;
-  datos_pago_manual?: DatosPagoManual | null;
-  correo_verificado?: boolean;
 }
 
 export interface CambioPlanInput {
@@ -125,19 +174,47 @@ export interface CambioPlanInput {
   ciclo: Ciclo;
 }
 
+export interface DatosPagoManual {
+  plan: string;
+  ciclo: Ciclo;
+  monto_cop: number;
+  datos_pago: {
+    banco?: string | null;
+    tipo_cuenta?: string | null;
+    numero_cuenta?: string | null;
+    titular?: string | null;
+    nit_titular?: string | null;
+    nequi?: string | null;
+  };
+  instrucciones?: string | null;
+}
+
 export interface PagoManualInput extends CambioPlanInput {
   metodo: "transferencia" | "nequi";
   referencia: string;
-  fecha: string;
+  fecha_pago?: string;
   comprobante?: File | null;
 }
 
 // ─── Consola de la plataforma ───────────────────────────────────────────────
 
+export interface ResumenSuscripcion {
+  estado: EstadoSuscripcion;
+  plan: string;
+  ciclo?: Ciclo | null;
+  metodo_cobro?: MetodoCobro | null;
+  prueba_fin?: string | null;
+  periodo_fin?: string | null;
+  gracia_hasta?: string | null;
+  cancelar_al_final_periodo?: boolean;
+  extensiones_prueba?: number | null;
+}
+
 export interface AgenciaPlataforma {
   id_agencia: number;
   slug: string;
   nombre: string;
+  /** Estado de la agencia (activa | suspendida) de multi-agencia. */
   estado: string;
   dominio_personalizado?: string | null;
   plan: string;
@@ -147,36 +224,26 @@ export interface AgenciaPlataforma {
   pais?: string | null;
   motivo_suspension?: string | null;
   creada_en?: string | null;
-  // Campos de la suscripción (los agrega el equipo de suscripciones).
-  estado_suscripcion?: EstadoSuscripcion | null;
-  ciclo?: Ciclo | null;
-  metodo_cobro?: MetodoCobro | null;
-  prueba_fin?: string | null;
-  periodo_fin?: string | null;
-  ultimo_acceso?: string | null;
-  extensiones_prueba?: number | null;
-  uso?: Record<string, number> | null;
-  limites?: LimitesPlan | null;
+  suscripcion?: ResumenSuscripcion | null;
+}
+
+export interface DetalleAgencia {
+  agencia: AgenciaPlataforma;
+  suscripcion: MiSuscripcion | null;
+  pagos: PagoSuscripcion[];
+  admins: { id_usuario: number; correo: string; verificado: boolean; ultimo_login?: string | null }[];
+  accesos_soporte: SesionSoporte[];
 }
 
 export interface MetricasPlataforma {
   agencias_por_estado: Partial<Record<EstadoSuscripcion, number>>;
   mrr_cop: number;
   mrr_usd_ref?: number | null;
-  pruebas_por_vencer: { id_agencia: number; nombre: string; prueba_fin: string }[];
-  en_gracia: number;
-  pagos_por_verificar: number;
-  pagos_por_verificar_mas_24h?: number;
-  conversion_prueba_pago?: number | null;
-  churn_mes?: number | null;
-  activacion?: number | null;
-}
-
-export interface PagoManualPlataforma extends PagoSuscripcion {
-  id_agencia: number;
-  agencia_nombre?: string | null;
-  creado?: string | null;
-  comprobante_url?: string | null;
+  pruebas_por_vencer: { id_agencia: number; slug: string; nombre: string; prueba_fin: string; dias_restantes: number }[];
+  en_gracia: { id_agencia: number; slug: string; nombre: string; gracia_hasta: string }[];
+  pagos_por_verificar: { total: number; mas_antiguo_horas: number | null };
+  altas_por_mes?: { mes: string; altas: number }[];
+  conversion_prueba_30d?: { finalizadas: number; convertidas: number; tasa: number | null } | null;
 }
 
 export interface RegistroAuditoria {
@@ -184,13 +251,18 @@ export interface RegistroAuditoria {
   fecha: string;
   actor_tipo: "superadmin" | "sistema" | "stripe" | "agencia" | string;
   actor_id?: number | null;
-  actor_nombre?: string | null;
   id_agencia?: number | null;
-  agencia_nombre?: string | null;
   accion: string;
   motivo?: string | null;
   datos_antes?: Record<string, unknown> | null;
   datos_despues?: Record<string, unknown> | null;
+  ip?: string | null;
+  sesion_soporte_id?: number | null;
+}
+
+export interface PaginaAuditoria {
+  total: number;
+  items: RegistroAuditoria[];
 }
 
 export interface FiltrosAuditoria {
@@ -199,14 +271,21 @@ export interface FiltrosAuditoria {
   actor_tipo?: string;
   desde?: string;
   hasta?: string;
+  limit?: number;
+  offset?: number;
 }
 
 export interface SesionSoporte {
-  /** Token de la sesión de soporte (60 min, solo lectura por defecto). */
-  token?: string | null;
-  expira_en?: string | null;
-  slug: string;
-  sesion_soporte_id?: number | null;
+  id: number;
+  id_agencia: number;
+  id_superadmin?: number;
+  motivo: string;
+  motivo_escritura?: string | null;
+  solo_lectura: boolean;
+  inicio: string;
+  expira_en: string;
+  cerrada_en?: string | null;
+  activa?: boolean;
 }
 
 function query(params: Record<string, string | number | null | undefined>): string {
@@ -216,50 +295,76 @@ function query(params: Record<string, string | number | null | undefined>): stri
   return s ? `?${s}` : "";
 }
 
+/** Código de negocio de un error de la API (docs/API-SAAS.md §0), si lo trae. */
+export function codigoError(error: unknown): string | undefined {
+  const datos = (error as { datos?: { codigo?: unknown } } | null)?.datos;
+  return typeof datos?.codigo === "string" ? datos.codigo : undefined;
+}
+
+/** Campo extra de un error de negocio (sugerencias, excesos…). */
+export function datoError<T>(error: unknown, campo: string): T | undefined {
+  return (error as { datos?: Record<string, unknown> } | null)?.datos?.[campo] as T | undefined;
+}
+
 export const saasService = {
-  planes: () => apiFetch<Plan[]>(RUTAS_SAAS.planes),
+  planes: () => apiFetch<PlanesRespuesta>(RUTAS_SAAS.planes),
+  funciones: () => apiFetch<FuncionesAgencia>(RUTAS_SAAS.funciones),
 
   slugDisponible: (slug: string) => apiFetch<SlugDisponible>(RUTAS_SAAS.slugDisponible(slug)),
+  versionesLegales: () => apiFetch<VersionesLegales>(RUTAS_SAAS.registroLegal),
   registrar: (datos: RegistroAgenciaInput) =>
     apiFetch<RegistroAgenciaRespuesta>(RUTAS_SAAS.registro, { method: "POST", body: datos }),
-  reenviarVerificacion: (correo_electronico: string, slug: string) =>
-    apiFetch<{ ok?: boolean }>(RUTAS_SAAS.reenviarVerificacion, { method: "POST", body: { correo_electronico, slug } }),
+  /** Reenvía la verificación en la agencia recién creada (cabecera X-Agencia). */
+  reenviarVerificacion: (correo: string, slug: string) =>
+    apiFetch<Record<string, unknown>>(RUTAS_SAAS.reenviarVerificacion, {
+      method: "POST",
+      body: { correo_electronico: correo },
+      headers: { "X-Agencia": slug },
+    }),
 
   miSuscripcion: () => apiFetch<MiSuscripcion>(RUTAS_SAAS.miSuscripcion),
-  cambiarPlan: (datos: CambioPlanInput) =>
-    apiFetch<MiSuscripcion>(RUTAS_SAAS.cambiarPlan, { method: "POST", body: datos }),
-  /** Crea la sesión de Stripe Checkout; el navegador se va a `url`. */
-  checkout: (datos: CambioPlanInput) => apiFetch<{ url: string }>(RUTAS_SAAS.checkout, { method: "POST", body: datos }),
+  misPagos: () => apiFetch<PagoSuscripcion[]>(RUTAS_SAAS.misPagos),
+  datosPagoManual: (plan: string, ciclo: Ciclo) => apiFetch<DatosPagoManual>(RUTAS_SAAS.datosPagoManual(plan, ciclo)),
   reportarPagoManual: ({ comprobante, ...datos }: PagoManualInput) => {
     const fd = new FormData();
-    for (const [k, v] of Object.entries(datos)) fd.append(k, String(v));
+    for (const [k, v] of Object.entries(datos)) if (v !== undefined && v !== "") fd.append(k, String(v));
     if (comprobante) fd.append("comprobante", comprobante);
-    return apiFetch<PagoSuscripcion>(RUTAS_SAAS.pagoManual, { method: "POST", body: fd });
+    return apiFetch<PagoSuscripcion>(RUTAS_SAAS.pagosManuales, { method: "POST", body: fd });
   },
+  /** Crea la sesión de Stripe Checkout; el navegador se va a `url`. */
+  checkout: (datos: CambioPlanInput) =>
+    apiFetch<{ url: string; id_sesion?: string }>(RUTAS_SAAS.checkout, { method: "POST", body: datos }),
+  portal: () => apiFetch<{ url: string }>(RUTAS_SAAS.portal, { method: "POST" }),
+  cambiarPlan: (datos: CambioPlanInput) =>
+    apiFetch<MiSuscripcion>(RUTAS_SAAS.cambiarPlan, { method: "POST", body: datos }),
   cancelar: (motivo?: string) =>
-    apiFetch<MiSuscripcion>(RUTAS_SAAS.cancelar, { method: "POST", body: { motivo: motivo ?? null } }),
+    apiFetch<MiSuscripcion>(RUTAS_SAAS.cancelar, { method: "POST", body: { motivo: motivo || null } }),
+  reanudar: () => apiFetch<MiSuscripcion>(RUTAS_SAAS.reanudar, { method: "POST" }),
 
   // Consola superadmin
   metricas: () => apiFetch<MetricasPlataforma>(RUTAS_SAAS.metricas),
   agencias: (filtros: { estado?: string; plan?: string; metodo?: string; q?: string } = {}) =>
     apiFetch<AgenciaPlataforma[]>(`${RUTAS_SAAS.agencias}${query(filtros)}`),
-  agencia: (id: number) => apiFetch<AgenciaPlataforma>(RUTAS_SAAS.agencia(id)),
+  detalleAgencia: (id: number) => apiFetch<DetalleAgencia>(RUTAS_SAAS.detalleAgencia(id)),
+  cambiarPlanAgencia: (id: number, datos: { plan: string; ciclo?: Ciclo; motivo: string; aplicar_ya: boolean; forzar?: boolean }) =>
+    apiFetch<AgenciaPlataforma>(RUTAS_SAAS.planAgencia(id), { method: "POST", body: datos }),
+  extenderPrueba: (id: number, dias: number, motivo: string) =>
+    apiFetch<AgenciaPlataforma>(RUTAS_SAAS.extenderPrueba(id), { method: "POST", body: { dias, motivo } }),
   suspender: (id: number, motivo: string) =>
     apiFetch<AgenciaPlataforma>(RUTAS_SAAS.suspender(id), { method: "POST", body: { motivo } }),
   reactivar: (id: number, motivo: string) =>
     apiFetch<AgenciaPlataforma>(RUTAS_SAAS.reactivar(id), { method: "POST", body: { motivo } }),
-  cambiarPlanAgencia: (id: number, datos: { plan: string; ciclo: Ciclo; motivo: string; aplicar_ya: boolean }) =>
-    apiFetch<AgenciaPlataforma>(RUTAS_SAAS.cambiarPlanAgencia(id), { method: "POST", body: datos }),
-  extenderPrueba: (id: number, dias: number, motivo: string) =>
-    apiFetch<AgenciaPlataforma>(RUTAS_SAAS.extenderPrueba(id), { method: "POST", body: { dias, motivo } }),
   iniciarSoporte: (id: number, motivo: string) =>
-    apiFetch<SesionSoporte>(RUTAS_SAAS.soporte(id), { method: "POST", body: { motivo } }),
-  pagosManuales: (estado: EstadoPagoSuscripcion | "" = "pendiente_verificacion") =>
-    apiFetch<PagoManualPlataforma[]>(`${RUTAS_SAAS.pagosManuales}${query({ estado })}`),
-  aprobarPago: (id: number, motivo: string) =>
-    apiFetch<PagoManualPlataforma>(RUTAS_SAAS.aprobarPago(id), { method: "POST", body: { motivo } }),
+    apiFetch<{ token: string; sesion: SesionSoporte }>(RUTAS_SAAS.soporte(id), { method: "POST", body: { motivo } }),
+  cerrarSoporte: (idSesion: number) => apiFetch<SesionSoporte>(RUTAS_SAAS.cerrarSoporte(idSesion), { method: "POST" }),
+  pagosSuscripcion: (estado: EstadoPagoSuscripcion | "" = "pendiente_verificacion", id_agencia?: number) =>
+    apiFetch<PagoSuscripcion[]>(`${RUTAS_SAAS.pagosSuscripcion}${query({ estado, id_agencia })}`),
+  comprobante: (id: number) => obtenerArchivoProtegido(RUTAS_SAAS.comprobante(id)),
+  aprobarPago: (id: number, motivo?: string) =>
+    apiFetch<PagoSuscripcion>(RUTAS_SAAS.aprobarPago(id), { method: "POST", body: { motivo: motivo || null } }),
   rechazarPago: (id: number, motivo: string) =>
-    apiFetch<PagoManualPlataforma>(RUTAS_SAAS.rechazarPago(id), { method: "POST", body: { motivo } }),
+    apiFetch<PagoSuscripcion>(RUTAS_SAAS.rechazarPago(id), { method: "POST", body: { motivo } }),
   auditoria: (filtros: FiltrosAuditoria = {}) =>
-    apiFetch<RegistroAuditoria[]>(`${RUTAS_SAAS.auditoria}${query({ ...filtros })}`),
+    apiFetch<PaginaAuditoria>(`${RUTAS_SAAS.auditoria}${query({ ...filtros })}`),
+  auditoriaCsvRuta: (filtros: FiltrosAuditoria = {}) => `${RUTAS_SAAS.auditoriaCsv}${query({ ...filtros })}`,
 };

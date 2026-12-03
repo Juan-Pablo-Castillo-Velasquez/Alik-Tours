@@ -1,6 +1,6 @@
 // Reglas del subdominio de una agencia (docs/SAAS-PRODUCTO.md 3.2):
 // ^[a-z0-9](-?[a-z0-9]){2,29}$, único y fuera de la lista reservada.
-// La lista une la del doc y la del backend (agencia_schema.SLUGS_RESERVADOS);
+// La lista es la de docs/API-SAAS.md §4;
 // el backend tiene la última palabra con GET /api/registro-agencia/slug-disponible.
 
 export const PATRON_SLUG = /^[a-z0-9](-?[a-z0-9]){2,29}$/;
@@ -19,6 +19,18 @@ export const SLUGS_RESERVADOS = new Set([
   "mail",
   "soporte",
   "status",
+  "ayuda",
+  "blog",
+  "registro",
+  "login",
+  "cdn",
+  "correo",
+  "smtp",
+  "ftp",
+  "billing",
+  "pagos",
+  "test",
+  "demo",
 ]);
 
 /** "Viajes Ñandú & Cía." → "viajes-nandu-cia" (máx. 30 caracteres). */

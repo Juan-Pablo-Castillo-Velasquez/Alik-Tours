@@ -51,10 +51,14 @@ describe("RegistroAgencia", () => {
     const user = userEvent.setup();
     abrir();
     await pasoAgencia(user, "Viajes Andes");
-    expect(await screen.findByText("Ese subdominio ya lo usa otra agencia.")).toBeInTheDocument();
+    expect(await screen.findByText("Este subdominio no está disponible")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Continuar" }));
     expect(screen.getByRole("heading", { name: /Paso 1 de 3/ })).toBeInTheDocument();
     expect(screen.getByLabelText("Subdominio")).toHaveAttribute("aria-invalid", "true");
+    // Las sugerencias del servidor se pueden usar con un clic.
+    await user.click(screen.getByRole("button", { name: "viajes-andes-co" }));
+    expect(screen.getByLabelText("Subdominio")).toHaveValue("viajes-andes-co");
+    expect(await screen.findByText("Disponible")).toBeInTheDocument();
   });
 
   it("un subdominio reservado se rechaza sin consultar al servidor", async () => {
@@ -116,7 +120,7 @@ describe("RegistroAgencia", () => {
     server.use(
       http.post(`${API}/api/registro-agencia`, async ({ request }) => {
         cuerpo = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({ slug: "viajes-sol", correo_electronico: "ana@sol.test" }, { status: 201 });
+        return HttpResponse.json({ slug: "viajes-sol", correo: "ana@sol.test", estado: "pendiente_verificacion" }, { status: 201 });
       }),
     );
     await pasoAgencia(user);
@@ -130,17 +134,23 @@ describe("RegistroAgencia", () => {
 
     expect(await screen.findByRole("heading", { name: "Revisa tu correo" })).toHaveFocus();
     expect(screen.getByText("an•••@sol.test")).toBeInTheDocument();
-    expect(cuerpo).toMatchObject({
+    // Cuerpo de docs/API-SAAS.md §4.
+    expect(cuerpo).toEqual({
       nombre_agencia: "Viajes Sol",
       slug: "viajes-sol",
-      celular: "+573001234567",
-      correo_electronico: "ana@sol.test",
+      nombre_admin: "Ana Pérez",
+      correo: "ana@sol.test",
+      password: "Clave123",
+      telefono: "+573001234567",
+      pais: "Colombia",
+      ciudad: "Cali",
+      plan_interes: "profesional",
       acepta_terminos: true,
       acepta_tratamiento_datos: true,
-      plan_interes: "profesional",
+      terminos_version: "2026-12-02",
+      tratamiento_datos_version: "2026-12-02",
       sitio_web: "",
     });
-    expect(cuerpo.version_terminos).toMatch(/borrador/);
 
     await user.click(screen.getByRole("button", { name: /Reenviar el correo/ }));
     expect(await screen.findByText(/Te enviamos un correo nuevo/)).toBeInTheDocument();
@@ -151,7 +161,7 @@ describe("RegistroAgencia", () => {
     abrir();
     server.use(
       http.post(`${API}/api/registro-agencia`, () =>
-        HttpResponse.json({ detail: "Ese correo ya administra otra agencia." }, { status: 409 }),
+        HttpResponse.json({ detail: "Ese correo ya administra otra agencia.", codigo: "correo_en_uso" }, { status: 409 }),
       ),
     );
     await pasoAgencia(user);
@@ -180,5 +190,28 @@ describe("RegistroAgencia", () => {
     await user.click(screen.getByRole("checkbox", { name: /Acuerdo de tratamiento de datos/ }));
     await user.click(screen.getByRole("button", { name: "Crear mi agencia" }));
     expect(await screen.findByText(/demasiados registros desde tu conexión/)).toBeInTheDocument();
+  });
+
+  it("si cambiaron los documentos legales, pide aceptarlos de nuevo", async () => {
+    const user = userEvent.setup();
+    abrir();
+    server.use(
+      http.post(`${API}/api/registro-agencia`, () =>
+        HttpResponse.json(
+          { detail: "Versiones viejas", codigo: "version_desactualizada", terminos_version: "2027-01-01", tratamiento_datos_version: "2027-01-01" },
+          { status: 422 },
+        ),
+      ),
+    );
+    await pasoAgencia(user);
+    await screen.findByText("Disponible");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await pasoAdministrador(user);
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await user.click(screen.getByRole("checkbox", { name: /Términos del servicio/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Acuerdo de tratamiento de datos/ }));
+    await user.click(screen.getByRole("button", { name: "Crear mi agencia" }));
+    expect(await screen.findByText(/Los documentos legales se actualizaron/)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /Términos del servicio/ })).not.toBeChecked();
   });
 });

@@ -17,9 +17,10 @@ export function usePlanes() {
     let vivo = true;
     saasService
       .planes()
-      .then((lista) => {
+      .then((r) => {
         if (!vivo) return;
-        const visibles = planesVisibles(Array.isArray(lista) ? lista : []);
+        // docs/API-SAAS.md §3: {"planes": [...], "dias_prueba", ...}.
+        const visibles = planesVisibles(Array.isArray(r?.planes) ? r.planes : []);
         if (visibles.length > 0) {
           setPlanes(visibles.map((p) => ({ ...p, descripcion: p.descripcion ?? DESCRIPCION_PLAN[p.clave] ?? null })));
           setOrigen("api");

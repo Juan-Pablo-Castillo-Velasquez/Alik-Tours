@@ -10,7 +10,7 @@ describe("Legales de la plataforma", () => {
   it("los términos muestran versión, fecha, la nota de borrador y todas las cláusulas", () => {
     abrir(<TerminosPlataforma />);
     expect(screen.getByRole("heading", { level: 1, name: "Términos del servicio" })).toBeInTheDocument();
-    expect(screen.getByText(/Versión 2026-12-02-borrador · 2 de diciembre de 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Versión 2026-12-02 · 2 de diciembre de 2026/)).toBeInTheDocument();
     expect(screen.getByText("Borrador: debe revisarlo un abogado antes de publicarse.")).toBeInTheDocument();
     expect(TERMINOS_PLATAFORMA).toHaveLength(19);
     expect(screen.getByRole("heading", { level: 2, name: /19\. Acuerdo de tratamiento de datos/ })).toBeInTheDocument();
