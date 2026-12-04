@@ -1,21 +1,26 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import SectionHeader from "../ui/SectionHeader";
-import EditorPagina from "./EditorPagina";
+import BibliotecaMedios from "./BibliotecaMedios";
+import EditorVisual from "./EditorVisual";
 import TabIdentidad from "./TabIdentidad";
+import TabMenu from "./TabMenu";
 import TabPaginas from "./TabPaginas";
 
-type Pestana = "identidad" | "paginas";
+type Pestana = "identidad" | "paginas" | "menu" | "medios";
 const PESTANAS: { id: Pestana; etiqueta: string }[] = [
   { id: "identidad", etiqueta: "Identidad" },
   { id: "paginas", etiqueta: "Páginas" },
+  { id: "menu", etiqueta: "Menú" },
+  { id: "medios", etiqueta: "Medios" },
 ];
 
 // Módulo "Sitio web" (solo admin): constructor del sitio público, fase 1 del
-// SaaS (docs/PLAN-SAAS.md). Identidad de la agencia y páginas con secciones.
+// SaaS (docs/PLAN-SAAS.md). Identidad de la agencia, páginas (editor visual
+// con borrador/publicado), menús y biblioteca de medios.
 export default function ModuleSitioWeb() {
   const [pestana, setPestana] = useState<Pestana>("identidad");
   const [editando, setEditando] = useState<number | null>(null);
-  const refs = useRef<Record<Pestana, HTMLButtonElement | null>>({ identidad: null, paginas: null });
+  const refs = useRef<Record<Pestana, HTMLButtonElement | null>>({ identidad: null, paginas: null, menu: null, medios: null });
 
   // Patrón de pestañas de WAI-ARIA: flechas izquierda/derecha, Inicio y Fin.
   function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
@@ -33,7 +38,7 @@ export default function ModuleSitioWeb() {
 
   return (
     <div className="space-y-5">
-      <SectionHeader title="Sitio web" subtitle="Identidad de la agencia y páginas del sitio público" />
+      <SectionHeader title="Sitio web" subtitle="Identidad, páginas, menú e imágenes del sitio público" />
 
       <div role="tablist" aria-label="Secciones del sitio web" className="flex gap-1 border-b border-border">
         {PESTANAS.map((p) => {
@@ -63,10 +68,16 @@ export default function ModuleSitioWeb() {
       <div role="tabpanel" id={`panel-sitio-${pestana}`} aria-labelledby={`tab-sitio-${pestana}`}>
         {pestana === "identidad" ? (
           <TabIdentidad />
-        ) : editando !== null ? (
-          <EditorPagina idPagina={editando} onVolver={() => setEditando(null)} />
+        ) : pestana === "menu" ? (
+          <TabMenu />
+        ) : pestana === "medios" ? (
+          <BibliotecaMedios />
         ) : (
-          <TabPaginas onEditar={setEditando} />
+          <>
+            <TabPaginas key={editando === null ? "lista" : "oculta"} onEditar={setEditando} />
+            {/* Editor visual a pantalla completa (encima del panel). */}
+            {editando !== null && <EditorVisual idPagina={editando} onVolver={() => setEditando(null)} />}
+          </>
         )}
       </div>
     </div>

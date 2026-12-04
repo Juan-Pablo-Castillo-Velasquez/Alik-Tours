@@ -1,5 +1,6 @@
 import { useT } from "../i18n";
 import BrandLogo from "./BrandLogo";
+import { etiquetaEnlace } from "./sitio/enlacesFijos";
 import { useSitio } from "../context/SitioContext";
 import { whatsappAgencia } from "../utils/whatsapp";
 import { Link } from "react-router";
@@ -14,7 +15,7 @@ export default function Footer() {
   const { temaActivo } = useTema();
   const esHalloween = temaActivo?.clave === "halloween";
   // Identidad, redes y páginas del menú: módulo "Sitio web" del panel.
-  const { sitio, menu: paginasMenu } = useSitio();
+  const { sitio, menu: paginasMenu, menus } = useSitio();
   const redes = [
     { nombre: "Instagram", url: sitio.instagram_url },
     { nombre: "Facebook", url: sitio.facebook_url },
@@ -23,15 +24,18 @@ export default function Footer() {
   ].filter((r): r is { nombre: string; url: string } => !!r.url);
 
   const footerLinks = {
-    empresa: [
-      { name: t("footer.inicio"), href: "/" },
-      { name: t("footer.vuelos"), href: "/vuelos" },
-      { name: t("footer.corporativos"), href: "/corporate" },
-      { name: t("footer.rewards", { agencia: sitio.nombre_comercial }), href: "/benefits" },
-      { name: t("footer.comunidad"), href: "/comunidad" },
-      { name: t("footer.contacto"), href: "/contact" },
-      ...paginasMenu.map((p) => ({ name: p.titulo, href: `/p/${p.slug}` })),
-    ],
+    // Configurable en el panel ("Sitio web" > Menú); sin configurar, los de siempre.
+    empresa: menus.pie
+      ? menus.pie.map((e) => ({ name: etiquetaEnlace(e, t), href: e.url }))
+      : [
+          { name: t("footer.inicio"), href: "/" },
+          { name: t("footer.vuelos"), href: "/vuelos" },
+          { name: t("footer.corporativos"), href: "/corporate" },
+          { name: t("footer.rewards", { agencia: sitio.nombre_comercial }), href: "/benefits" },
+          { name: t("footer.comunidad"), href: "/comunidad" },
+          { name: t("footer.contacto"), href: "/contact" },
+          ...paginasMenu.map((p) => ({ name: p.titulo, href: `/p/${p.slug}` })),
+        ],
     soporte: [
       { name: t("footer.comoReservar"), href: "/como-reservar" },
       { name: t("footer.faq"), href: "/faq" },

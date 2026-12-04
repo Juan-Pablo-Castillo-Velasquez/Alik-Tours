@@ -23,6 +23,7 @@ const responder = (sitio: Sitio | null, menu: unknown = []) =>
   server.use(
     http.get(`${API}/api/sitio`, () => (sitio ? HttpResponse.json(sitio) : HttpResponse.json({ detail: "x" }, { status: 500 }))),
     http.get(`${API}/api/paginas/menu`, () => HttpResponse.json(menu)),
+    http.get(`${API}/api/sitio/menus`, () => HttpResponse.json({ principal: null, pie: null })),
   );
 
 const wrapper = ({ children }: { children: ReactNode }) => <SitioProvider>{children}</SitioProvider>;

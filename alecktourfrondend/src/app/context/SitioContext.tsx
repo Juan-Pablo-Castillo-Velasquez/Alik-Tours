@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { EnlaceMenu, Sitio, sitioService } from "../services/sitio.service";
+import { EnlaceMenu, MenusPublicos, Sitio, sitioService } from "../services/sitio.service";
 import {
   aplicarSitio, guardar, leerGuardado, MENU_CACHE_KEY, normalizarSitio, obtenerSitio, SITIO_CACHE_KEY,
 } from "./sitioIdentidad";
@@ -19,9 +19,14 @@ interface SitioContextType {
   sitio: Sitio;
   /** Páginas publicadas que el admin marcó "en el menú" (navbar "Más" y footer). */
   menu: EnlaceMenu[];
+  /** Menú «Más» y pie configurados en el panel (null = el de siempre). */
+  menus: MenusPublicos;
   /** Volver a pedir identidad y menú (tras guardar desde el panel). */
   refrescarSitio: () => Promise<void>;
 }
+
+const MENUS_CACHE_KEY = "alik:menus-sitio";
+const SIN_MENUS: MenusPublicos = { principal: null, pie: null };
 
 const SitioContext = createContext<SitioContextType | null>(null);
 
@@ -32,9 +37,14 @@ export function SitioProvider({ children }: { children: ReactNode }) {
     return inicial;
   });
   const [menu, setMenu] = useState<EnlaceMenu[]>(() => leerGuardado<EnlaceMenu[]>(MENU_CACHE_KEY) ?? []);
+  const [menus, setMenus] = useState<MenusPublicos>(() => leerGuardado<MenusPublicos>(MENUS_CACHE_KEY) ?? SIN_MENUS);
 
   const refrescarSitio = useCallback(async () => {
-    const [resSitio, resMenu] = await Promise.allSettled([sitioService.get(), sitioService.getMenu()]);
+    const [resSitio, resMenu, resMenus] = await Promise.allSettled([
+      sitioService.get(),
+      sitioService.getMenu(),
+      sitioService.getMenus(),
+    ]);
     if (resSitio.status === "fulfilled") {
       const nuevo = normalizarSitio(resSitio.value);
       aplicarSitio(nuevo);
@@ -45,6 +55,11 @@ export function SitioProvider({ children }: { children: ReactNode }) {
       setMenu(resMenu.value);
       guardar(MENU_CACHE_KEY, resMenu.value);
     }
+    if (resMenus.status === "fulfilled" && resMenus.value && typeof resMenus.value === "object") {
+      const valor = { principal: resMenus.value.principal ?? null, pie: resMenus.value.pie ?? null };
+      setMenus(valor);
+      guardar(MENUS_CACHE_KEY, valor);
+    }
     // Si el backend no responde, se queda con lo que ya tenía (nunca rompe).
   }, []);
 
@@ -52,10 +67,10 @@ export function SitioProvider({ children }: { children: ReactNode }) {
     refrescarSitio();
   }, [refrescarSitio]);
 
-  return <SitioContext.Provider value={{ sitio, menu, refrescarSitio }}>{children}</SitioContext.Provider>;
+  return <SitioContext.Provider value={{ sitio, menu, menus, refrescarSitio }}>{children}</SitioContext.Provider>;
 }
 
-const SIN_PROVEEDOR: Omit<SitioContextType, "sitio"> = { menu: [], refrescarSitio: async () => {} };
+const SIN_PROVEEDOR: Omit<SitioContextType, "sitio"> = { menu: [], menus: SIN_MENUS, refrescarSitio: async () => {} };
 
 /** Identidad del sitio. Fuera de <SitioProvider> (p. ej. en tests) devuelve la vigente. */
 export function useSitio(): SitioContextType {
