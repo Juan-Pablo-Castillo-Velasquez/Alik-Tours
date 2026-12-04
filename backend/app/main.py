@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.cors import VERCEL_PREVIEW_REGEX, get_cors_origins
 from app.core.database import get_db
 from app.core.error_handlers import global_exception_handler
+from app.core.errores_negocio import ErrorNegocio, manejar_error_negocio
 from app.middlewares.logging_middleware import log_requests
 from app.middlewares.security_middleware import seguridad_middleware
 
@@ -47,6 +48,7 @@ from app.routes.metodo_pago_guardado_route import router as metodo_pago_guardado
 from app.routes.notificacion_route import router as notificacion_router
 from app.routes.pago_pasarela_route import router as pago_pasarela_router
 from app.routes.plataforma_route import router as plataforma_router
+from app.routes.plataforma_saas_route import router as plataforma_saas_router
 from app.routes.pqr_route import router as pqr_router
 from app.routes.preferencias_route import router as preferencias_router
 from app.routes.promociones_route import router as promociones_router
@@ -55,6 +57,7 @@ from app.routes.reserva_route import router as reserva_router
 from app.routes.servicio_route import router as servicio_router
 from app.routes.sitio_route import router as sitio_router
 from app.routes.solicitud_cancelacion_route import router as solicitud_cancelacion_router
+from app.routes.suscripcion_route import router as suscripcion_router
 from app.routes.tema_route import router as tema_router
 from app.routes.usuario_route import permisos_router, roles_router
 from app.routes.usuario_route import router as usuario_router
@@ -126,17 +129,49 @@ async def _ciclo_vencimiento_reservas() -> None:
         await asyncio.sleep(INTERVALO_VENCIMIENTO_SEGUNDOS)
 
 
+# Proceso periódico de suscripciones SaaS (app/services/suscripciones.py):
+# vence pruebas y periodos, gracia, suspensión, avisos por correo y reintento
+# de eventos de Stripe Billing. Idempotente: varias réplicas no duplican
+# transiciones (cada una revisa el estado) ni correos (hitos guardados).
+INTERVALO_SUSCRIPCIONES_SEGUNDOS = 3600
+
+
+async def _ciclo_suscripciones() -> None:
+    import asyncio
+
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.core.database import SessionLocal
+    from app.services.suscripciones import procesar_todo
+
+    def _una_pasada() -> None:
+        db = SessionLocal()
+        try:
+            procesar_todo(db)
+        finally:
+            db.close()
+
+    while True:
+        try:
+            await run_in_threadpool(_una_pasada)
+        except Exception:  # noqa: BLE001 - el ciclo nunca se detiene por un error
+            logger.exception("Falló la pasada del proceso de suscripciones")
+        await asyncio.sleep(INTERVALO_SUSCRIPCIONES_SEGUNDOS)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     import asyncio
 
-    tarea = None
+    tareas = []
     if os.getenv("VENCER_RESERVAS_EN_SEGUNDO_PLANO", "true").strip().lower() not in ("0", "false", "no"):
-        tarea = asyncio.create_task(_ciclo_vencimiento_reservas())
+        tareas.append(asyncio.create_task(_ciclo_vencimiento_reservas()))
+    if settings.SUSCRIPCIONES_EN_SEGUNDO_PLANO:
+        tareas.append(asyncio.create_task(_ciclo_suscripciones()))
     try:
         yield
     finally:
-        if tarea is not None:
+        for tarea in tareas:
             tarea.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await tarea
@@ -223,6 +258,9 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.middleware("http")(seguridad_middleware)
 app.exception_handler(Exception)(global_exception_handler)
+# Errores de negocio con código (limite_plan, agencia_suspendida, ...): ver
+# app/core/errores_negocio.py y docs/API-SAAS.md §0.
+app.exception_handler(ErrorNegocio)(manejar_error_negocio)
 app.middleware("http")(log_requests)
 
 # ============================================================================
@@ -280,6 +318,8 @@ app.include_router(iot_router)
 app.include_router(pqr_router)
 app.include_router(facturacion_router)
 app.include_router(plataforma_router)
+app.include_router(plataforma_saas_router)
+app.include_router(suscripcion_router)
 
 # ============================================================================
 # ARCHIVOS ESTATICOS (fotos de perfil, etc.)

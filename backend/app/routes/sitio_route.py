@@ -46,7 +46,7 @@ from app.schemas.sitio_schema import (
     SitioUpdate,
     validar_datos,
 )
-from app.services import marca
+from app.services import limites, marca
 
 router = APIRouter(prefix="/api", tags=["Sitio web"])
 
@@ -233,6 +233,7 @@ def listar_paginas(db: Session = Depends(get_db), admin_id: int = Depends(requir
 
 @router.post("/admin/paginas", response_model=PaginaDetalle, status_code=201)
 def crear_pagina(datos: PaginaCreate, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
+    limites.exigir_limite(db, "max_paginas")
     try:
         pagina = PaginaRepository.crear(db, datos.model_dump())
     except SlugEnUsoError as e:
@@ -296,6 +297,7 @@ def cambiar_estado_pagina(
 
 @router.post("/admin/paginas/{id_pagina}/duplicar", response_model=PaginaDetalle, status_code=201)
 def duplicar_pagina(id_pagina: int, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
+    limites.exigir_limite(db, "max_paginas")
     try:
         copia = PaginaRepository.duplicar(db, id_pagina)
     except NotFoundError as e:

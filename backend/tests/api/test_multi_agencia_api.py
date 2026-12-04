@@ -262,7 +262,9 @@ def test_superadmin_lista_suspende_y_reactiva(client, mundo):
     assert r.status_code == 200 and r.json()["estado"] == "suspendida"
     assert r.json()["motivo_suspension"] == "Pago vencido"
     assert client.get("/api/sitio", headers=B).status_code == 403
-    r = client.post("/api/plataforma/agencias/2/reactivar", headers=h)
+    # SaaS: reactivar (como suspender) exige motivo para la auditoría.
+    assert client.post("/api/plataforma/agencias/2/reactivar", headers=h).status_code == 422
+    r = client.post("/api/plataforma/agencias/2/reactivar", json={"motivo": "Pago recibido"}, headers=h)
     assert r.json()["estado"] == "activa" and r.json()["motivo_suspension"] is None
     assert client.get("/api/sitio", headers=B).status_code == 200
     assert client.get("/api/plataforma/agencias/99", headers=h).status_code == 404

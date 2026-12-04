@@ -28,11 +28,13 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 from fastapi import Depends, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import event, or_
 from sqlalchemy.orm import Session, with_loader_criteria
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.errores_negocio import ErrorNegocio
 from app.models.agencia_model import AGENCIA_POR_DEFECTO, Agencia, DeAgencia, DeAgenciaOCompartido
 
 logger = logging.getLogger(__name__)
@@ -44,8 +46,22 @@ _agencia_ctx: ContextVar[int | None] = ContextVar("id_agencia_actual", default=N
 # superadmin): query.execution_options(**TODAS_LAS_AGENCIAS).
 TODAS_LAS_AGENCIAS = {"todas_las_agencias": True}
 
-# Rutas que funcionan aunque la agencia resuelta esté suspendida.
-_RUTAS_SIN_BLOQUEO = ("/health", "/api/plataforma")
+# Rutas que funcionan aunque la agencia resuelta esté suspendida o cancelada
+# (docs/API-SAAS.md §2.1): la agencia puede entrar, ver su suscripción y
+# pagar, y los pagos de viajeros ya iniciados nunca se pierden.
+_RUTAS_SIN_BLOQUEO = (
+    "/health",
+    "/api/plataforma",
+    "/api/mi-suscripcion",
+    "/api/planes",
+    "/api/agencia/funciones",
+    "/api/pagos/webhook/",
+    "/auth/verify-email",
+)
+_RUTAS_EXACTAS_SIN_BLOQUEO = frozenset({"/auth/login", "/api/usuarios/me"})
+MENSAJE_CANCELADA = (
+    "La suscripción de esta agencia está cancelada. Su administrador puede reactivarla desde Mi suscripción."
+)
 
 MENSAJE_SUSPENDIDA = "Esta agencia está suspendida. Contacta al soporte de la plataforma para reactivarla."
 MENSAJE_OTRA_AGENCIA = "Tu sesión pertenece a otra agencia. Inicia sesión en esta agencia."
@@ -202,15 +218,62 @@ async def agencia_actual(
     Es `async` a propósito: un ContextVar fijado en una dependencia síncrona
     se queda en el hilo donde corrió; fijado aquí, en el hilo del event loop,
     lo heredan las dependencias y rutas síncronas que vienen después."""
-    from fastapi.concurrency import run_in_threadpool
-
     agencia = await run_in_threadpool(resolver_agencia, db, x_agencia, request.headers.get("host"))
     id_agencia = agencia.id_agencia if agencia is not None else AGENCIA_POR_DEFECTO
     _agencia_ctx.set(id_agencia)
     request.state.id_agencia = id_agencia
-    if agencia is not None and agencia.estado == "suspendida" and not request.url.path.startswith(_RUTAS_SIN_BLOQUEO):
-        raise HTTPException(status_code=403, detail=MENSAJE_SUSPENDIDA)
+    ruta = request.url.path
+    if (
+        agencia is not None
+        and agencia.estado == "suspendida"
+        and not ruta.startswith(_RUTAS_SIN_BLOQUEO)
+        and ruta not in _RUTAS_EXACTAS_SIN_BLOQUEO
+    ):
+        cancelada = await run_in_threadpool(_suscripcion_cancelada, db, agencia.id_agencia)
+        if cancelada:
+            raise ErrorNegocio(403, "agencia_cancelada", MENSAJE_CANCELADA)
+        raise ErrorNegocio(403, "agencia_suspendida", MENSAJE_SUSPENDIDA)
+    await _validar_sesion_de_soporte(request, db, id_agencia)
     return agencia
+
+
+def _suscripcion_cancelada(db: Session, id_agencia: int) -> bool:
+    from app.models.suscripcion_model import Suscripcion
+
+    sus = (
+        db.query(Suscripcion.estado)
+        .execution_options(**TODAS_LAS_AGENCIAS)
+        .filter(Suscripcion.id_agencia == id_agencia)
+        .first()
+    )
+    return sus is not None and sus[0] == "cancelada"
+
+
+async def _validar_sesion_de_soporte(request: Request, db: Session, id_agencia: int) -> None:
+    """Token de "entrar como soporte" (claim `soporte`): solo en su agencia,
+    vigente, y en solo lectura salvo que se haya habilitado la escritura
+    (app/services/soporte.py). La consola /api/plataforma lo rechaza aparte."""
+    autorizacion = request.headers.get("authorization", "")
+    if not autorizacion.lower().startswith("bearer ") or request.url.path.startswith("/api/plataforma"):
+        return
+    from app.core.security import decode_access_token
+
+    payload = decode_access_token(autorizacion[7:].strip())
+    if not payload or not payload.get("soporte"):
+        return
+    from app.middlewares.security_middleware import ip_cliente
+    from app.services import soporte
+
+    await run_in_threadpool(
+        soporte.validar_peticion,
+        db,
+        payload,
+        request.method,
+        request.url.path,
+        id_agencia,
+        ip_cliente(request),
+        request.headers.get("user-agent"),
+    )
 
 
 def usuario_pertenece_a_agencia(id_agencia_usuario: int | None, roles) -> bool:

@@ -9,9 +9,14 @@ from app.schemas.empresa_schema import (
     SolicitudCorporativaResponse,
     SolicitudCorporativaUpdate,
 )
+from app.services import limites
 from app.services.notificacion_service import crear_notificacion
 
-router = APIRouter(prefix="/api/solicitudes-corporativas", tags=["Empresas y Contactos"])
+router = APIRouter(
+    prefix="/api/solicitudes-corporativas",
+    tags=["Empresas y Contactos"],
+    dependencies=[Depends(limites.requiere_modulo("modulo_empresas"))],
+)
 
 
 @router.post("", response_model=SolicitudCorporativaResponse, status_code=201)

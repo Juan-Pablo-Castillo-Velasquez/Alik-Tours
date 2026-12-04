@@ -40,7 +40,7 @@ from app.schemas.reserva_schema import (
     ReembolsoResponse,
     ResumenReembolsoPago,
 )
-from app.services import ciclo_pago
+from app.services import ciclo_pago, limites
 from app.services.ciclo_pago import ErrorCobro
 from app.services.pago_estado_service import cambiar_estado_pago
 from app.services.pasarelas import (
@@ -67,9 +67,10 @@ def _frontend_url() -> str:
 
 
 @router.get("/pagos/configuracion", response_model=ConfiguracionPagosResponse)
-def configuracion_pagos():
-    """Qué pasarela está activa. Solo la llave PUBLICABLE (pk_...)."""
-    if stripe_activo():
+def configuracion_pagos(db: Session = Depends(get_db)):
+    """Qué pasarela está activa. Solo la llave PUBLICABLE (pk_...). Si el
+    plan de la agencia no incluye Stripe, se informa la simulada."""
+    if stripe_activo() and limites.tiene_funcion(db, "pasarela_stripe"):
         return ConfiguracionPagosResponse(
             pasarela="stripe", stripe_publishable_key=os.getenv("STRIPE_PUBLISHABLE_KEY", "").strip() or None
         )
@@ -98,6 +99,7 @@ def pagar_con_pasarela(
     firmado de Stripe lo aprueba."""
     if not stripe_activo():
         raise HTTPException(status_code=409, detail="El pago con tarjeta en línea no está disponible en este momento")
+    limites.exigir_funcion(db, "pasarela_stripe")
     reserva = ciclo_pago.bloquear_reserva(db, reserva_id)
     if not reserva:
         raise HTTPException(status_code=404, detail="Reserva no encontrada")

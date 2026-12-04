@@ -57,11 +57,13 @@ from app.schemas.comunidad_schema import (
     VideoAgenciaResponse,
     VideoAgenciaUpdate,
 )
-from app.services import contenido_ejemplo
+from app.services import contenido_ejemplo, limites
 from app.services.marca import obtener_marca
 from app.services.notificacion_service import crear_notificacion
 
-router = APIRouter(prefix="/api/comunidad", tags=["Comunidad"])
+router = APIRouter(
+    prefix="/api/comunidad", tags=["Comunidad"], dependencies=[Depends(limites.requiere_modulo("modulo_comunidad"))]
+)
 logger = logging.getLogger(__name__)
 
 IMAGEN_TIPOS = {"image/jpeg", "image/jpg", "image/png", "image/webp"}

@@ -17,11 +17,13 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import get_current_usuario
+from app.core.errores_negocio import ErrorNegocio
 from app.core.security import require_admin
 from app.models.facturacion_model import ESTADOS_DOCUMENTO, TIPOS_DOCUMENTO, ConfigFacturacion, FacturaElectronica
 from app.models.reserva_model import Pago, Reserva
 from app.models.user_model import Usuario
 from app.schemas.facturacion_schema import ConfigFacturacionIn, EmitirIn, NotaCreditoIn
+from app.services import limites
 from app.services.facturacion import LEYENDA_PRUEBA
 from app.services.facturacion.numeracion import (
     alertas_numeracion,
@@ -137,6 +139,21 @@ def _notas_de(db: Session, doc: FacturaElectronica) -> list[dict]:
 # ─── configuración ────────────────────────────────────────────────────────
 
 
+def _exigir_facturacion_del_plan(db: Session, proveedor: str | None = None) -> None:
+    """Plan SaaS: sin "facturacion_electronica" el módulo responde 403
+    modulo_no_incluido; en la prueba gratis solo el proveedor simulado."""
+    limites.exigir_funcion(db, "facturacion_electronica")
+    estado = limites.estado_plan(db)
+    if proveedor and proveedor != "simulado" and estado.clave_plan == "prueba" and not estado.sin_limites:
+        raise ErrorNegocio(
+            403,
+            "modulo_no_incluido",
+            "Durante la prueba gratis la facturación electrónica funciona solo en modo simulado.",
+            clave="facturacion_electronica",
+            plan="prueba",
+        )
+
+
 @router.get("/config")
 def ver_config(db: Session = Depends(get_db), _admin: int = Depends(require_admin)):
     cfg = obtener_o_crear_config(db)
@@ -146,6 +163,7 @@ def ver_config(db: Session = Depends(get_db), _admin: int = Depends(require_admi
 
 @router.put("/config")
 def guardar_config(datos: ConfigFacturacionIn, db: Session = Depends(get_db), _admin: int = Depends(require_admin)):
+    _exigir_facturacion_del_plan(db, datos.proveedor)
     if datos.proveedor not in PROVEEDORES:
         raise HTTPException(status_code=422, detail=f"Proveedor no disponible: {datos.proveedor}")
     cfg = obtener_o_crear_config(db)
@@ -264,6 +282,8 @@ def pagos_sin_factura(
 
 @router.post("/emitir", status_code=201)
 def emitir_manual(datos: EmitirIn, db: Session = Depends(get_db), _admin: int = Depends(require_admin)):
+    _exigir_facturacion_del_plan(db)
+    limites.exigir_limite(db, "max_documentos_dian_mes")
     if datos.id_pago:
         pago = db.get(Pago, datos.id_pago)
         if pago is None:
@@ -292,6 +312,8 @@ def emitir_manual(datos: EmitirIn, db: Session = Depends(get_db), _admin: int = 
 def nota_credito(
     id_factura: int, datos: NotaCreditoIn, db: Session = Depends(get_db), _admin: int = Depends(require_admin)
 ):
+    _exigir_facturacion_del_plan(db)
+    limites.exigir_limite(db, "max_documentos_dian_mes")
     factura = _cargar(db, id_factura)
     try:
         nota = emitir_nota_credito(db, factura, datos.motivo)

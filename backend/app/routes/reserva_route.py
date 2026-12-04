@@ -87,7 +87,7 @@ from app.schemas.reserva_schema import (
     SeleccionProducto,
 )
 from app.schemas.vuelo_schema import OfertaVueloResponse
-from app.services import ciclo_pago
+from app.services import ciclo_pago, limites
 from app.services.ciclo_pago import ErrorCobro
 from app.services.cotizacion_service import cotizar, cupos_usados_salida, sillas_usadas
 from app.services.marca import obtener_marca
@@ -372,6 +372,7 @@ def get_paquete_detalle(paquete_id: int, db: Session = Depends(get_db)):
 def create_paquete(paquete: PaqueteCreate, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
     """Crea un nuevo paquete turístico, opcionalmente vinculado a hotel(es)
     reales (paquete_hotel — ver PaqueteRepository._sync_hoteles)."""
+    limites.exigir_limite(db, "max_productos")
     try:
         nuevo = PaqueteRepository.create(db, paquete.model_dump())
     except BaseAPIException as e:

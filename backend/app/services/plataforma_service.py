@@ -72,7 +72,23 @@ def _username_desde_correo(correo: str) -> str:
     return base if len(base) >= 3 else f"admin-{base}".strip("-")
 
 
-def crear_agencia(db: Session, datos: AgenciaCreate) -> tuple[Agencia, Usuario]:
+def crear_agencia(
+    db: Session,
+    datos: AgenciaCreate,
+    *,
+    admin_verificado: bool = True,
+    estado_suscripcion: str = "activa",
+    extra_agencia: dict | None = None,
+    commit: bool = True,
+) -> tuple[Agencia, Usuario]:
+    """Crea la agencia, su sitio base, su admin y su suscripción (plan
+    `datos.plan`, estado `estado_suscripcion`). El alta pública la usa con
+    admin sin verificar y suscripción en "pendiente_verificacion"."""
+    from app.services import suscripciones
+    from app.services.planes_catalogo import plan_por_clave
+
+    if plan_por_clave(db, datos.plan) is None:
+        raise ConflictoAgencia(f"El plan '{datos.plan}' no existe.")
     if db.query(Agencia).filter(Agencia.slug == datos.slug).first():
         raise ConflictoAgencia(f"Ya existe una agencia con el identificador '{datos.slug}'.")
     if (
@@ -91,6 +107,7 @@ def crear_agencia(db: Session, datos: AgenciaCreate) -> tuple[Agencia, Usuario]:
         telefono_contacto=datos.telefono_contacto,
         pais=datos.pais,
         estado="activa",
+        **(extra_agencia or {}),
     )
     db.add(agencia)
     db.flush()
@@ -137,17 +154,23 @@ def crear_agencia(db: Session, datos: AgenciaCreate) -> tuple[Agencia, Usuario]:
             correo_electronico=str(datos.admin.correo_electronico),
             password_hash=hash_password(datos.admin.password),
             activo=True,
-            verificado=True,
+            verificado=admin_verificado,
         )
         db.add(admin)
         db.flush()
         db.add(UsuarioRol(id_usuario=admin.id_usuario, id_rol=rol_admin.id_rol))
-        db.commit()
+    suscripciones.crear_suscripcion(db, agencia, datos.plan, estado_suscripcion)
+    if not commit:
+        db.flush()
+        return agencia, admin
+    db.commit()
     db.refresh(agencia)
     return agencia, admin
 
 
 def cambiar_estado(db: Session, agencia: Agencia, estado: str, motivo: str | None = None) -> Agencia:
+    """Solo para agencias sin suscripción (anteriores al SaaS). Las demás
+    pasan por app/services/suscripciones.py (suspender / reactivar)."""
     agencia.estado = estado
     agencia.motivo_suspension = motivo if estado == "suspendida" else None
     db.commit()
