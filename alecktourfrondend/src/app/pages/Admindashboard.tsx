@@ -185,8 +185,9 @@ function PanelAdmin() {
   ];
   const bloqueada = estaBloqueada(suscripcion) && !isSuperadmin;
   useEffect(() => {
-    if (activeModule === "plataforma" && !isSuperadmin) setActiveModule("dashboard");
-  }, [activeModule, isSuperadmin]);
+    // Se espera a tener la sesión cargada para no descartar ?modulo=plataforma antes de tiempo.
+    if (usuario && activeModule === "plataforma" && !isSuperadmin) setActiveModule("dashboard");
+  }, [activeModule, isSuperadmin, usuario]);
 
   const [confirmDelete, setConfirmDelete] = useState<PendingDelete | null>(null);
 

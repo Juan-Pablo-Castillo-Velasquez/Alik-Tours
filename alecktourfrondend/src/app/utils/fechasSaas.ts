@@ -11,7 +11,11 @@ export function aFecha(iso?: string | null): Date | null {
 /** "16/12" */
 export function diaMes(iso?: string | null): string {
   const d = aFecha(iso);
-  return d ? d.toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", timeZone: "America/Bogota" }) : "";
+  if (!d) return "";
+  // Se arma a mano: algunos motores ignoran "2-digit" con es-CO.
+  const partes = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "numeric", timeZone: "America/Bogota" }).formatToParts(d);
+  const v = (t: string) => (partes.find((p) => p.type === t)?.value ?? "").padStart(2, "0");
+  return `${v("day")}/${v("month")}`;
 }
 
 /** "16 de diciembre de 2026" */
