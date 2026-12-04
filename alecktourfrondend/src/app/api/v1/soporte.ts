@@ -15,12 +15,17 @@ export interface ModoSoporte {
   /** ISO; sin valor se asume 60 minutos desde el inicio. */
   expira_en?: string | null;
   inicio: string;
+  /** Id de la sesión de soporte en el backend (para cerrarla). */
+  id_sesion?: number | null;
+  solo_lectura?: boolean;
 }
 
 const DURACION_MS = 60 * 60 * 1000;
 
 function vence(m: ModoSoporte): number {
-  const fin = m.expira_en ? Date.parse(m.expira_en) : NaN;
+  // La API da fechas UTC sin zona ("2026-12-02T16:00:00").
+  const iso = m.expira_en && !/([zZ]|[+-]\d\d:?\d\d)$/.test(m.expira_en) ? `${m.expira_en}Z` : m.expira_en;
+  const fin = iso ? Date.parse(iso) : NaN;
   return Number.isFinite(fin) ? fin : Date.parse(m.inicio) + DURACION_MS;
 }
 

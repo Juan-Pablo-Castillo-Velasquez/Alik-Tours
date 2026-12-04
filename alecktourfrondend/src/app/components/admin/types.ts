@@ -41,7 +41,11 @@ export type Module =
   | "temas"
   | "sitio"
   | "mensajes"
-  | "iot";
+  | "iot"
+  // SaaS: asistente de primeros pasos, "Mi plan" y consola de la plataforma.
+  | "bienvenida"
+  | "suscripcion"
+  | "plataforma";
 
 export interface Reserva {
   id_reserva: number;

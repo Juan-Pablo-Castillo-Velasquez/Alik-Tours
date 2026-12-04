@@ -105,7 +105,7 @@ function MaquetaPanel() {
   ];
   return (
     <figure className="entrada-maqueta relative" aria-label="Maqueta de ejemplo del panel de una agencia">
-      <div className="rounded-[1.75rem] border border-border bg-card p-5 shadow-[0_24px_60px_-28px_rgba(22,33,43,0.45)] sm:p-6">
+      <div className="rounded-[1.75rem] border border-border bg-card p-5 pb-24 shadow-[0_24px_60px_-28px_rgba(22,33,43,0.45)] sm:p-6 sm:pb-24">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-bold text-foreground">Primeros pasos</p>
           <span className="rounded-full border border-[var(--plataforma-calendula)] bg-[color-mix(in_srgb,var(--plataforma-calendula)_22%,white)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--plataforma-tinta)]">
