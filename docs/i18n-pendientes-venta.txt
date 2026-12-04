@@ -129,3 +129,258 @@ Borrador: debe revisarlo un abogado antes de publicarse.|Draft: a lawyer must re
 Los datos marcados como «Pendiente» los completará el equipo legal de la plataforma.|Data marked "Pending" will be completed by the platform's legal team.
 Contenido|Contents
 Consulta también el|See also the
+Prueba con:|Try:
+Los documentos legales se actualizaron. Revísalos y vuelve a marcar las casillas.|The legal documents were updated. Review them and check the boxes again.
+Primeros pasos|Getting started
+Mi plan|My plan
+Consola de la plataforma|Platform console
+Plataforma|Platform
+Lo que falta para que tu sitio quede listo para vender|What's left for your site to be ready to sell
+Actualizar|Refresh
+Avance de los primeros pasos|Getting started progress
+{hechos} de {total} pasos completos|{hechos} of {total} steps complete
+Todo listo: tu sitio está publicado y preparado para vender.|All set: your site is published and ready to sell.
+Para publicar te falta: {lista}.|To publish you still need: {lista}.
+Lo obligatorio está completo. Puedes publicar tu sitio.|The required steps are complete. You can publish your site.
+Obligatorio para publicar|Required to publish
+Ya cobro por transferencia o Nequi (no necesito pasarela en línea)|I already collect by bank transfer or Nequi (I don't need an online gateway)
+La tarjeta de primeros pasos está oculta en el Dashboard.|The getting started card is hidden on the Dashboard.
+Mostrarla otra vez|Show it again
+El avance también se ve en el Dashboard hasta que completes todo.|Progress also shows on the Dashboard until you finish everything.
+Sigue: {paso}|Next: {paso}
+Ocultar|Hide
+Ver todos los pasos|See all steps
+Verifica tu correo|Verify your email
+Abre el enlace que te enviamos. La prueba gratis empieza al verificar.|Open the link we sent you. The free trial starts when you verify.
+Correo sin verificar|Email not verified
+Ver mi cuenta|View my account
+Marca y logo|Brand and logo
+Nombre visible, logo y colores de tu sitio.|Display name, logo and colors of your site.
+Falta el logo|The logo is missing
+Falta el nombre comercial|The trade name is missing
+Abrir Sitio web|Open Website
+Datos legales y RNT|Legal data and tourism registry
+Razón social, NIT y Registro Nacional de Turismo, obligatorio para publicar.|Legal name, tax ID and National Tourism Registry, required to publish.
+Falta: {lista}|Missing: {lista}
+Completar datos legales|Complete legal data
+Primer producto|First product
+Un hotel o un paquete propio (los de ejemplo no cuentan).|A hotel or package of your own (sample ones don't count).
+Aún no hay productos propios|No products of your own yet
+Crear un paquete|Create a package
+Métodos de pago|Payment methods
+Cómo te pagan los viajeros: tarjeta, Nequi, PayPal o transferencia.|How travelers pay you: card, Nequi, PayPal or bank transfer.
+Los pagos en línea están en modo de prueba|Online payments are in test mode
+Abrir Pagos|Open Payments
+Facturación electrónica|Electronic invoicing
+NIT, resolución de numeración y proveedor tecnológico. Puedes hacerlo después.|Tax ID, numbering resolution and technology provider. You can do it later.
+Faltan {n} datos de facturación|{n} invoicing fields missing
+Sin configurar|Not configured
+Abrir Facturación|Open Invoicing
+Primera página|First page
+Una página propia publicada, por ejemplo «Quiénes somos».|A published page of your own, for example "About us".
+Sin páginas publicadas además del inicio|No published pages besides the home page
+Crear una página|Create a page
+Publicar tu sitio|Publish your site
+Publica la página de inicio cuando lo obligatorio esté listo.|Publish the home page once the required steps are done.
+La página de inicio no está publicada|The home page is not published
+Completa primero los pasos obligatorios|Complete the required steps first
+Publicar|Publish
+Verifica tu correo para empezar tu prueba gratis.|Verify your email to start your free trial.
+Recibimos tu pago y lo estamos verificando.|We received your payment and are verifying it.
+Ver mi plan|View my plan
+Estás en el periodo de prueba.|You are in the trial period.
+Tu prueba termina hoy.|Your trial ends today.
+Te quedan {n} días de prueba.|You have {n} trial days left.
+Elegir plan|Choose a plan
+No pudimos cobrar tu plan. Actualiza el pago antes del {fecha} para evitar la suspensión.|We couldn't charge your plan. Update your payment before {fecha} to avoid suspension.
+Pagar ahora|Pay now
+Tu cuenta está suspendida. Tu sitio no recibe reservas nuevas hasta que pagues tu plan.|Your account is suspended. Your site won't take new bookings until you pay your plan.
+Tu suscripción está cancelada. Puedes exportar tus datos o reactivarla eligiendo un plan.|Your subscription is cancelled. You can export your data or reactivate it by choosing a plan.
+Ver opciones|See options
+Tu plan termina el {fecha}.|Your plan ends on {fecha}.
+Tu suscripción está cancelada|Your subscription is cancelled
+Tu cuenta está suspendida|Your account is suspended
+Este módulo no está disponible. Desde «Mi plan» puedes elegir un plan para reactivar la cuenta. Tus datos se conservan 90 días desde la cancelación.|This module is unavailable. From "My plan" you can choose a plan to reactivate the account. Your data is kept for 90 days after cancellation.
+Este módulo queda bloqueado hasta que pagues tu plan. Tus datos están a salvo y los pagos de viajeros ya iniciados se siguen procesando.|This module stays locked until you pay your plan. Your data is safe and travelers' payments already in progress keep being processed.
+Pagar mi plan|Pay my plan
+Función no incluida en tu plan|Feature not included in your plan
+Llegaste al límite de tu plan|You've reached your plan's limit
+Nada de lo que ya tienes se borra.|Nothing you already have is deleted.
+Ahora no|Not now
+Mejorar plan|Upgrade plan
+Cerrar|Close
+Tu plan {plan} permite {n} {cosa}. Mejora tu plan para agregar más.|Your {plan} plan allows {n} {cosa}. Upgrade your plan to add more.
+{modulo}: no está incluido en el plan {plan}. Mejora tu plan para usarlo.|{modulo}: not included in the {plan} plan. Upgrade your plan to use it.
+Tu plan llegó a su límite. Mejora tu plan para agregar más.|Your plan reached its limit. Upgrade your plan to add more.
+Tu suscripción a la plataforma, lo que usas y cómo pagas|Your platform subscription, what you use and how you pay
+Cargando tu plan…|Loading your plan…
+Esta agencia no tiene una suscripción que administrar desde aquí.|This agency has no subscription to manage here.
+Sin verificar|Not verified
+En prueba|On trial
+Activa|Active
+Pago vencido|Payment overdue
+Suspendida|Suspended
+Cancelada|Cancelled
+La prueba termina:|Trial ends:
+Termina:|Ends:
+Periodo pagado hasta:|Paid through:
+Paga antes de:|Pay before:
+Próximo cobro:|Next charge:
+Cambio programado a:|Scheduled change to:
+No cancelar, seguir con mi plan|Don't cancel, keep my plan
+Reportaste un pago de {monto} (referencia {ref}). Lo estamos verificando; te avisaremos por correo.|You reported a payment of {monto} (reference {ref}). We're verifying it; we'll email you.
+Uso de tu plan|Plan usage
+Aún no se mide|Not measured yet
+{uso} de {limite}|{uso} of {limite}
+Elige tu plan|Choose your plan
+Cambiar de plan|Change plan
+Anual (2 meses gratis)|Yearly (2 months free)
+(actual)|(current)
+Pagar con tarjeta|Pay by card
+Pagar por transferencia o Nequi|Pay by bank transfer or Nequi
+Es tu plan actual|It's your current plan
+Cambiar a {plan}|Switch to {plan}
+Gestionar tarjeta y facturas|Manage card and invoices
+Reportar pago del siguiente periodo|Report next period's payment
+El pago con tarjeta no está disponible por ahora. Paga por transferencia o Nequi.|Card payment isn't available right now. Pay by bank transfer or Nequi.
+Pago recibido. Tu plan se activa apenas Stripe lo confirme.|Payment received. Your plan activates as soon as Stripe confirms it.
+Cancelaste el pago con tarjeta. Tu plan no cambió.|You cancelled the card payment. Your plan didn't change.
+Cambio programado: se aplica con tu próximo pago.|Change scheduled: it applies with your next payment.
+Plan actualizado.|Plan updated.
+Listo: tu plan sigue activo.|Done: your plan stays active.
+Valor a pagar:|Amount to pay:
+(antes de IVA)|(before VAT)
+La plataforma aún no publicó sus datos de pago. Intenta más tarde.|The platform hasn't published its payment details yet. Try later.
+Banco|Bank
+Número de cuenta|Account number
+Titular|Account holder
+Cargando los datos de pago…|Loading payment details…
+¿Cómo pagaste?|How did you pay?
+Transferencia|Bank transfer
+Referencia del pago|Payment reference
+Fecha del pago|Payment date
+Comprobante|Receipt
+(opcional, JPG, PNG o PDF de máximo 5 MB)|(optional, JPG, PNG or PDF up to 5 MB)
+Escribe la referencia o el número de la transacción (3 a 80 caracteres).|Type the reference or transaction number (3 to 80 characters).
+El comprobante debe ser JPG, PNG o PDF de máximo 5 MB.|The receipt must be a JPG, PNG or PDF up to 5 MB.
+Volver|Back
+Reportar pago|Report payment
+Recibimos tu reporte. Te avisaremos por correo cuando lo verifiquemos.|We received your report. We'll email you once we verify it.
+Pagos de la suscripción|Subscription payments
+Fecha|Date
+Método|Method
+Valor|Amount
+Estado|Status
+En verificación|Under review
+Aprobado|Approved
+Rechazado|Rejected
+Cancelar la suscripción|Cancel subscription
+La cuenta queda cancelada de inmediato. Tendrás 90 días para exportar tus datos.|The account is cancelled immediately. You'll have 90 days to export your data.
+Tu plan sigue funcionando hasta el final del periodo pagado y luego se cancela. No hay reembolsos por días no usados.|Your plan keeps working until the end of the paid period and then is cancelled. Unused days are not refunded.
+Cancelar suscripción|Cancel subscription
+¿Cancelar tu suscripción?|Cancel your subscription?
+Tu sitio dejará de estar disponible ahora mismo. Podrás exportar tus datos durante 90 días.|Your site will stop being available right now. You can export your data for 90 days.
+Tu plan seguirá activo hasta el {fecha} y después se cancelará.|Your plan will stay active until {fecha} and will then be cancelled.
+Sí, cancelar|Yes, cancel
+No, volver|No, go back
+Suscripción cancelada.|Subscription cancelled.
+Listo: tu plan se cancelará al final del periodo.|Done: your plan will be cancelled at the end of the period.
+Agencias, suscripciones, pagos y auditoría de todo el SaaS|Agencies, subscriptions, payments and audit for the whole SaaS
+Secciones de la consola|Console sections
+Resumen|Overview
+Agencias|Agencies
+Pagos manuales|Manual payments
+Auditoría|Audit log
+Ingreso mensual recurrente|Monthly recurring revenue
+≈ {n} USD de referencia|≈ {n} reference USD
+Pagos por verificar|Payments to verify
+El más antiguo espera hace {n} h|The oldest has been waiting {n} h
+Conversión prueba → pago (30 días)|Trial → paid conversion (30 days)
+{a} de {b} pruebas finalizadas|{a} of {b} finished trials
+En periodo de gracia|In grace period
+Agencias por estado|Agencies by status
+Pruebas por vencer|Trials ending soon
+Ninguna prueba vence en los próximos días.|No trials end in the next few days.
+vence hoy|ends today
+En gracia|In grace
+hasta {fecha}|until {fecha}
+Revisar pagos por verificar|Review payments to verify
+Cargando métricas…|Loading metrics…
+Buscar|Search
+Nombre, subdominio, dominio o correo|Name, subdomain, domain or email
+Todos|All
+Cobro|Billing
+Manual|Manual
+Agencias de la plataforma|Platform agencies
+Agencia|Agency
+Fin de prueba o periodo|Trial or period end
+Alta|Signed up
+Cargando agencias…|Loading agencies…
+No hay agencias con esos filtros.|No agencies match those filters.
+Sin suscripción|No subscription
+Volver a la lista|Back to list
+sin correo|no email
+Fin de la prueba|Trial end
+Fin del periodo|Period end
+Motivo de suspensión|Suspension reason
+Cambiar plan|Change plan
+Extender prueba|Extend trial
+Reactivar|Reactivate
+Suspender|Suspend
+Entrar como soporte|Enter as support
+Uso vs. límites|Usage vs. limits
+Pagos|Payments
+Accesos de soporte|Support access
+solo lectura|read-only
+con escritura|with write access
+¿Suspender {agencia}?|Suspend {agencia}?
+¿Reactivar {agencia}?|Reactivate {agencia}?
+Entrar como soporte a {agencia}|Enter {agencia} as support
+Su panel queda en solo lectura y su sitio deja de recibir reservas. Se le avisa por correo.|Their dashboard becomes read-only and their site stops taking bookings. They're notified by email.
+Vuelve a activa si tiene periodo vigente, o a prueba si su prueba no ha vencido.|Goes back to active if it has a current period, or to trial if its trial hasn't ended.
+Se abre su panel en esta pestaña por 60 minutos, en solo lectura. El acceso queda en la auditoría y la agencia lo verá.|Their dashboard opens in this tab for 60 minutes, read-only. The access is logged and the agency will see it.
+Entrar|Enter
+Motivo (queda en la auditoría)|Reason (recorded in the audit log)
+Cambiar plan de {agencia}|Change {agencia}'s plan
+Extender la prueba de {agencia}|Extend {agencia}'s trial
+Extensiones usadas: {n} de 2.|Extensions used: {n} of 2.
+El cambio queda en la auditoría y se avisa a la agencia por correo.|The change is logged and the agency is notified by email.
+Ciclo|Cycle
+Aplicar ya (si no, con cobro manual se aplica en el siguiente periodo)|Apply now (otherwise, with manual billing it applies next period)
+Forzar el cambio aunque supere los límites (lo que sobra queda en solo lectura)|Force the change even if it exceeds limits (the excess becomes read-only)
+Días adicionales (1 a 30)|Extra days (1 to 30)
+Motivo|Reason
+Escribe el motivo (mínimo 3 caracteres): queda en la auditoría.|Type the reason (at least 3 characters): it's recorded in the audit log.
+Los días deben estar entre 1 y 30.|Days must be between 1 and 30.
+Esta agencia ya tuvo 2 extensiones de prueba: no se permiten más.|This agency already had 2 trial extensions: no more are allowed.
+Plan de {agencia} actualizado|{agencia}'s plan updated
+Prueba de {agencia} extendida {n} días|{agencia}'s trial extended {n} days
+{agencia} quedó suspendida|{agencia} is now suspended
+{agencia} quedó reactivada|{agencia} is now reactivated
+Cargando pagos…|Loading payments…
+No hay pagos esperando verificación.|No payments awaiting verification.
+Rechazar|Reject
+Aprobar|Approve
+¿Aprobar este pago?|Approve this payment?
+¿Rechazar este pago?|Reject this payment?
+{agencia} queda activa en {plan} por un {periodo}.|{agencia} becomes active on {plan} for one {periodo}.
+Se le enviará el motivo por correo a la agencia.|The reason will be emailed to the agency.
+Motivo del rechazo|Rejection reason
+Pago aprobado: la suscripción quedó activa|Payment approved: the subscription is active
+Pago rechazado: se avisó a la agencia|Payment rejected: the agency was notified
+Acción|Action
+Actor|Actor
+Agencia (id)|Agency (id)
+Desde|From
+Hasta|To
+Filtrar|Filter
+Exportar CSV|Export CSV
+Registro de auditoría de la plataforma (solo lectura)|Platform audit log (read-only)
+Cambio|Change
+Sin registros con esos filtros.|No records match those filters.
+sesión de soporte #{n}|support session #{n}
+Anterior|Previous
+Siguiente|Next
+Modo soporte: {operador}|Support mode: {operador}
+quedan {n} min. Todo queda en la auditoría.|{n} min left. Everything is logged.
+Salir del modo soporte|Exit support mode
