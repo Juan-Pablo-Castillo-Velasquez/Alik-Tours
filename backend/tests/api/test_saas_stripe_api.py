@@ -80,9 +80,12 @@ def _flujo_completo(client):
         "metadata": {"id_agencia": "2", "plan": "profesional", "ciclo": "mensual"},
     }
     assert enviar_evento(client, evento("evt_1", "checkout.session.completed", sesion, 100)).status_code == 200
-    assert enviar_evento(client, evento("evt_2", "customer.subscription.created", _subscription(), 101)).json()[
-        "resultado"
-    ] == "procesado"
+    assert (
+        enviar_evento(client, evento("evt_2", "customer.subscription.created", _subscription(), 101)).json()[
+            "resultado"
+        ]
+        == "procesado"
+    )
     assert enviar_evento(client, evento("evt_3", "invoice.paid", _factura(), 102)).status_code == 200
 
 
@@ -168,7 +171,11 @@ def test_cancelacion_al_final_del_periodo(client, db, stripe, admin_b):
     sus = _sus(db)
     assert sus.estado == "activa" and sus.cancelar_al_final_periodo is True
     datos = client.get("/api/mi-suscripcion", headers=admin_b).json()
-    assert datos["aviso"] == {"tipo": "cancelacion_programada", "nivel": "aviso", "mensaje": "Tu plan termina el 09/04."}
+    assert datos["aviso"] == {
+        "tipo": "cancelacion_programada",
+        "nivel": "aviso",
+        "mensaje": "Tu plan termina el 09/04.",
+    }
 
 
 def test_pago_fallido_gracia_que_no_se_reinicia_y_recuperacion(client, db, stripe, admin_b, buzon):
@@ -253,8 +260,11 @@ def test_cancelar_con_stripe_avisa_a_stripe(client, db, stripe, admin_b):
     _flujo_completo(client)
     client.post("/api/mi-suscripcion/cancelar", headers=admin_b)
     assert stripe.llamadas[-1] == ("cancelar_al_final", {"subscription_id": "sub_123", "cancelar": True})
-    r = client.post("/api/mi-suscripcion/pagos-manuales", data={"plan": "inicial", "metodo": "nequi", "referencia": "R123"},
-                    headers=admin_b)
+    r = client.post(
+        "/api/mi-suscripcion/pagos-manuales",
+        data={"plan": "inicial", "metodo": "nequi", "referencia": "R123"},
+        headers=admin_b,
+    )
     assert r.status_code == 409, r.text
 
 

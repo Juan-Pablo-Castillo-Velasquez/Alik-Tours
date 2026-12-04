@@ -88,8 +88,9 @@ def test_verificar_con_codigo_arranca_la_prueba_de_14_dias(client, db, buzon):
     # Sin verificar no inicia sesión.
     login = {"username": "ana@viajessol.co", "password": "Segura123"}
     assert client.post("/auth/login", json=login, headers=hs).status_code == 403
-    r = client.post("/auth/verify-email-code", json={"correo_electronico": "ana@viajessol.co", "codigo": codigo},
-                    headers=hs)
+    r = client.post(
+        "/auth/verify-email-code", json={"correo_electronico": "ana@viajessol.co", "codigo": codigo}, headers=hs
+    )
     assert r.status_code == 200, r.text
     sus = _todas(db, Suscripcion).one()
     assert sus.estado == "prueba" and sus.prueba_fin == AHORA + timedelta(days=14)

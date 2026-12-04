@@ -147,8 +147,9 @@ def test_cancelacion_programada_cancela_al_fin_del_periodo(db):
 def test_suspendida_30_dias_se_cancela_salvo_suspension_manual(db, client):
     reloj.fijar(AHORA)
     agencia_con_plan(db, 2, B, "inicial", "suspendida", suspendida_en=AHORA - timedelta(days=31))
-    agencia_con_plan(db, 3, "viajes-c", "inicial", "suspendida", suspendida_en=AHORA - timedelta(days=31),
-                     suspension_manual=True)
+    agencia_con_plan(
+        db, 3, "viajes-c", "inicial", "suspendida", suspendida_en=AHORA - timedelta(days=31), suspension_manual=True
+    )
     procesar_vencimientos(db)
     assert _sus(db).estado == "cancelada"
     db.expire_all()
@@ -167,7 +168,9 @@ def test_sin_verificar_7_dias_se_cancela(db):
 
 def test_la_agencia_1_nunca_la_toca_el_proceso(db):
     reloj.fijar(AHORA)
-    agencia_con_plan(db, 1, "aliktours", "fundador", "activa", metodo_cobro="manual", periodo_fin=AHORA - timedelta(days=90))
+    agencia_con_plan(
+        db, 1, "aliktours", "fundador", "activa", metodo_cobro="manual", periodo_fin=AHORA - timedelta(days=90)
+    )
     procesar_vencimientos(db)
     db.expire_all()
     assert db.query(Suscripcion).filter_by(id_agencia=1).one().estado == "activa"
@@ -195,8 +198,17 @@ def test_mi_suscripcion_en_prueba(client, db, en_prueba):
 
 def test_mi_suscripcion_vencida_muestra_banner_rojo(client, db):
     reloj.fijar(AHORA)
-    agencia_con_plan(db, 2, B, "profesional", "vencida", metodo_cobro="manual", ciclo="mensual",
-                     periodo_fin=AHORA - timedelta(days=1), gracia_hasta=AHORA + timedelta(days=6))
+    agencia_con_plan(
+        db,
+        2,
+        B,
+        "profesional",
+        "vencida",
+        metodo_cobro="manual",
+        ciclo="mensual",
+        periodo_fin=AHORA - timedelta(days=1),
+        gracia_hasta=AHORA + timedelta(days=6),
+    )
     _, h = usuario(db, 2, "admin@b.co", ["admin"])
     datos = client.get("/api/mi-suscripcion", headers=cab(B, h)).json()
     assert datos["aviso"]["nivel"] == "error" and "Actualiza el pago antes del 16/03" in datos["aviso"]["mensaje"]
@@ -220,8 +232,9 @@ def test_cancelar_en_prueba_es_inmediato(client, db, en_prueba):
 
 def test_cancelar_y_reanudar_activa_manual(client, db):
     reloj.fijar(AHORA)
-    agencia_con_plan(db, 2, B, "inicial", "activa", metodo_cobro="manual", ciclo="mensual",
-                     periodo_fin=AHORA + timedelta(days=20))
+    agencia_con_plan(
+        db, 2, B, "inicial", "activa", metodo_cobro="manual", ciclo="mensual", periodo_fin=AHORA + timedelta(days=20)
+    )
     _, h = usuario(db, 2, "admin@b.co", ["admin"])
     h = cab(B, h)
     r = client.post("/api/mi-suscripcion/cancelar", headers=h)
@@ -235,8 +248,9 @@ def test_cancelar_y_reanudar_activa_manual(client, db):
 
 def test_cambiar_plan_manual_queda_programado(client, db):
     reloj.fijar(AHORA)
-    agencia_con_plan(db, 2, B, "inicial", "activa", metodo_cobro="manual", ciclo="mensual",
-                     periodo_fin=AHORA + timedelta(days=20))
+    agencia_con_plan(
+        db, 2, B, "inicial", "activa", metodo_cobro="manual", ciclo="mensual", periodo_fin=AHORA + timedelta(days=20)
+    )
     _, h = usuario(db, 2, "admin@b.co", ["admin"])
     r = client.post("/api/mi-suscripcion/cambiar-plan", json={"plan": "profesional"}, headers=cab(B, h))
     assert r.status_code == 200
