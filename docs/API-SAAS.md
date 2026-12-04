@@ -31,6 +31,11 @@ Convenciones:
 | 409 | `sin_cliente_stripe` | — | Portal de Stripe sin haber pagado nunca con Stripe |
 | 409 | `plan_sin_precio_stripe` | — | El plan no tiene `price` de Stripe configurado |
 | 409 | `limite_extensiones` | — | Ya se extendió la prueba 2 veces |
+| 409 | `pago_no_pendiente` | — | Aprobar o rechazar un pago que ya fue verificado |
+| 404 | `sin_suscripcion` | — | La agencia no tiene suscripción (solo agencias anteriores al SaaS sin migrar) |
+| 422 | `plan_invalido` | — | Plan inexistente, inactivo, `prueba` o `fundador` donde se pide un plan pagado |
+| 422 | `limites_invalidos` | — | `limites` o `limites_personalizados` con claves desconocidas o tipos que no cuadran |
+| 422 | `dias_invalidos` | — | Extensión de prueba fuera de 1–30 días |
 | 422 | `comprobante_invalido` | — | Comprobante que no es JPG/PNG/PDF o pesa más de 5 MB |
 | 422 | `version_desactualizada` | `terminos_version`, `tratamiento_datos_version` | Se aceptaron versiones de documentos legales que ya no son las vigentes |
 | 502 | `error_stripe` | — | Stripe no respondió o rechazó la operación |
@@ -299,7 +304,7 @@ MRR = Σ suscripciones `activa` + `vencida` (sin el fundador): mensual = precio 
 | `GET /api/plataforma/agencias` | `?estado=prueba&plan=inicial&metodo=manual&q=texto` (todos opcionales; `estado` es el de la suscripción; `q` busca en nombre, slug, dominio y correo) | `[Agencia]` con `suscripcion` (resumen) |
 | `GET /api/plataforma/agencias/{id}` | — | Agencia con `suscripcion` |
 | `GET /api/plataforma/agencias/{id}/detalle` | — | `{"agencia", "suscripcion": MiSuscripcion, "pagos": [PagoSuscripcion], "admins": [{"id_usuario","correo","verificado","ultimo_login"}], "accesos_soporte": […]}` |
-| `POST /api/plataforma/agencias` | (existente, ver MULTI-AGENCIA.md) + crea la suscripción del `plan` pedido (`fundador` por defecto, `activa`) | 201 |
+| `POST /api/plataforma/agencias` | (existente, ver MULTI-AGENCIA.md) + crea la suscripción del `plan` pedido (`fundador` por defecto, `activa`). Plan inexistente → 409 | 201 |
 | `POST /api/plataforma/agencias/{id}/plan` | `{"plan","ciclo"?,"motivo","aplicar_ya": false,"forzar": false}` | Agencia. Valida límites (`409 bajada_excede_limites` salvo `forzar`). Stripe: actualiza el `price`. Manual: `plan_siguiente` salvo `aplicar_ya` |
 | `POST /api/plataforma/agencias/{id}/extender-prueba` | `{"dias": 1..30, "motivo"}` | Agencia. Solo en `prueba` (o `suspendida` por fin de prueba, que vuelve a `prueba`). Máximo 2 → `409 limite_extensiones` |
 | `POST /api/plataforma/agencias/{id}/suspender` | `{"motivo"}` (**obligatorio**) | Agencia. Cualquier estado salvo `cancelada`. No toca Stripe; un pago posterior **no** levanta esta suspensión |
@@ -351,7 +356,7 @@ Uso del token: `Authorization: Bearer <token>` + `X-Agencia: <slug de la agencia
 | `GET /api/plataforma/planes` | — | `[Plan + {"activo","stripe_price_mensual","stripe_price_anual"}]` (todos, incluidos ocultos) |
 | `PUT /api/plataforma/planes/{clave}` | `{"nombre"?, "descripcion"?, "precio_mensual_cop"?, "precio_anual_cop"?, "precio_mensual_usd_ref"?, "precio_anual_usd_ref"?, "stripe_price_mensual"?, "stripe_price_anual"?, "visible"?, "activo"?, "orden"?, "limites"?, "motivo"}` | Plan. `limites` se valida completo |
 | `GET /api/plataforma/configuracion` | — | `{"trm_referencia","datos_pago_manual","dias_gracia","dias_prueba","dias_suspension_a_cancelacion","dias_retencion_post_cancelacion","dias_sin_verificar"}` |
-| `PUT /api/plataforma/configuracion` | mismos campos (opcionales) + `motivo` | igual |
+| `PUT /api/plataforma/configuracion` | mismos campos (opcionales) + `motivo`. `datos_pago_manual` admite solo `banco, tipo_cuenta, numero_cuenta, titular, nit_titular, nequi` y se guarda tal cual se envía (reemplaza el anterior) | igual |
 | `POST /api/plataforma/suscripciones/procesar` | — | `{"transiciones": n, "avisos": n, "eventos_reprocesados": n}`: corre ya el proceso periódico |
 
 ### Webhook de Stripe Billing
@@ -381,6 +386,29 @@ Corre cada hora en segundo plano (`SUSCRIPCIONES_EN_SEGUNDO_PLANO=false` lo apag
 
 Toda transición escribe `suscripcion.transicion` (actor `sistema`, `stripe`, `superadmin` o `agencia`) y envía correo al admin.
 
+## 8. Variables de entorno
+
+| Variable | Uso |
+|---|---|
+| `STRIPE_BILLING_SECRET_KEY` | Llave secreta de Stripe Billing de la **plataforma**. Vacía = cobro con tarjeta oculto (503 `stripe_no_configurado`) |
+| `STRIPE_BILLING_WEBHOOK_SECRET` | Secreto `whsec_…` del endpoint `/api/plataforma/webhook/stripe` |
+| `SUSCRIPCIONES_EN_SEGUNDO_PLANO` | `true` (defecto) corre el proceso periódico cada hora |
+| `DOMINIO_BASE` (ya existía) | Con valor, los enlaces de correo y las URL de retorno usan `https://<slug>.<DOMINIO_BASE>` |
+| `FRONTEND_URL` (ya existía) | Sin `DOMINIO_BASE`, base de los enlaces con `?agencia=<slug>` |
+
+Los `price_id` de Stripe van en la tabla `planes` (`PUT /api/plataforma/planes/{clave}`), no en el entorno. La especificación mencionaba `PLATAFORMA_DOMINIO_RAIZ`: se reutiliza `DOMINIO_BASE`, que ya cumple esa función.
+
+## 9. Pendientes conocidos
+
+- `almacenamiento_mb`, `dominios_adicionales`, `retencion_actividad_dias`, `acceso_api` y `soporte` son informativos: no se aplican todavía (no hay medición de archivos ni esas funciones).
+- La purga de datos 90 días después de cancelar no se ejecuta (falta el concepto legal de conservación, ver SAAS-PRODUCTO §7); tampoco los avisos de purga ni los recordatorios de suspendida a 15 y 25 días.
+- En `suspendida` el panel queda bloqueado (403) salvo las rutas de §2.1; la especificación pide además poder emitir facturas DIAN de pagos ya recibidos y atender PQR abiertas: queda pendiente.
+- La emisión automática de facturas DIAN (oyentes de pago) no descuenta de `max_documentos_dian_mes`; solo las rutas manuales lo verifican.
+- Exportar datos (CSV/JSON) no existe aún.
+- Modo soporte: el enmascarado de secretos en configuración de pasarelas/facturación depende de esas rutas (hoy ya no devuelven secretos de pasarela; revisar las llaves DIAN).
+- La factura DIAN de la plataforma a la agencia (`factura_plataforma_id`) queda sin implementar hasta el concepto contable (§2.5).
+
 ## Cambios
 
+- 2026-12-03: códigos `pago_no_pendiente`, `sin_suscripcion`, `plan_invalido`, `limites_invalidos`, `dias_invalidos`; variables y pendientes.
 - 2026-12-02: primera versión.
