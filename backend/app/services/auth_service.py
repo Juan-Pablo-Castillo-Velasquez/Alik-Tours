@@ -199,8 +199,17 @@ def verify_email_code(db: Session, correo_electronico: str, codigo: str):
     user.codigo_verificacion_expira = None
     user.intentos_verificacion = 0
     db.commit()
+    _arrancar_prueba_si_es_alta(db, user)
 
     return _emitir_tokens_sesion(db, user)
+
+
+def _arrancar_prueba_si_es_alta(db: Session, user) -> None:
+    """SaaS: si es el admin de una agencia recién registrada, su prueba de
+    14 días empieza ahora (docs/SAAS-PRODUCTO.md §3.3)."""
+    from app.services.suscripciones import al_verificar_correo
+
+    al_verificar_correo(db, user)
 
 
 def _cuenta_de_plataforma(db: Session, correo_electronico: str):
@@ -307,6 +316,7 @@ def verify_user_email(db: Session, token: str):
 
     user.verificado = True
     db.commit()
+    _arrancar_prueba_si_es_alta(db, user)
 
     return {
         "message": "Email verificado exitosamente",

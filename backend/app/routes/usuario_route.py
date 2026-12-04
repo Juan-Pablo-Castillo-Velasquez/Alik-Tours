@@ -22,6 +22,7 @@ from app.schemas.usuario_admin_schema import (
     UsuarioAdminResponse,
     UsuarioAdminUpdate,
 )
+from app.services import limites
 
 router = APIRouter(prefix="/api/usuarios", tags=["Usuarios"])
 roles_router = APIRouter(prefix="/api/roles", tags=["Roles"])
@@ -110,6 +111,11 @@ def _shape_usuario_admin(db: Session, usuario: Usuario) -> UsuarioAdminResponse:
     )
 
 
+def _es_de_panel(roles) -> bool:
+    """Cuenta para max_usuarios: cualquier rol distinto de cliente."""
+    return any(r not in ("cliente", ROL_PLATAFORMA) for r in (roles or []))
+
+
 @router.get("", response_model=list[UsuarioAdminResponse])
 def admin_get_usuarios(db: Session = Depends(get_db), _u: int = Depends(require_permission("usuarios.gestionar"))):
     usuarios = db.query(Usuario).order_by(Usuario.id_usuario.asc()).all()
@@ -121,6 +127,9 @@ def admin_create_usuario(
     data: UsuarioAdminCreate, db: Session = Depends(get_db), _u: int = Depends(require_permission("usuarios.gestionar"))
 ):
     _solo_admin_asigna_admin(db, _u, data.roles, None)
+    if _es_de_panel(data.roles):
+        limites.exigir_verificada(db)
+        limites.exigir_limite(db, "max_usuarios")
     # 409 (antes 400): mismo contrato que /auth/register para un dato repetido.
     if db.query(Usuario).filter(Usuario.username == data.username).first():
         raise HTTPException(status_code=409, detail="El nombre de usuario ya existe")
@@ -165,6 +174,18 @@ def admin_update_usuario(
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     _solo_admin_asigna_admin(db, _u, data.roles, usuario_id)
+    roles_actuales = [
+        r.nombre_rol
+        for r in db.query(Rol)
+        .join(UsuarioRol, UsuarioRol.id_rol == Rol.id_rol)
+        .filter(UsuarioRol.id_usuario == usuario_id)
+    ]
+    contaba = usuario.activo is not False and _es_de_panel(roles_actuales)
+    contara = (usuario.activo if data.activo is None else data.activo) is not False and _es_de_panel(
+        roles_actuales if data.roles is None else data.roles
+    )
+    if contara and not contaba:
+        limites.exigir_limite(db, "max_usuarios")
 
     if data.activo is not None:
         usuario.activo = data.activo
@@ -237,6 +258,7 @@ def get_roles(
 
 @roles_router.post("", response_model=RolResponse, status_code=201)
 def crear_rol(data: RolCreate, db: Session = Depends(get_db), _u: int = Depends(require_permission("roles.gestionar"))):
+    limites.exigir_funcion(db, "roles_personalizados")
     nombre = data.nombre_rol.strip().lower()
     if not nombre:
         raise HTTPException(status_code=400, detail="El nombre del rol no puede estar vacío")

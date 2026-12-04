@@ -72,6 +72,17 @@ class Settings(BaseSettings):
     # agencia 1 por defecto.
     DOMINIO_BASE: str = ""
 
+    # SaaS (docs/API-SAAS.md): Stripe Billing de la PLATAFORMA para cobrar
+    # la suscripción a las agencias. Cuenta distinta de STRIPE_SECRET_KEY
+    # (pasarela de cada agencia). Vacía = el pago con tarjeta queda oculto y
+    # el cobro manual (transferencia/Nequi) es el camino principal.
+    STRIPE_BILLING_SECRET_KEY: str = ""
+    STRIPE_BILLING_WEBHOOK_SECRET: str = ""
+    # Proceso periódico de suscripciones (vencimientos y avisos) cada hora en
+    # segundo plano. false lo apaga (las pruebas lo hacen); se puede correr a
+    # mano con POST /api/plataforma/suscripciones/procesar.
+    SUSCRIPCIONES_EN_SEGUNDO_PLANO: bool = True
+
     model_config = SettingsConfigDict(env_file=".env")
 
     @field_validator("SECRET_KEY")

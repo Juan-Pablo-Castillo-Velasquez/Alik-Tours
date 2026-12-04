@@ -26,8 +26,9 @@ resuelve, en este orden:
    (subdominio inexistente → 404; `www` y el dominio base solo → agencia 1).
 4. Agencia 1 (Alik Tours). Producción actual sigue igual sin configurar nada.
 
-Agencia `suspendida` → 403 con mensaje claro en todo, salvo `/health` y
-`/api/plataforma/*`.
+Agencia `suspendida` → 403 (`codigo` `agencia_suspendida` o
+`agencia_cancelada`) en todo, salvo `/health`, `/api/plataforma/*` y las rutas
+de pago de la suscripción (lista en docs/API-SAAS.md §2.1).
 
 La dependencia es `async` a propósito: el ContextVar que fija la hereda todo lo
 que corre después (dependencias y rutas síncronas en el threadpool).
@@ -133,8 +134,10 @@ agencia distinta de la 1 (los datos chocarían) y borra las cuentas de plataform
 
 ## Pendientes para el siguiente equipo
 
-- UI de plataforma y alta pública de agencias; planes/suscripciones (`agencias.plan`
-  es texto libre por ahora).
+- UI de plataforma (el backend de planes, suscripciones, alta pública y
+  consola superadmin ya existe: docs/API-SAAS.md). `agencias.plan` es ahora
+  una copia de la clave del plan de `suscripciones`, y `agencias.estado` lo
+  mantiene el ciclo de suscripción (suspendida/cancelada → "suspendida").
 - URLs de retorno de Stripe y remitente/branding de correos por agencia (hoy
   salen de `FRONTEND_URL` y `MAIL_FROM_NAME` globales).
 - Archivos subidos (`/uploads`) no están separados por agencia (las rutas son

@@ -18,8 +18,10 @@ from app.core.exceptions import NotFoundError
 from app.core.file_validation import validar_y_leer_archivo
 from app.core.image_storage import borrar_imagen, guardar_imagen
 from app.core.security import require_admin
+from app.models.banner_model import Banner
 from app.repositories.banner_repository import BannerRepository
 from app.schemas.banner_schema import BannerReorderItem, BannerResponse
+from app.services import limites
 
 router = APIRouter(prefix="/api/banners", tags=["Banners"])
 
@@ -104,6 +106,8 @@ async def create_banner(
 ):
     if tipo not in TIPOS_BANNER_VALIDOS:
         raise HTTPException(status_code=400, detail=f"tipo debe ser uno de {sorted(TIPOS_BANNER_VALIDOS)}")
+    if activo:
+        limites.exigir_limite(db, "max_banners")
 
     imagen_url = await _guardar_imagen(imagen)
     orden = BannerRepository.get_siguiente_orden(db)
@@ -194,6 +198,10 @@ def toggle_activo_banner(
     db: Session = Depends(get_db),
     admin_id: int = Depends(require_admin),
 ):
+    if data.activo:
+        actual = db.query(Banner).filter(Banner.id_banner == banner_id).first()
+        if actual is not None and not actual.activo:
+            limites.exigir_limite(db, "max_banners")
     try:
         actualizado = BannerRepository.set_activo(db, banner_id, data.activo)
         delete_pattern(BANNERS_CACHE_PATTERN)

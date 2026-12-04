@@ -43,6 +43,15 @@ from app.models.reserva_model import (
 )
 from app.models.servicio_model import CategoriaServicio, Destino, Proveedor, Servicio, ServicioProveedor
 from app.models.sitio_model import Medio, Pagina, PaginaRedireccion, PaginaVersion, Seccion, SitioConfig, SitioMenu
+from app.models.suscripcion_model import (
+    AuditoriaPlataforma,
+    ConfiguracionPlataforma,
+    EventoStripeBilling,
+    PagoSuscripcion,
+    Plan,
+    SesionSoporte,
+    Suscripcion,
+)
 from app.models.tema_model import Tema
 from app.models.user_model import Usuario
 from app.models.vuelo_model import OfertaVuelo, PaqueteVuelo
@@ -121,4 +130,11 @@ __all__ = [
     "ViajeroReserva",
     "Pqr",
     "PqrActuacion",
+    "Plan",
+    "Suscripcion",
+    "PagoSuscripcion",
+    "EventoStripeBilling",
+    "AuditoriaPlataforma",
+    "SesionSoporte",
+    "ConfiguracionPlataforma",
 ]
