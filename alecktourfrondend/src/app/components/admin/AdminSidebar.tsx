@@ -11,6 +11,9 @@ import {
   Globe,
   Radio,
   FileText,
+  Rocket,
+  CreditCard,
+  Building,
 } from "lucide-react";
 import type { Module } from "./types";
 import { mensajeChatService } from "../../services/mensajeChat.service";
@@ -42,6 +45,8 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "General",
     items: [
       { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, ready: true },
+      // Asistente de activación de una agencia nueva (SaaS).
+      { id: "bienvenida", label: "Primeros pasos", icon: Rocket, ready: true },
     ],
   },
   {
@@ -95,8 +100,14 @@ export const NAV_SECTIONS: NavSection[] = [
       { id: "actividad", label: "Actividad del sistema", icon: Activity, ready: true },
       { id: "iot", label: "Telemetría IoT", icon: Radio, ready: true },
       { id: "configuracion", label: "Configuración", icon: Settings, ready: true },
+      { id: "suscripcion", label: "Mi plan", icon: CreditCard, ready: true },
       { id: "mi-cuenta", label: "Mi cuenta", icon: UserCircle, ready: true },
     ],
+  },
+  {
+    // Solo superadmin (Admindashboard la oculta para los demás).
+    label: "Plataforma",
+    items: [{ id: "plataforma", label: "Consola de la plataforma", icon: Building, ready: true }],
   },
 ];
 
@@ -142,6 +153,8 @@ interface AdminSidebarProps {
   soloEmpleado?: boolean;
   /** Cierra el menú (en celular el menú es un cajón superpuesto). */
   onClose?: () => void;
+  /** Módulos que no se muestran (plan sin la función, consola sin superadmin…). */
+  ocultos?: Module[];
 }
 
 const esPantallaAngosta = () =>
@@ -155,15 +168,15 @@ export default function AdminSidebar({
   usuarioNombre,
   soloEmpleado = false,
   onClose,
+  ocultos = [],
 }: AdminSidebarProps) {
   // Mismas secciones para admin (sin filtrar); para "empleado" sin admin,
   // solo los ítems de MODULOS_EMPLEADO, y se descartan las secciones que
   // quedarían vacías (ej. "Productos", "Comercial", "Administración").
-  const NAV_SECTIONS_FILTRADAS = soloEmpleado
-    ? NAV_SECTIONS.map((s) => ({ ...s, items: s.items.filter((i) => MODULOS_EMPLEADO.includes(i.id)) })).filter(
-        (s) => s.items.length > 0,
-      )
-    : NAV_SECTIONS;
+  const NAV_SECTIONS_FILTRADAS = NAV_SECTIONS.map((s) => ({
+    ...s,
+    items: s.items.filter((i) => (!soloEmpleado || MODULOS_EMPLEADO.includes(i.id)) && !ocultos.includes(i.id)),
+  })).filter((s) => s.items.length > 0);
 
   // "Colapsado" = solo íconos. Se recuerda entre navegaciones (persiste en
   // localStorage, mismo patrón que el toggle de tema oscuro del admin).

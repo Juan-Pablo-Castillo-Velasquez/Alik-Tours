@@ -1,0 +1,117 @@
+/* Identidad de la PLATAFORMA (AlikTours para agencias): página de venta,
+   registro de agencias y documentos legales del SaaS. Es una paleta fija,
+   independiente de los colores que cada agencia configura en "Sitio web"
+   (que redefinen --primary en :root): aquí se redefinen los mismos tokens
+   en un contenedor, así los componentes compartidos (campos, botones) toman
+   la identidad de la plataforma sin cambiar su código.
+
+   Escena de uso: dueño o asesor de una agencia, de día, en el computador de
+   la oficina o en el celular entre clientes. Tema claro, tinta oscura sobre
+   papel cálido, verde laguna como color de marca y caléndula como acento de
+   superficie (nunca como color de texto: no alcanza contraste). */
+
+.tema-plataforma {
+  --background: #f6f3ec;
+  --foreground: #16212b;
+  --card: #ffffff;
+  --card-foreground: #16212b;
+  --popover: #ffffff;
+  --popover-foreground: #16212b;
+  --primary: #0e4f57;
+  --primary-rgb: 14, 79, 87;
+  --primary-foreground: #ffffff;
+  --secondary: #dcebe8;
+  --secondary-foreground: #0e4f57;
+  --muted: #ede8dd;
+  --muted-foreground: #54606b;
+  --accent: #f2b544;
+  --accent-foreground: #16212b;
+  --border: rgba(22, 33, 43, 0.14);
+  --input-background: #ffffff;
+  --ring: #0e4f57;
+  --destructive: #b3261e;
+  --success: #2f6b45;
+  --warning: #8a440f;
+
+  --plataforma-tinta: #16212b;
+  --plataforma-papel: #f6f3ec;
+  --plataforma-laguna: #0e4f57;
+  --plataforma-laguna-profunda: #0a3940;
+  --plataforma-calendula: #f2b544;
+  --plataforma-arena: #e9e2d3;
+
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+  caret-color: var(--plataforma-laguna);
+}
+
+.tema-plataforma ::selection {
+  background: rgba(242, 181, 68, 0.55);
+  color: var(--plataforma-tinta);
+}
+
+.tema-plataforma a:not([class*="no-underline"]) {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.tema-plataforma :focus-visible {
+  outline: 2px solid var(--plataforma-laguna);
+  outline-offset: 3px;
+}
+
+/* Sobre la banda oscura el anillo de foco pasa a caléndula para verse. */
+.tema-plataforma .banda-oscura :focus-visible {
+  outline-color: var(--plataforma-calendula);
+}
+
+/* Cifras de precios y tablas alineadas. */
+.tema-plataforma .cifras {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Titulares: escala firme, interlineado corto y tracking ajustado. */
+.tema-plataforma .titular {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.tema-plataforma .texto-medida {
+  max-width: 65ch;
+  text-wrap: pretty;
+}
+
+/* Única animación de la página: la maqueta del hero entra una vez. */
+@keyframes plataforma-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.tema-plataforma .entrada-maqueta {
+  animation: plataforma-entrada 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.tema-plataforma details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.tema-plataforma details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.tema-plataforma details[open] .giro-faq {
+  transform: rotate(45deg);
+}

@@ -5,6 +5,7 @@ import { Toaster } from "../components/ui/sonner";
 import ConfirmacionGlobal from "../components/ui/ConfirmacionGlobal";
 import AvisoLimiteEnvios from "../components/ui/AvisoLimiteEnvios";
 import AvisoServidorDespertando from "../components/ui/AvisoServidorDespertando";
+import AvisoLimitePlan from "../components/admin/saas/AvisoLimitePlan";
 import SaltarContenido from "../components/accesibilidad/SaltarContenido";
 import AnunciadorRuta from "../components/accesibilidad/AnunciadorRuta";
 import SeoRuta from "../components/seo/SeoRuta";
@@ -70,6 +71,7 @@ export default function RootLayout() {
             <ConfirmacionGlobal />
             <AvisoLimiteEnvios />
             <AvisoServidorDespertando />
+            <AvisoLimitePlan />
             {/* La nieve (y demás partículas de temporada) va DETRÁS del
                 contenido: la capa del ambiente tiene z-index -1 (ver
                 temporada.css), así los copos solo se ven en el fondo y pasan

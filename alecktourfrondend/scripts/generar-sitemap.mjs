@@ -58,6 +58,11 @@ export const RUTAS_PUBLICAS = [
   ["/terms", "yearly", "0.2"],
   ["/privacy", "yearly", "0.2"],
   ["/politica-de-facturacion", "yearly", "0.2"],
+  // Plataforma SaaS (venta y alta de agencias).
+  ["/para-agencias", "monthly", "0.6"],
+  ["/registro-agencia", "yearly", "0.3"],
+  ["/terminos-plataforma", "yearly", "0.2"],
+  ["/tratamiento-datos-plataforma", "yearly", "0.2"],
 ];
 
 const escaparXml = (s) =>

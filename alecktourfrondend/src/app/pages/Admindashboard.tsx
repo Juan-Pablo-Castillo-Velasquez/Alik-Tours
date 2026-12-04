@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { nuevoClientMsgId } from "../services/mensajeChat.service";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import {
   PlusCircle, Hotel, Package, Users,
 } from "lucide-react";
@@ -50,6 +50,23 @@ import { temaService, type Tema, type TemaFormData } from "../services/tema.serv
 import { useTema } from "../context/TemaContext";
 import { hotelService } from "../services/hotel.service";
 import { paqueteService } from "../services/paquete.service";
+import {
+  estaBloqueada,
+  modulosNoIncluidos,
+  MODULOS_PERMITIDOS_SUSPENDIDA,
+  SuscripcionProvider,
+  useSuscripcion,
+} from "../context/SuscripcionContext";
+import ModuleBienvenida, { TarjetaPrimerosPasos } from "../components/admin/saas/ModuleBienvenida";
+import ModuleMiPlan from "../components/admin/saas/ModuleMiPlan";
+import BannerSuscripcion, { PantallaBloqueo } from "../components/admin/saas/BannerSuscripcion";
+import ModulePlataforma from "../components/admin/plataforma/ModulePlataforma";
+import BannerModoSoporte from "../components/admin/plataforma/BannerModoSoporte";
+import { NAV_SECTIONS } from "../components/admin/AdminSidebar";
+
+// Módulos que se pueden abrir con /admin?modulo=<id> (enlaces del asistente,
+// retorno de Stripe Checkout a ?modulo=suscripcion, aviso "Mejorar plan").
+const MODULOS_VALIDOS = new Set<string>([...NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.id)), "crear-reserva"]);
 
 type PendingDelete =
   | { kind: "reserva"; id: number; label: string }
@@ -64,12 +81,32 @@ type PendingDelete =
   | { kind: "tema"; id: number; label: string };
 
 export default function AdminDashboard() {
-  const { usuario, logout, isAdmin, isEmpleado, updateUsuario } = useAuth();
+  const { isAdmin } = useAuth();
+  // Solo un admin (o superadmin) consulta la suscripción de la agencia.
+  return (
+    <SuscripcionProvider activo={isAdmin}>
+      <PanelAdmin />
+    </SuscripcionProvider>
+  );
+}
+
+function PanelAdmin() {
+  const { usuario, logout, isAdmin, isEmpleado, isSuperadmin, updateUsuario } = useAuth();
+  const { suscripcion, funciones } = useSuscripcion();
+  const [searchParams] = useSearchParams();
   const { refrescarTemaActivo } = useTema();
   const navigate = useNavigate();
   // Clave de idempotencia del formulario "Crear reserva" (ver submitReserva).
   const claveReservaRef = useRef(nuevoClientMsgId());
-  const [activeModule, setActiveModule] = useState<Module>("dashboard");
+  const [activeModule, setActiveModule] = useState<Module>(() => {
+    const m = new URLSearchParams(window.location.search).get("modulo");
+    return m && MODULOS_VALIDOS.has(m) ? (m as Module) : "dashboard";
+  });
+  // ?modulo= también mientras el panel ya está abierto (p. ej. "Mejorar plan").
+  const moduloUrl = searchParams.get("modulo");
+  useEffect(() => {
+    if (moduloUrl && MODULOS_VALIDOS.has(moduloUrl)) setActiveModule(moduloUrl as Module);
+  }, [moduloUrl]);
   // Al cambiar de sección se vuelve arriba: antes la página quedaba en la
   // posición de la sección anterior (p. ej. al final del tablero) y la nueva
   // sección, más corta, se veía en blanco hasta subir a mano.
@@ -136,6 +173,21 @@ export default function AdminDashboard() {
       setActiveModule("dashboard");
     }
   }, [soloEmpleado, activeModule]);
+
+  // SaaS: qué módulos no se muestran. La consola es solo del superadmin;
+  // el asistente y "Mi plan", solo si la agencia tiene una suscripción (la
+  // agencia fundadora no); y los módulos que el plan no incluye.
+  const conSuscripcion = !!suscripcion && !suscripcion.es_fundador;
+  const modulosOcultos = [
+    ...(isSuperadmin ? [] : (["plataforma"] as Module[])),
+    ...(conSuscripcion ? [] : (["bienvenida", "suscripcion"] as Module[])),
+    ...(modulosNoIncluidos(funciones) as Module[]),
+  ];
+  const bloqueada = estaBloqueada(suscripcion) && !isSuperadmin;
+  useEffect(() => {
+    // Se espera a tener la sesión cargada para no descartar ?modulo=plataforma antes de tiempo.
+    if (usuario && activeModule === "plataforma" && !isSuperadmin) setActiveModule("dashboard");
+  }, [activeModule, isSuperadmin, usuario]);
 
   const [confirmDelete, setConfirmDelete] = useState<PendingDelete | null>(null);
 
@@ -819,13 +871,23 @@ export default function AdminDashboard() {
   const reservasVisibles = reservas;
 
   const MODULES: Record<Module, React.ReactNode> = {
+    bienvenida: <ModuleBienvenida hoteles={hoteles} paquetes={paquetes} onIr={setActiveModule} />,
+    suscripcion: <ModuleMiPlan />,
+    // Defensa en profundidad: además de ocultarla del menú, la consola no se
+    // monta sin el rol (y su API responde 403 a cualquier otro).
+    plataforma: isSuperadmin ? <ModulePlataforma /> : null,
     dashboard: (
+      <>
+      {conSuscripcion && !soloEmpleado && (
+        <TarjetaPrimerosPasos hoteles={hoteles} paquetes={paquetes} onIr={setActiveModule} />
+      )}
       <ModuleDashboard
         setActiveModule={setActiveModule}
         onVerReserva={verReserva}
         onFiltrarModulo={irAModuloConFiltro}
         soloEmpleado={soloEmpleado}
       />
+      </>
     ),
     reservas: (
       <ModuleReservas
@@ -986,6 +1048,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col transition-colors duration-300">
+      <BannerModoSoporte />
       <AdminHeader
         soloEmpleado={soloEmpleado}
         activeModule={activeModule}
@@ -1012,6 +1075,7 @@ export default function AdminDashboard() {
           usuarioNombre={usuario?.username}
           soloEmpleado={soloEmpleado}
           onClose={() => setSidebarOpen(false)}
+          ocultos={modulosOcultos}
         />
 
         {/* ── Main content ─────────────────────────────────────────────── */}
@@ -1025,7 +1089,14 @@ export default function AdminDashboard() {
               transition={{ duration: 0.18 }}
               className="max-w-screen-2xl mx-auto"
             >
-              {MODULES[activeModule]}
+              {!soloEmpleado && (
+                <BannerSuscripcion suscripcion={suscripcion} onAccion={() => setActiveModule("suscripcion")} />
+              )}
+              {bloqueada && suscripcion && !(MODULOS_PERMITIDOS_SUSPENDIDA as readonly string[]).includes(activeModule) ? (
+                <PantallaBloqueo suscripcion={suscripcion} onIrAPlan={() => setActiveModule("suscripcion")} />
+              ) : (
+                MODULES[activeModule]
+              )}
             </motion.div>
           </AnimatePresence>
         </main>

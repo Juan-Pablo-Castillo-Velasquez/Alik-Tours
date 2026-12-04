@@ -5,6 +5,7 @@ import { Mail, MessageCircle, UserPlus, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useAuthModal } from "../context/AuthModalContext";
 import BotonWhatsApp from "./BotonWhatsApp";
+import { esRutaPlataforma } from "../utils/rutasPlataforma";
 
 // Antes era un enlace directo a WhatsApp ("Hablar con un asesor" ya era el
 // texto del botón, pero abría wa.me en una pestaña nueva). El brief pide
@@ -36,7 +37,7 @@ export default function WhatsAppButton() {
 
   // En el panel de administración este botón (chat del CLIENTE) no aplica:
   // el equipo atiende desde el módulo Mensajes.
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || esRutaPlataforma(pathname)) return null;
 
   return (
     <>
