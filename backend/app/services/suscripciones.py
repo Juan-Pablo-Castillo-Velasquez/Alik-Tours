@@ -674,7 +674,7 @@ def aplicar_periodo_pagado(
 def aprobar_pago(db: Session, pago: PagoSuscripcion, actor: Actor, motivo: str | None = None) -> PagoSuscripcion:
     if pago.estado != "pendiente_verificacion":
         raise ErrorNegocio(409, "pago_no_pendiente", "Este pago ya fue verificado.")
-    sus = db.get(Suscripcion, pago.id_suscripcion)
+    sus = _todas(db, Suscripcion).filter(Suscripcion.id_suscripcion == pago.id_suscripcion).one()
     ahora = reloj.ahora()
     base = max(ahora, sus.periodo_fin) if sus.periodo_fin else ahora
     fin = sumar_meses(base, 12 if pago.ciclo == "anual" else 1)
@@ -844,7 +844,7 @@ def procesar_vencimientos(db: Session) -> dict:
     ]
     totales = {"transiciones": 0, "avisos": 0}
     for id_sus in ids:
-        sus = db.get(Suscripcion, id_sus)
+        sus = _todas(db, Suscripcion).filter(Suscripcion.id_suscripcion == id_sus).first()
         if sus is None or sus.id_agencia == AGENCIA_POR_DEFECTO:
             continue
         try:
