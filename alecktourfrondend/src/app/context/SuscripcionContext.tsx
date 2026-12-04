@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { estadoHttp } from "../api/v1/api";
-import { saasService, type MiSuscripcion } from "../services/saas.service";
+import { saasService, type FuncionesAgencia, type MiSuscripcion } from "../services/saas.service";
 
 // Suscripción de la agencia del panel (GET /api/mi-suscripcion, docs/API-SAAS.md §5).
 // Una sola consulta para el banner, el bloqueo por suspensión, el asistente y
@@ -9,6 +9,8 @@ import { saasService, type MiSuscripcion } from "../services/saas.service";
 
 interface Valor {
   suscripcion: MiSuscripcion | null;
+  /** GET /api/agencia/funciones: módulos que el plan incluye (null = sin dato, se muestra todo). */
+  funciones: FuncionesAgencia["funciones"] | null;
   cargando: boolean;
   recargar: () => Promise<void>;
   /** Reemplaza el estado con la respuesta de una acción (cambiar plan, cancelar…). */
@@ -17,6 +19,7 @@ interface Valor {
 
 const SuscripcionContext = createContext<Valor>({
   suscripcion: null,
+  funciones: null,
   cargando: false,
   recargar: async () => {},
   actualizar: () => {},
@@ -25,6 +28,7 @@ const SuscripcionContext = createContext<Valor>({
 export function SuscripcionProvider({ activo, children }: { activo: boolean; children: ReactNode }) {
   const [suscripcion, setSuscripcion] = useState<MiSuscripcion | null>(null);
   const [cargando, setCargando] = useState(activo);
+  const [funciones, setFunciones] = useState<FuncionesAgencia["funciones"] | null>(null);
 
   const recargar = useCallback(async () => {
     if (!activo) return;
@@ -44,8 +48,16 @@ export function SuscripcionProvider({ activo, children }: { activo: boolean; chi
     void recargar();
   }, [recargar]);
 
+  useEffect(() => {
+    if (!activo) return;
+    saasService
+      .funciones()
+      .then((f) => setFunciones(f?.funciones ?? null))
+      .catch(() => setFunciones(null));
+  }, [activo]);
+
   return (
-    <SuscripcionContext.Provider value={{ suscripcion, cargando, recargar, actualizar: setSuscripcion }}>
+    <SuscripcionContext.Provider value={{ suscripcion, funciones, cargando, recargar, actualizar: setSuscripcion }}>
       {children}
     </SuscripcionContext.Provider>
   );
@@ -58,4 +70,20 @@ export const MODULOS_PERMITIDOS_SUSPENDIDA = ["suscripcion", "mi-cuenta", "plata
 
 export function estaBloqueada(s: MiSuscripcion | null): boolean {
   return !!s && !s.es_fundador && (s.estado === "suspendida" || s.estado === "cancelada");
+}
+
+/** Módulos del panel que dependen de una función del plan (docs/API-SAAS.md §2.3). */
+export const MODULO_POR_FUNCION: Record<string, string> = {
+  modulo_vuelos: "vuelos",
+  modulo_comunidad: "comunidad",
+  modulo_empresas: "empresas",
+  modulo_iot: "iot",
+};
+
+/** Módulos a ocultar porque el plan no los incluye. */
+export function modulosNoIncluidos(funciones: FuncionesAgencia["funciones"] | null): string[] {
+  if (!funciones) return [];
+  return Object.entries(MODULO_POR_FUNCION)
+    .filter(([f]) => funciones[f] === false)
+    .map(([, m]) => m);
 }

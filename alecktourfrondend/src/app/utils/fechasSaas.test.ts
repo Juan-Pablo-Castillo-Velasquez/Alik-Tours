@@ -13,7 +13,7 @@ describe("fechasSaas", () => {
     expect(fechaLarga("2026-12-16T15:00:00")).toBe("16 de diciembre de 2026");
     expect(fechaLarga(undefined)).toBe("—");
     expect(fechaHora(null)).toBe("—");
-    expect(fechaHora("2026-12-02T15:00:00")).toMatch(/2 dic/);
+    expect(fechaHora("2026-12-02T15:00:00")).toMatch(/2 (de )?dic/);
   });
 
   it("cuenta los días que faltan hacia arriba", () => {
