@@ -31,8 +31,9 @@ from app.schemas.iot_schema import (
     LecturaIoTResponse,
     LecturaRecibida,
 )
+from app.services import limites
 
-router = APIRouter(prefix="/api/iot", tags=["IoT"])
+router = APIRouter(prefix="/api/iot", tags=["IoT"], dependencies=[Depends(limites.requiere_modulo("modulo_iot"))])
 
 # Umbrales de alerta del prototipo (vehículo con pasajeros).
 TEMPERATURA_MAXIMA_C = 28.0

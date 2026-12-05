@@ -13,6 +13,7 @@ import {
 import type { ElementType } from "react";
 import type { EstadoPqr, PqrActuacion, PqrResumen } from "../../services/pqr.service";
 import { avancePlazo, ESTADO_PQR, ESTADO_PQR_EQUIPO, fechaCorta, fechaHora, textoPlazo } from "../../utils/pqr";
+import { nombreSitio } from "../../context/sitioIdentidad";
 
 /** Marca de las PQR de demostración (no son de un cliente real). */
 export function EtiquetaEjemplo() {
@@ -161,7 +162,7 @@ export function HiloPqr({ actuaciones, vista }: { actuaciones: PqrActuacion[]; v
               <p className="mb-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                 {interna && <Lock className="h-3 w-3 text-warning" aria-hidden />}
                 <span className="font-semibold text-foreground">
-                  {vista === "cliente" && a.autor_equipo ? "Equipo Alik Tours" : (a.autor_nombre ?? "—")}
+                  {vista === "cliente" && a.autor_equipo ? `Equipo ${nombreSitio()}` : (a.autor_nombre ?? "—")}
                 </span>
                 {interna && <span className="text-warning">Nota interna</span>}
                 {respuesta && <span className="font-semibold text-success">Respuesta de fondo</span>}

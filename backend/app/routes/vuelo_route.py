@@ -37,11 +37,16 @@ from app.schemas.vuelo_schema import (
     PasajeroOferta,
     ReservaDeOferta,
 )
+from app.services import limites
 from app.services.cotizacion_service import ESTADOS_ACTIVOS, sillas_usadas
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/vuelos", tags=["Vuelos"])
+# Módulo del plan (docs/API-SAAS.md §2.2): sin "modulo_vuelos" toda la API
+# responde 403 modulo_no_incluido.
+router = APIRouter(
+    prefix="/api/vuelos", tags=["Vuelos"], dependencies=[Depends(limites.requiere_modulo("modulo_vuelos"))]
+)
 
 IMAGEN_TIPOS = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
 IMAGEN_MAX_BYTES = 5 * 1024 * 1024
@@ -513,6 +518,7 @@ def _validar_completa(oferta: OfertaVuelo) -> None:
 
 @router.post("", response_model=OfertaVueloAdmin, status_code=201)
 def crear_oferta(datos: OfertaVueloCreate, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
+    limites.exigir_limite(db, "max_productos")
     oferta = OfertaVuelo(**datos.model_dump())
     db.add(oferta)
     db.commit()

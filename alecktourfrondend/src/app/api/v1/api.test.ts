@@ -301,3 +301,40 @@ describe("apiGetResenas", () => {
     expect(filtrada.distribucion).toEqual({ "5": 0 });
   });
 });
+
+describe("apiFetch: multi-agencia", () => {
+  afterEach(() => {
+    sessionStorage.clear();
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("por defecto no manda X-Agencia", async () => {
+    let cabecera: string | null = "sin leer";
+    server.use(
+      http.get(`${API}/api/metodos-pago`, ({ request }) => {
+        cabecera = request.headers.get("X-Agencia");
+        return HttpResponse.json([]);
+      }),
+    );
+    await apiFetch("/metodos-pago");
+    expect(cabecera).toBeNull();
+  });
+
+  it("con ?agencia=slug manda X-Agencia junto al token", async () => {
+    window.history.replaceState({}, "", "/?agencia=viajes-sol");
+    localStorage.setItem("token", "tok-9");
+    let cabecera: string | null = null;
+    let auth: string | null = null;
+    server.use(
+      http.get(`${API}/api/metodos-pago`, ({ request }) => {
+        cabecera = request.headers.get("X-Agencia");
+        auth = request.headers.get("Authorization");
+        return HttpResponse.json([]);
+      }),
+    );
+    await apiFetch("/metodos-pago");
+    expect(cabecera).toBe("viajes-sol");
+    expect(auth).toBe("Bearer tok-9");
+    localStorage.removeItem("token");
+  });
+});

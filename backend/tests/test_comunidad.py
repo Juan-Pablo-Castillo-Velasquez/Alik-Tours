@@ -173,7 +173,7 @@ def test_el_equipo_comenta_como_la_agencia(db):
     )
 
     assert c.autor.es_equipo is True
-    assert c.autor.nombre == comunidad_route.NOMBRE_EQUIPO
+    assert c.autor.nombre == comunidad_route.nombre_equipo() == "Alik Tours · Equipo"
     assert c.es_mio is True
 
 

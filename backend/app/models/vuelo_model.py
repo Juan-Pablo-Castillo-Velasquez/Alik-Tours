@@ -15,6 +15,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 ESTADOS_OFERTA_VUELO = ("borrador", "publicada", "pausada", "agotada", "finalizada")
 TIPOS_TRAYECTO = ("solo_ida", "ida_regreso", "multiples")
@@ -22,7 +23,7 @@ TIPOS_SERVICIO = ("regular", "charter", "bajo_costo", "otro")
 CLASES_VUELO = ("economica", "premium_economy", "ejecutiva", "primera")
 
 
-class OfertaVuelo(Base):
+class OfertaVuelo(DeAgencia, Base):
     """Oferta aérea GESTIONADA POR LA AGENCIA (no hay integración con
     aerolíneas ni GDS: no es disponibilidad en tiempo real). La registra el
     admin con los datos que le confirmó el proveedor; lo que no se sabe se
@@ -109,7 +110,7 @@ class OfertaVuelo(Base):
     paquete_vuelos = relationship("PaqueteVuelo", back_populates="oferta", cascade="all, delete-orphan")
 
 
-class PaqueteVuelo(Base):
+class PaqueteVuelo(DeAgencia, Base):
     """Ofertas aéreas que se pueden usar con un paquete (incluidas u
     opcionales según Paquete.modalidad_vuelo)."""
 

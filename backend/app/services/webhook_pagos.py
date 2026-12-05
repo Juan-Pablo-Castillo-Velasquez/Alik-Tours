@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.agencia import TODAS_LAS_AGENCIAS, id_agencia_actual, usar_agencia
 from app.models.pago_pasarela_model import EventoPasarela, Reembolso
 from app.models.reserva_model import Pago, Reserva
 from app.services.ciclo_pago import (
@@ -46,9 +47,11 @@ class ResultadoEvento:
 
 
 def _buscar_id_pago(db: Session, proveedor: str, evento: EventoPago) -> int | None:
+    # Multi-agencia: el webhook no trae cabecera de agencia (llega de la
+    # pasarela), así que el pago se busca en TODAS y la agencia sale de él.
     if evento.id_pago:
         return evento.id_pago
-    q = db.query(Pago.id_pago).filter(Pago.pasarela == proveedor)
+    q = db.query(Pago.id_pago).execution_options(**TODAS_LAS_AGENCIAS).filter(Pago.pasarela == proveedor)
     if evento.referencia_externa:
         encontrado = q.filter(Pago.referencia_externa == evento.referencia_externa).scalar()
         if encontrado:
@@ -58,8 +61,24 @@ def _buscar_id_pago(db: Session, proveedor: str, evento: EventoPago) -> int | No
     return None
 
 
+def agencia_del_evento(db: Session, proveedor: str, evento: EventoPago) -> int | None:
+    """Agencia dueña del pago al que se refiere el evento (None si no se
+    encuentra el pago)."""
+    id_pago = _buscar_id_pago(db, proveedor, evento)
+    if id_pago is None:
+        return None
+    return db.query(Pago.id_agencia).execution_options(**TODAS_LAS_AGENCIAS).filter(Pago.id_pago == id_pago).scalar()
+
+
 def procesar_evento(db: Session, proveedor: str, evento: EventoPago) -> ResultadoEvento:
-    """Procesa y confirma (commit) un evento verificado."""
+    """Procesa y confirma (commit) un evento verificado, en el contexto de
+    la agencia dueña del pago (nunca la de la cabecera de la petición)."""
+    agencia = agencia_del_evento(db, proveedor, evento)
+    with usar_agencia(agencia if agencia is not None else id_agencia_actual()):
+        return _procesar_evento(db, proveedor, evento)
+
+
+def _procesar_evento(db: Session, proveedor: str, evento: EventoPago) -> ResultadoEvento:
     registro = EventoPasarela(proveedor=proveedor, id_evento=evento.id_evento[:255], tipo=evento.tipo_original[:100])
     db.add(registro)
     try:

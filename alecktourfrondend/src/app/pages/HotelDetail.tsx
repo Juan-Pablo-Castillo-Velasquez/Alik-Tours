@@ -36,6 +36,8 @@ import { useFavoritos } from "../context/FavoritosContext";
 import { useTema } from "../context/TemaContext";
 import { resolveFotoUrl } from "../components/admin/types";
 import { useSeoMeta } from "../hooks/useSeoMeta";
+import { useSitio } from "../context/SitioContext";
+import { conCalificacion, esquemaHotel, esquemaMigas } from "../utils/seo";
 import {
   HabitacionResponse,
   HotelDetailResponse,
@@ -46,6 +48,7 @@ import { resenaService, ResenaResponse } from "../services/resena.service";
 import { getCityImage, getDefaultImage } from "../utils/cityImages";
 import ImageLightbox from "../components/ui/ImageLightbox";
 import HotelCard from "../components/HotelCard";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 // ── Mapa de íconos de características con colores semánticos basados en tu tema ──
 const CARACTERISTICA_ICONS: Record<
@@ -241,14 +244,36 @@ export default function HotelDetail() {
   // Antes esta página (y todas las demás) compartían el mismo <title>
   // genérico de index.html — cada hotel real ahora tiene su propio título
   // y descripción para SEO, con datos reales del hotel (nunca inventados).
+  // Datos estructurados (schema.org Hotel + migas): solo fotos propias del
+  // hotel (no las de referencia) y calificación solo con reseñas reales.
+  const { sitio } = useSitio();
+  const fotosPropias = hotel
+    ? [hotel.imagen_url, ...(hotel.imagenes ?? []).map((i) => i.url)].filter(Boolean).map((u) => resolveFotoUrl(u) ?? String(u))
+    : [];
+  const preciosSeo = hotel?.habitaciones?.filter((h) => h.estado === "disponible").map((h) => h.precio_noche) ?? [];
   useSeoMeta({
     title: hotel ? `${hotel.nombre_hotel} en ${hotel.ciudad}` : "Hotel",
     description: hotel
-      ? `Reserva ${hotel.nombre_hotel} en ${hotel.ciudad}, ${hotel.pais} con Alik Tours.${
+      ? `Reserva ${hotel.nombre_hotel} en ${hotel.ciudad}, ${hotel.pais} con ${nombreSitio()}.${
           hotel.calificacion ? ` Calificación ${hotel.calificacion}/5.` : ""
         } Tarifas y disponibilidad real, reserva segura en línea.`
       : undefined,
     path: id ? `/hotel/${id}` : undefined,
+    imagen: fotosPropias[0],
+    jsonLd: hotel
+      ? [
+          conCalificacion(
+            esquemaHotel({ ...hotel, imagenes: fotosPropias, precioDesde: preciosSeo.length ? Math.min(...preciosSeo) : null }),
+            hotel.calificacion_promedio,
+            hotel.total_resenas,
+          ),
+          esquemaMigas([
+            { nombre: "Inicio", ruta: "/" },
+            { nombre: "Hoteles", ruta: "/search" },
+            { nombre: hotel.nombre_hotel, ruta: `/hotel/${hotel.id_hotel}` },
+          ]),
+        ]
+      : null,
   });
 
   if (loading)
@@ -362,6 +387,7 @@ export default function HotelDetail() {
     <>
       <div className="min-h-screen bg-background text-foreground transition-colors duration-200 pb-20">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         <div className="max-w-7xl mx-auto px-4 py-8">
           {/* Breadcrumbs Comercial */}
@@ -867,7 +893,7 @@ export default function HotelDetail() {
                             />
                             <div className="min-w-0">
                               <p className="text-sm font-semibold text-foreground truncate">
-                                {r.nombre_cliente ?? "Huésped Alik Tours"}
+                                {r.nombre_cliente ?? "Huésped"}
                                 {r.es_ejemplo && <EtiquetaEjemplo className="ml-2 align-middle" />}
                               </p>
                               <p className="text-xs text-muted-foreground">
@@ -1031,6 +1057,7 @@ export default function HotelDetail() {
             </section>
           )}
         </div>
+        </main>
       </div>
 
       <ImageLightbox

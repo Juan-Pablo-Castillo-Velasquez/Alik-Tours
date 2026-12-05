@@ -1,7 +1,9 @@
 import { useId } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import type { FuenteCatalogo } from "../../sitio/catalogoDestacados";
 import type { Campo } from "../../sitio/tiposSeccion";
-import { datosVacios } from "../../sitio/tiposSeccion";
+import { campoVisible, datosVacios } from "../../sitio/tiposSeccion";
+import { CampoBooleano, CampoCatalogo, CampoIcono, CampoImagen, CampoInsercion, CampoNumero, CampoRico } from "./CamposAvanzados";
 import { inputCls, labelCls } from "../types";
 
 // Formulario generado a partir de la configuración de campos de cada tipo
@@ -231,23 +233,43 @@ function ListaObjetos({
 
 export default function FormularioSeccion({ campos, datos, onChange, errores, prefijo = "" }: Props) {
   const cambiar = (nombre: string, valor: unknown) => onChange({ ...datos, [nombre]: valor });
+  const texto = (v: unknown) => (typeof v === "string" ? v : "");
   return (
     <div className="space-y-4">
-      {campos.map((campo) => {
+      {campos.filter((c) => campoVisible(c, datos)).map((campo) => {
         const ruta = `${prefijo}${campo.nombre}`;
-        if (campo.tipo === "lista_textos") {
-          return (
-            <ListaTextos key={campo.nombre} campo={campo} valor={datos[campo.nombre]} onChange={(v) => cambiar(campo.nombre, v)} errores={errores} ruta={ruta} />
-          );
+        const valor = datos[campo.nombre];
+        const alCambiar = (v: unknown) => cambiar(campo.nombre, v);
+        switch (campo.tipo) {
+          case "lista_textos":
+            return <ListaTextos key={campo.nombre} campo={campo} valor={valor} onChange={alCambiar} errores={errores} ruta={ruta} />;
+          case "lista":
+            return <ListaObjetos key={campo.nombre} campo={campo} valor={valor} onChange={alCambiar} errores={errores} ruta={ruta} />;
+          case "imagen":
+            return <CampoImagen key={campo.nombre} campo={campo} valor={texto(valor)} onChange={alCambiar} error={errores[ruta]} />;
+          case "rico":
+            return <CampoRico key={campo.nombre} campo={campo} valor={texto(valor)} onChange={alCambiar} error={errores[ruta]} />;
+          case "insercion":
+            return <CampoInsercion key={campo.nombre} campo={campo} valor={texto(valor)} onChange={alCambiar} error={errores[ruta]} />;
+          case "booleano":
+            return <CampoBooleano key={campo.nombre} campo={campo} valor={valor === true} onChange={alCambiar} />;
+          case "numero":
+            return <CampoNumero key={campo.nombre} campo={campo} valor={valor} onChange={alCambiar} error={errores[ruta]} />;
+          case "icono":
+            return <CampoIcono key={campo.nombre} campo={campo} valor={texto(valor)} onChange={alCambiar} />;
+          case "catalogo":
+            return (
+              <CampoCatalogo
+                key={campo.nombre}
+                campo={campo}
+                fuente={(texto(datos[campo.campoFuente]) || "paquetes") as FuenteCatalogo}
+                valor={Array.isArray(valor) ? (valor as number[]) : []}
+                onChange={alCambiar}
+              />
+            );
+          default:
+            return <CampoSimple key={campo.nombre} campo={campo} valor={valor} onChange={alCambiar} error={errores[ruta]} />;
         }
-        if (campo.tipo === "lista") {
-          return (
-            <ListaObjetos key={campo.nombre} campo={campo} valor={datos[campo.nombre]} onChange={(v) => cambiar(campo.nombre, v)} errores={errores} ruta={ruta} />
-          );
-        }
-        return (
-          <CampoSimple key={campo.nombre} campo={campo} valor={datos[campo.nombre]} onChange={(v) => cambiar(campo.nombre, v)} error={errores[ruta]} />
-        );
       })}
     </div>
   );

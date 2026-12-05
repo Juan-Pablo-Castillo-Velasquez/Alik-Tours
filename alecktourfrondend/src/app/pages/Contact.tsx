@@ -17,6 +17,7 @@ import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
 import { ClienteResponse, clienteService } from "../services/cliente.service";
 import { contactoService } from "../services/contacto.service";
+import NombreAgencia from "../components/marca/NombreAgencia";
 
 export default function Contact() {
   const { usuario, isAuthenticated } = useAuth();
@@ -97,6 +98,7 @@ export default function Contact() {
     <>
       <div className="min-h-screen bg-background transition-colors duration-300">
         <Navbar />
+        <main id="contenido-principal" tabIndex={-1} className="outline-none">
 
         <div className="max-w-7xl mx-auto px-4 py-12">
           {/* Encabezado Principal */}
@@ -293,7 +295,7 @@ export default function Contact() {
                       </div>
 
                       {error && (
-                        <p role="alert" className="text-sm text-red-500 text-center">
+                        <p role="alert" className="text-sm text-destructive text-center">
                           {error}
                         </p>
                       )}
@@ -323,6 +325,7 @@ export default function Contact() {
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       className="text-center py-12 px-4"
+                      role="status"
                     >
                       <motion.div
                         initial={{ scale: 0 }}
@@ -336,12 +339,14 @@ export default function Contact() {
                       >
                         <CheckCircle2 className="w-12 h-12" />
                       </motion.div>
-                      <h3 className="text-2xl font-bold text-foreground mb-2">
+                      {/* El botón de enviar desaparece: el foco pasa al título del
+                          éxito para que el lector de pantalla lo lea (WCAG 2.4.3 / 4.1.3). */}
+                      <h3 ref={(el) => el?.focus()} tabIndex={-1} className="text-2xl font-bold text-foreground mb-2 outline-none">
                         ¡Mensaje enviado con éxito!
                       </h3>
                       <p className="text-muted-foreground max-w-md mx-auto mb-8">
                         Gracias por escribirnos. Hemos registrado tu solicitud
-                        en el sistema de Alik Tours y un asesor te responderá al
+                        en el sistema de <NombreAgencia /> y un asesor te responderá al
                         correo electrónico en menos de 2 horas.
                       </p>
                       <motion.button
@@ -359,6 +364,7 @@ export default function Contact() {
             </div>
           </div>
         </div>
+        </main>
       </div>
       <Footer />
     </>

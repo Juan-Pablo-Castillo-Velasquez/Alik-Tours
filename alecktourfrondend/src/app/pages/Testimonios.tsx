@@ -26,6 +26,7 @@ import { resenaService, ResenaResponse } from "../services/resena.service";
 import { reservaService } from "../services/services";
 import { confirmar } from "../utils/confirmar";
 import ContadorCaracteres from "../components/ui/ContadorCaracteres";
+import NombreAgencia from "../components/marca/NombreAgencia";
 
 const PAGE_SIZE = 9;
 
@@ -220,7 +221,7 @@ export default function Testimonios() {
             style={{ fontFamily: "'Fraunces', serif", fontWeight: 600 }}
           >
             Todas las experiencias
-            <span className="text-primary"> con Alik Tours</span>
+            <span className="text-primary"> con <NombreAgencia /></span>
           </h1>
 
           {totalGlobal > 0 ? (

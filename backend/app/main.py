@@ -12,10 +12,12 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core import cache
+from app.core.agencia import agencia_actual
 from app.core.config import settings
 from app.core.cors import VERCEL_PREVIEW_REGEX, get_cors_origins
 from app.core.database import get_db
 from app.core.error_handlers import global_exception_handler
+from app.core.errores_negocio import ErrorNegocio, manejar_error_negocio
 from app.middlewares.logging_middleware import log_requests
 from app.middlewares.security_middleware import seguridad_middleware
 
@@ -41,10 +43,13 @@ from app.routes.facturacion_route import router as facturacion_router
 from app.routes.favorito_route import router as favorito_router
 from app.routes.hotel_route import router as hotel_router
 from app.routes.iot_route import router as iot_router
+from app.routes.medios_route import router as medios_router
 from app.routes.mensaje_chat_route import router as mensaje_chat_router
 from app.routes.metodo_pago_guardado_route import router as metodo_pago_guardado_router
 from app.routes.notificacion_route import router as notificacion_router
 from app.routes.pago_pasarela_route import router as pago_pasarela_router
+from app.routes.plataforma_route import router as plataforma_router
+from app.routes.plataforma_saas_route import router as plataforma_saas_router
 from app.routes.pqr_route import router as pqr_router
 from app.routes.preferencias_route import router as preferencias_router
 from app.routes.promociones_route import router as promociones_router
@@ -53,6 +58,7 @@ from app.routes.reserva_route import router as reserva_router
 from app.routes.servicio_route import router as servicio_router
 from app.routes.sitio_route import router as sitio_router
 from app.routes.solicitud_cancelacion_route import router as solicitud_cancelacion_router
+from app.routes.suscripcion_route import router as suscripcion_router
 from app.routes.tema_route import router as tema_router
 from app.routes.usuario_route import permisos_router, roles_router
 from app.routes.usuario_route import router as usuario_router
@@ -106,12 +112,13 @@ async def _ciclo_vencimiento_reservas() -> None:
     from fastapi.concurrency import run_in_threadpool
 
     from app.core.database import SessionLocal
-    from app.services.ciclo_pago import vencer_reservas_seguro
+    from app.services.ciclo_pago import vencer_reservas_todas_las_agencias
 
     def _una_pasada() -> None:
         db = SessionLocal()
         try:
-            vencer_reservas_seguro(db)
+            # Multi-agencia: una pasada por agencia, cada una con su contexto.
+            vencer_reservas_todas_las_agencias(db)
         finally:
             db.close()
 
@@ -123,17 +130,58 @@ async def _ciclo_vencimiento_reservas() -> None:
         await asyncio.sleep(INTERVALO_VENCIMIENTO_SEGUNDOS)
 
 
+# Proceso periódico de suscripciones SaaS (app/services/suscripciones.py):
+# vence pruebas y periodos, gracia, suspensión, avisos por correo y reintento
+# de eventos de Stripe Billing. Idempotente: varias réplicas no duplican
+# transiciones (cada una revisa el estado) ni correos (hitos guardados).
+INTERVALO_SUSCRIPCIONES_SEGUNDOS = 3600
+
+
+async def _ciclo_suscripciones() -> None:
+    import asyncio
+
+    from fastapi.concurrency import run_in_threadpool
+
+    from app.core.database import SessionLocal
+    from app.services.suscripciones import procesar_todo
+
+    def _una_pasada() -> None:
+        db = SessionLocal()
+        try:
+            procesar_todo(db)
+        finally:
+            db.close()
+
+    while True:
+        try:
+            await run_in_threadpool(_una_pasada)
+        except Exception:  # noqa: BLE001 - el ciclo nunca se detiene por un error
+            logger.exception("Falló la pasada del proceso de suscripciones")
+        await asyncio.sleep(INTERVALO_SUSCRIPCIONES_SEGUNDOS)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     import asyncio
 
-    tarea = None
+    try:
+        from fastapi.concurrency import run_in_threadpool
+
+        from app.services.superadmin_inicial import asegurar_superadmin_inicial
+
+        await run_in_threadpool(asegurar_superadmin_inicial)
+    except Exception:  # noqa: BLE001 - el arranque no se cae por esto
+        logger.exception("No se pudo crear la cuenta de plataforma inicial")
+
+    tareas = []
     if os.getenv("VENCER_RESERVAS_EN_SEGUNDO_PLANO", "true").strip().lower() not in ("0", "false", "no"):
-        tarea = asyncio.create_task(_ciclo_vencimiento_reservas())
+        tareas.append(asyncio.create_task(_ciclo_vencimiento_reservas()))
+    if settings.SUSCRIPCIONES_EN_SEGUNDO_PLANO:
+        tareas.append(asyncio.create_task(_ciclo_suscripciones()))
     try:
         yield
     finally:
-        if tarea is not None:
+        for tarea in tareas:
             tarea.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await tarea
@@ -141,12 +189,16 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     lifespan=lifespan,
-    title="Alik Tours API",
+    title="API de la agencia de viajes",
     description="API para gestión de hoteles y reservas",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    # Multi-agencia: cada petición resuelve su agencia (cabecera X-Agencia,
+    # dominio, subdominio o la agencia 1) antes que cualquier otra
+    # dependencia. Ver app/core/agencia.py y docs/MULTI-AGENCIA.md.
+    dependencies=[Depends(agencia_actual)],
 )
 
 # ============================================================================
@@ -216,6 +268,9 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.middleware("http")(seguridad_middleware)
 app.exception_handler(Exception)(global_exception_handler)
+# Errores de negocio con código (limite_plan, agencia_suspendida, ...): ver
+# app/core/errores_negocio.py y docs/API-SAAS.md §0.
+app.exception_handler(ErrorNegocio)(manejar_error_negocio)
 app.middleware("http")(log_requests)
 
 # ============================================================================
@@ -267,11 +322,15 @@ app.include_router(dashboard_router)
 app.include_router(banner_router)
 app.include_router(tema_router)
 app.include_router(sitio_router)
+app.include_router(medios_router)
 app.include_router(comunidad_router)
 app.include_router(vuelo_router)
 app.include_router(iot_router)
 app.include_router(pqr_router)
 app.include_router(facturacion_router)
+app.include_router(plataforma_router)
+app.include_router(plataforma_saas_router)
+app.include_router(suscripcion_router)
 
 # ============================================================================
 # ARCHIVOS ESTATICOS (fotos de perfil, etc.)
@@ -306,4 +365,4 @@ app.mount("/uploads", StaticFiles(directory=_UPLOADS_DIR), name="uploads")
 
 @app.get("/")
 def root():
-    return {"message": "API Alik Tours funcionando"}
+    return {"message": "API de la agencia funcionando"}

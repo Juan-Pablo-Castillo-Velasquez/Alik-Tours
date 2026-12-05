@@ -23,6 +23,7 @@ const responder = (sitio: Sitio | null, menu: unknown = []) =>
   server.use(
     http.get(`${API}/api/sitio`, () => (sitio ? HttpResponse.json(sitio) : HttpResponse.json({ detail: "x" }, { status: 500 }))),
     http.get(`${API}/api/paginas/menu`, () => HttpResponse.json(menu)),
+    http.get(`${API}/api/sitio/menus`, () => HttpResponse.json({ principal: null, pie: null })),
   );
 
 const wrapper = ({ children }: { children: ReactNode }) => <SitioProvider>{children}</SitioProvider>;
@@ -70,6 +71,22 @@ describe("SitioContext", () => {
     expect(result.current.menu).toEqual([{ slug: "a", titulo: "A" }]);
     await new Promise((r) => setTimeout(r, 20));
     expect(result.current.sitio.nombre_comercial).toBe("Viajes Caribe");
+  });
+
+  it("con ?agencia=<slug> no arranca con la identidad guardada de otra agencia", async () => {
+    // Hallazgo QA e2e: al pasar de una agencia a otra en la misma pestaña
+    // (modo soporte, ?agencia=) se veía primero el nombre de la anterior.
+    localStorage.setItem("alik:sitio", JSON.stringify(otra));
+    sessionStorage.setItem("agencia", "viajes-sol");
+    try {
+      responder(null);
+      const { result } = renderHook(() => useSitio(), { wrapper });
+      expect(result.current.sitio.nombre_comercial).not.toBe("Viajes Caribe");
+      await new Promise((r) => setTimeout(r, 20));
+      expect(result.current.sitio.nombre_comercial).not.toBe("Viajes Caribe");
+    } finally {
+      sessionStorage.removeItem("agencia");
+    }
   });
 
   it("si el API falla y no hay nada guardado, todo queda como hoy", async () => {

@@ -1,3 +1,5 @@
+import { nombreSitio } from "../context/sitioIdentidad";
+import { slugArchivo } from "./descargarTerminosPdf";
 // Archivo .ics para agregar un viaje al calendario del celular o del correo
 // (Google Calendar, Outlook, Calendario de Apple). Evento de día completo
 // desde la entrada hasta la salida.
@@ -14,7 +16,7 @@ export interface ViajeCalendario {
   descripcion?: string | null;
 }
 
-export function icsDeViaje(v: ViajeCalendario, ahora = new Date()): string {
+export function icsDeViaje(v: ViajeCalendario, ahora = new Date(), agencia = nombreSitio()): string {
   // En un evento de día completo, DTEND es exclusivo: el día después de la
   // salida, para que el calendario incluya el día en que se sale.
   const fin = new Date(`${v.fechaFin.slice(0, 10)}T00:00:00Z`);
@@ -23,16 +25,16 @@ export function icsDeViaje(v: ViajeCalendario, ahora = new Date()): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Alik Tours//Reservas//ES",
+    `PRODID:-//${agencia.replace(/[/\r\n]/g, " ")}//Reservas//ES`,
     "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT",
-    `UID:${v.codigo}@aliktours`,
+    `UID:${v.codigo}@${slugArchivo(agencia)}`,
     `DTSTAMP:${sello}`,
     `DTSTART;VALUE=DATE:${compacta(v.fechaInicio)}`,
     `DTEND;VALUE=DATE:${compacta(fin.toISOString())}`,
     `SUMMARY:${escapar(v.titulo)}`,
     v.lugar ? `LOCATION:${escapar(v.lugar)}` : null,
-    `DESCRIPTION:${escapar([`Reserva ${v.codigo} en Alik Tours`, v.descripcion].filter(Boolean).join("\n"))}`,
+    `DESCRIPTION:${escapar([`Reserva ${v.codigo} en ${agencia}`, v.descripcion].filter(Boolean).join("\n"))}`,
     "END:VEVENT",
     "END:VCALENDAR",
   ]

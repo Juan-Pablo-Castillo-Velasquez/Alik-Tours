@@ -2,7 +2,7 @@ import asyncio
 import contextlib
 import logging
 import os
-import threading
+import threading  # noqa: F401 - las pruebas sustituyen threading.Thread (ver marca.en_hilo)
 import uuid
 from datetime import date
 from types import SimpleNamespace
@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core import image_storage
+from app.core.agencia import id_agencia_sql
 from app.core.cache import delete_pattern, get_cached, set_cached
 from app.core.database import get_db
 from app.core.deps import exigir_propietario_o_admin, get_current_usuario, get_usuario_verificado, usuario_es_staff
@@ -86,9 +87,11 @@ from app.schemas.reserva_schema import (
     SeleccionProducto,
 )
 from app.schemas.vuelo_schema import OfertaVueloResponse
-from app.services import ciclo_pago
+from app.services import ciclo_pago, limites
+from app.services import marca as marca_svc
 from app.services.ciclo_pago import ErrorCobro
 from app.services.cotizacion_service import cotizar, cupos_usados_salida, sillas_usadas
+from app.services.marca import obtener_marca
 from app.services.notificacion_service import crear_notificacion
 from app.services.pago_estado_service import TransicionPagoInvalida, cambiar_estado_pago
 from app.services.pasarelas import SimuladaPasarela, pagos_simulados_instantaneos
@@ -153,6 +156,7 @@ def _enviar_confirmacion_reserva_en_hilo(
     check_out: str,
     total_price: float,
     guest_name: str,
+    marca_reserva: marca_svc.Marca | None = None,
 ) -> None:
     """
     Envia el correo de confirmacion de reserva (Fase 2 del plan de mejora:
@@ -178,7 +182,7 @@ def _enviar_confirmacion_reserva_en_hilo(
                 send_reservation_confirmation(
                     email=email,
                     reservation_id=reserva_id,
-                    hotel_name=hotel_name or "Alik Tours",
+                    hotel_name=hotel_name or obtener_marca().nombre,
                     check_in=check_in,
                     check_out=check_out,
                     total_price=total_price,
@@ -188,7 +192,9 @@ def _enviar_confirmacion_reserva_en_hilo(
         except Exception as e:
             logger.error(f"No se pudo enviar el correo de confirmacion de la reserva #{reserva_id}: {e}")
 
-    threading.Thread(target=_run, daemon=True).start()
+    # Con la marca y la agencia de la reserva (también desde el webhook de
+    # pagos, que no es una petición de esa agencia).
+    marca_svc.en_hilo(_run, marca=marca_reserva)
 
 
 def _notificar_confirmacion(reserva) -> None:
@@ -202,6 +208,7 @@ def _notificar_confirmacion(reserva) -> None:
         check_out=str(reserva.fecha_fin) if reserva.fecha_fin else "",
         total_price=reserva.precio_total,
         guest_name=f"{cliente.nombre} {cliente.apellido}".strip() if cliente else "Cliente",
+        marca_reserva=marca_svc.marca_de_objeto(reserva),
     )
 
 
@@ -230,7 +237,11 @@ def get_paquetes(
 
 @router.get("/paquetes/populares")
 def get_paquetes_populares(limit: int = 6, db: Session = Depends(get_db)):
-    result = db.execute(text("SELECT * FROM vista_paquetes_populares LIMIT :limit"), {"limit": limit}).fetchall()
+    # Vista SQL: no pasa por el filtro central de agencia, se filtra a mano.
+    result = db.execute(
+        text("SELECT * FROM vista_paquetes_populares WHERE id_agencia = :ag LIMIT :limit"),
+        {"limit": limit, "ag": id_agencia_sql()},
+    ).fetchall()
     return [dict(r._mapping) for r in result]
 
 
@@ -366,6 +377,7 @@ def get_paquete_detalle(paquete_id: int, db: Session = Depends(get_db)):
 def create_paquete(paquete: PaqueteCreate, db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
     """Crea un nuevo paquete turístico, opcionalmente vinculado a hotel(es)
     reales (paquete_hotel — ver PaqueteRepository._sync_hoteles)."""
+    limites.exigir_limite(db, "max_productos")
     try:
         nuevo = PaqueteRepository.create(db, paquete.model_dump())
     except BaseAPIException as e:
@@ -1597,7 +1609,11 @@ def delete_pago(pago_id: int, db: Session = Depends(get_db), admin_id: int = Dep
     borra: es el registro de un dinero recibido y su trazabilidad debe
     quedar. Para revertir una venta se usa la cancelación de la reserva."""
     existente = PagoRepository.get_by_id(db, pago_id)
-    if existente and (existente.estado == "pagado" or existente.numero_factura):
+    if existente is None:
+        # Antes respondía 200 "eliminado" aunque el pago no existiera (o fuera
+        # de otra agencia): ahora 404, como el resto de recursos.
+        raise HTTPException(status_code=404, detail="Pago no encontrado")
+    if existente.estado == "pagado" or existente.numero_factura:
         raise HTTPException(
             status_code=409,
             detail="No se puede eliminar un pago aprobado o con comprobante emitido",

@@ -16,6 +16,7 @@ const DETALLE_MAX = 1000;
 import { MOTIVOS } from "./constants";
 import { solicitudCancelacionService } from "../../../services/solicitudCancelacion.service";
 import { ModalOverlay } from "../../ui/ModalBackdrop";
+import { propsDialogo, useDialogo } from "../../../hooks/useDialogo";
 
 interface Props {
   reserva: any;
@@ -65,6 +66,9 @@ export default function ModalCancelacion({ reserva, onClose, onConfirm }: Props)
     }
   };
 
+  // Se monta solo cuando está abierto: foco atrapado, Escape y foco de vuelta.
+  const refDialogo = useDialogo<HTMLDivElement>({ abierto: true, onCerrar: onClose, cerrarConEscape: !enviando });
+
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <ModalOverlay onClick={onClose} />
@@ -72,24 +76,26 @@ export default function ModalCancelacion({ reserva, onClose, onConfirm }: Props)
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
+        ref={refDialogo}
+        {...propsDialogo("cancelacion-titulo")}
         className="relative bg-card text-card-foreground border border-border rounded-2xl shadow-xl w-full max-w-md overflow-hidden transition-colors duration-200"
       >
         <div className="bg-destructive p-6 text-destructive-foreground">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center">
-              <XCircle className="w-5 h-5" />
+              <XCircle className="w-5 h-5" aria-hidden />
             </div>
             <div>
-              <h3 className="font-bold text-lg tracking-tight">
+              <h2 id="cancelacion-titulo" className="font-bold text-lg tracking-tight">
                 Solicitar cancelación
-              </h3>
+              </h2>
               <p className="text-destructive-foreground/80 text-xs">
                 Reserva asignada #{reserva.id_reserva}
               </p>
             </div>
           </div>
         </div>
-        <div className="p-6">
+        <div className="p-6" aria-live="polite">
           {!enviado ? (
             <>
               <div className="bg-warning/10 border border-warning/20 rounded-xl p-4 mb-5 text-xs text-warning">
@@ -99,9 +105,10 @@ export default function ModalCancelacion({ reserva, onClose, onConfirm }: Props)
                   Se enviará un correo con la resolución.
                 </p>
               </div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-                <MessageSquare className="w-3.5 h-3.5" /> Selecciona el motivo
-              </label>
+              <fieldset>
+              <legend className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                <MessageSquare className="w-3.5 h-3.5" aria-hidden /> Selecciona el motivo
+              </legend>
               <div className="space-y-2 mb-4">
                 {MOTIVOS.map((m) => (
                   <label
@@ -121,6 +128,7 @@ export default function ModalCancelacion({ reserva, onClose, onConfirm }: Props)
                   </label>
                 ))}
               </div>
+              </fieldset>
               <AnimatePresence>
                 {motivo === "Otro motivo" && (
                   <motion.div
@@ -153,31 +161,33 @@ export default function ModalCancelacion({ reserva, onClose, onConfirm }: Props)
                 )}
               </AnimatePresence>
               {error && (
-                <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/20 rounded-lg p-3 mb-4 text-xs text-destructive">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <div role="alert" className="flex items-center gap-2 bg-destructive/10 border border-destructive/20 rounded-lg p-3 mb-4 text-xs text-destructive">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden />
                   {error}
                 </div>
               )}
               <div className="flex gap-3">
                 <button
+                  type="button"
                   onClick={onClose}
                   className="flex-1 py-2.5 border border-border text-muted-foreground rounded-lg text-sm font-medium hover:bg-muted hover:text-foreground transition-all"
                 >
                   Volver
                 </button>
                 <button
+                  type="button"
                   onClick={handleEnviar}
                   disabled={!motivoFinal.trim() || enviando}
                   className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:opacity-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {enviando ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
                       Procesando...
                     </>
                   ) : (
                     <>
-                      <SendHorizonal className="w-4 h-4" />
+                      <SendHorizonal className="w-4 h-4" aria-hidden />
                       Enviar Solicitud
                     </>
                   )}
@@ -191,11 +201,11 @@ export default function ModalCancelacion({ reserva, onClose, onConfirm }: Props)
               className="py-8 text-center"
             >
               <div className="w-14 h-14 bg-success/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-7 h-7 text-success" />
+                <CheckCircle className="w-7 h-7 text-success" aria-hidden />
               </div>
-              <h4 className="text-base font-bold text-foreground mb-1">
+              <h3 className="text-base font-bold text-foreground mb-1">
                 ¡Solicitud recibida correctamente!
-              </h4>
+              </h3>
               <p className="text-muted-foreground text-xs px-4">
                 Hemos registrado tu caso. Te contactaremos vía correo
                 electrónico a la brevedad.

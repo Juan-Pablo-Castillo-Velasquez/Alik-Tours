@@ -1,6 +1,6 @@
 import asyncio
 import os
-import threading
+import threading  # noqa: F401 - las pruebas sustituyen threading.Thread (ver marca.en_hilo)
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -20,6 +20,7 @@ from app.schemas.user_schema import (
     UsuarioCreate,
     UsuarioLogin,
 )
+from app.services import marca
 from app.services.auth_service import (
     login_user,
     regenerar_codigo_verificacion,
@@ -61,7 +62,9 @@ def send_email_in_thread(email: str, token: str, username: str | None = None, co
         # sin revisar ese resultado, así que un envío fallido (ej. Gmail
         # rechazando la conexión) quedaba registrado en los logs como si
         # hubiera funcionado, ocultando el problema real.
-        enviado = asyncio.run(send_verification_email(email, token, FRONTEND_URL, username, codigo))
+        # Sin base_url: los enlaces van al sitio de la agencia de la marca
+        # resuelta por quien encoló el envío (marca.en_hilo).
+        enviado = asyncio.run(send_verification_email(email, token, None, username, codigo))
         if enviado:
             print(f"[BACKGROUND] Email enviado a {email}")
         else:
@@ -85,12 +88,9 @@ def register(data: UsuarioCreate, db: Session = Depends(get_db)):
     email = result.get("email")
 
     try:
-        thread = threading.Thread(
-            target=send_email_in_thread,
-            args=(email, verification_token, data.username, verification_code),
-            daemon=True,
-        )
-        thread.start()
+        # Con la marca y la agencia de esta petición: el hilo no hereda el
+        # contexto (antes salía con la marca de la agencia 1).
+        marca.en_hilo(send_email_in_thread, email, verification_token, data.username, verification_code, db=db)
     except Exception as e:
         print(f"[ERROR] {str(e)}")
 
@@ -152,12 +152,14 @@ def resend_verification(data: ResendVerificationRequest, db: Session = Depends(g
         # equivoca varias veces tecleándolo (ver verify_email_code).
         codigo = regenerar_codigo_verificacion(db, user)
         try:
-            thread = threading.Thread(
-                target=send_email_in_thread,
-                args=(user.correo_electronico, token, user.username, codigo),
-                daemon=True,
+            marca.en_hilo(
+                send_email_in_thread,
+                user.correo_electronico,
+                token,
+                user.username,
+                codigo,
+                marca=marca.marca_de_usuario(db, user),
             )
-            thread.start()
         except Exception as e:
             print(f"[ERROR] {str(e)}")
 
@@ -193,11 +195,10 @@ async def forgot_password(data: PasswordResetRequest, db: Session = Depends(get_
 
     if user:
         token = create_password_reset_token(user.correo_electronico, user.password_hash)
-        await send_password_reset_email(
-            email=user.correo_electronico,
-            reset_token=token,
-            base_url=FRONTEND_URL,
-        )
+        # Marca y enlace de la agencia del usuario (leídas de la base: una
+        # agencia nueva aún no tiene su identidad en caché).
+        with marca.usar_marca(marca.marca_de_usuario(db, user)):
+            await send_password_reset_email(email=user.correo_electronico, reset_token=token)
 
     return {"message": "Si el correo existe, recibirás un enlace para restablecer tu contraseña"}
 

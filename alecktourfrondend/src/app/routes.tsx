@@ -1,11 +1,12 @@
-import { lazy } from "react";
-import { createBrowserRouter } from "react-router";
+import { lazy, Suspense } from "react";
+import { createBrowserRouter, Navigate } from "react-router";
 import { LoginRedirect, RegisterRedirect } from "./components/AuthRedirects";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import RootLayout from "./layouts/RootLayout";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
+import ModuloRequerido from "./components/sitio/ModuloRequerido";
 
 // Code-splitting por ruta (ver también el comentario en RootLayout.tsx):
 // antes estas ~20 páginas se importaban TODAS arriba de este archivo, así
@@ -50,8 +51,28 @@ const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 // Páginas creadas por el admin en "Sitio web" (constructor de sitio).
 const PaginaPublica = lazy(() => import("./pages/PaginaPublica"));
 const PoliticaFacturacion = lazy(() => import("./pages/PoliticaFacturacion"));
+const PaginaVistaPrevia = lazy(() => import("./pages/PaginaVistaPrevia"));
+// Lienzo del editor visual del panel (va en un iframe, sin el layout público).
+const LienzoEditor = lazy(() => import("./pages/LienzoEditor"));
+// Plataforma SaaS (venta, alta de agencias y legales del SaaS): identidad de
+// la plataforma, no de la agencia. "/" sigue siendo el inicio de la agencia.
+const ParaAgencias = lazy(() => import("./pages/ParaAgencias"));
+const RegistroAgencia = lazy(() => import("./pages/RegistroAgencia"));
+const TerminosPlataforma = lazy(() => import("./pages/LegalPlataforma").then((m) => ({ default: m.TerminosPlataforma })));
+const TratamientoDatosPlataforma = lazy(() =>
+  import("./pages/LegalPlataforma").then((m) => ({ default: m.TratamientoDatosPlataforma })),
+);
 
 export const router = createBrowserRouter([
+  {
+    path: "/admin/lienzo",
+    element: (
+      <Suspense fallback={null}>
+        <LienzoEditor />
+      </Suspense>
+    ),
+    errorElement: <RouteErrorBoundary />,
+  },
   {
     Component: RootLayout,
     // Atrapa cualquier error no manejado en cualquier página (incluye un
@@ -64,20 +85,20 @@ export const router = createBrowserRouter([
       { path: "/search", Component: SearchResults },
       { path: "/package/:id", Component: PackageDetail },
       { path: "/packages", Component: Packages },
-      { path: "/vuelos", Component: Vuelos },
-      { path: "/vuelos/:id", Component: VueloDetalle },
+      { path: "/vuelos", element: <ModuloRequerido modulo="vuelos"><Vuelos /></ModuloRequerido> },
+      { path: "/vuelos/:id", element: <ModuloRequerido modulo="vuelos"><VueloDetalle /></ModuloRequerido> },
       { path: "/login", Component: LoginRedirect },
       { path: "/register", Component: RegisterRedirect },
       { path: "/checkout/:id", Component: Checkout },
       { path: "/confirmation", Component: Confirmation },
       { path: "/benefits", Component: Benefits },
-      { path: "/corporate", Component: Corporate },
+      { path: "/corporate", element: <ModuloRequerido modulo="corporativo"><Corporate /></ModuloRequerido> },
       { path: "/travel-info", Component: TravelInfo },
       { path: "/hotel/:id", Component: HotelDetail },
       { path: "/verify", Component: VerifyEmail },
       { path: "/faq", Component: FAQ },
       { path: "/como-reservar", Component: ComoReservar },
-      { path: "/comunidad", Component: Comunidad },
+      { path: "/comunidad", element: <ModuloRequerido modulo="comunidad"><Comunidad /></ModuloRequerido> },
       { path: "/contact", Component: Contact },
       { path: "/testimonios", Component: Testimonios },
       { path: "/reset-password", Component: ResetPassword },
@@ -86,7 +107,13 @@ export const router = createBrowserRouter([
       { path: "/accesibilidad", Component: Accesibilidad },
       { path: "/privacy", Component: PrivacyPolicy },
       { path: "/p/:slug", Component: PaginaPublica },
+      { path: "/vista-previa/:token", Component: PaginaVistaPrevia },
       { path: "/politica-de-facturacion", Component: PoliticaFacturacion },
+      { path: "/para-agencias", Component: ParaAgencias },
+      { path: "/plataforma", element: <Navigate to="/para-agencias" replace /> },
+      { path: "/registro-agencia", Component: RegistroAgencia },
+      { path: "/terminos-plataforma", Component: TerminosPlataforma },
+      { path: "/tratamiento-datos-plataforma", Component: TratamientoDatosPlataforma },
       { path: "*", Component: NotFound },
 
       // Rutas protegidas (requieren login)
@@ -109,9 +136,11 @@ export const router = createBrowserRouter([
       {
         path: "/vuelos/:id/reservar",
         element: (
-          <ProtectedRoute>
-            <ReservarVuelo />
-          </ProtectedRoute>
+          <ModuloRequerido modulo="vuelos">
+            <ProtectedRoute>
+              <ReservarVuelo />
+            </ProtectedRoute>
+          </ModuloRequerido>
         ),
       },
       {

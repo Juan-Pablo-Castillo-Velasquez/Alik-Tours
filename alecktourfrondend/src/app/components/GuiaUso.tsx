@@ -1,4 +1,5 @@
 import { useT } from "../i18n";
+import { esRutaPlataforma } from "../utils/rutasPlataforma";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import {
@@ -23,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import NombreAgencia from "./marca/NombreAgencia";
 
 // Guía de uso del sitio: un botón flotante abre un panel lateral con dos
 // recorridos paso a paso -- cómo reservar y cómo usar el perfil de cliente.
@@ -117,7 +119,7 @@ export const PASOS_PERFIL: PasoGuia[] = [
   {
     titulo: "Mensajes con tu asesor",
     texto:
-      "Chat en vivo con el equipo de Alik Tours. Puedes adjuntar archivos y hablar de una reserva específica. " +
+      "Chat en vivo con el equipo de la agencia. Puedes adjuntar archivos y hablar de una reserva específica. " +
       "La campana del menú te avisa cuando hay respuestas.",
     icono: MessageCircle,
     enlace: { to: "/profile", texto: "Abrir mensajes", state: { tab: "mensajes" } },
@@ -226,7 +228,9 @@ export function RecorridoGuia({ pasos, onIr }: { pasos: PasoGuia[]; onIr?: () =>
   );
 }
 
-export default function GuiaUso() {
+/** `pedido`: la guía se cargó porque alguien la pidió con "guia:abrir" antes
+ * de que terminara de descargarse (ver RootLayout): se abre al montar. */
+export default function GuiaUso({ pedido }: { pedido?: { recorrido?: string } } = {}) {
   const t = useT();
   const { pathname } = useLocation();
   const [abierta, setAbierta] = useState(false);
@@ -247,7 +251,10 @@ export default function GuiaUso() {
       setAbierta(true);
     };
     window.addEventListener("guia:abrir", abrirDesdeEvento);
+    if (pedido) abrirDesdeEvento(new CustomEvent("guia:abrir", { detail: pedido.recorrido }));
     return () => window.removeEventListener("guia:abrir", abrirDesdeEvento);
+    // Solo al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -267,7 +274,7 @@ export default function GuiaUso() {
   };
 
   // El panel de administración tiene su propio flujo.
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || esRutaPlataforma(pathname)) return null;
 
   return (
     <Dialog open={abierta} onOpenChange={abrir}>
@@ -292,7 +299,7 @@ export default function GuiaUso() {
             <HelpCircle className="h-5 w-5" />
           </span>
           <div>
-            <DialogTitle className="text-lg font-bold tracking-tight text-foreground">Guía de Alik Tours</DialogTitle>
+            <DialogTitle className="text-lg font-bold tracking-tight text-foreground">Guía de <NombreAgencia /></DialogTitle>
             <DialogDescription className="mt-0.5 text-sm text-muted-foreground">
               Todo lo que necesitas para reservar tu viaje y sacarle provecho a tu perfil.
             </DialogDescription>

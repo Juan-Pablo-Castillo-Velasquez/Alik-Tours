@@ -8,6 +8,7 @@ from app.core.deps import get_current_usuario, require_permission
 from app.core.file_validation import validar_y_leer_archivo
 from app.core.image_storage import borrar_imagen, guardar_imagen
 from app.core.security import _roles_vigentes, hash_password, verify_password
+from app.models.agencia_model import ROL_PLATAFORMA, ROLES_DEL_SISTEMA
 from app.models.auth_model import Permiso, Rol, RolPermiso, UsuarioRol
 from app.models.user_model import Usuario
 from app.schemas.user_schema import UsuarioResponse
@@ -21,6 +22,7 @@ from app.schemas.usuario_admin_schema import (
     UsuarioAdminResponse,
     UsuarioAdminUpdate,
 )
+from app.services import limites
 
 router = APIRouter(prefix="/api/usuarios", tags=["Usuarios"])
 roles_router = APIRouter(prefix="/api/roles", tags=["Roles"])
@@ -58,6 +60,10 @@ def _permisos_de(db: Session, id_usuario: int) -> set[str]:
 
 
 def _solo_admin_asigna_admin(db: Session, quien: int, roles_nuevos: list[str] | None, objetivo: int | None) -> None:
+    # Multi-agencia: el rol de plataforma nunca se reparte desde el panel de
+    # una agencia (ni siquiera su admin): da acceso a TODAS las agencias.
+    if roles_nuevos is not None and ROL_PLATAFORMA in roles_nuevos:
+        raise HTTPException(status_code=403, detail="El rol superadmin solo se asigna desde la plataforma.")
     if _es_admin(db, quien):
         return
     if roles_nuevos is not None and "admin" in roles_nuevos:
@@ -105,6 +111,11 @@ def _shape_usuario_admin(db: Session, usuario: Usuario) -> UsuarioAdminResponse:
     )
 
 
+def _es_de_panel(roles) -> bool:
+    """Cuenta para max_usuarios: cualquier rol distinto de cliente."""
+    return any(r not in ("cliente", ROL_PLATAFORMA) for r in (roles or []))
+
+
 @router.get("", response_model=list[UsuarioAdminResponse])
 def admin_get_usuarios(db: Session = Depends(get_db), _u: int = Depends(require_permission("usuarios.gestionar"))):
     usuarios = db.query(Usuario).order_by(Usuario.id_usuario.asc()).all()
@@ -116,6 +127,9 @@ def admin_create_usuario(
     data: UsuarioAdminCreate, db: Session = Depends(get_db), _u: int = Depends(require_permission("usuarios.gestionar"))
 ):
     _solo_admin_asigna_admin(db, _u, data.roles, None)
+    if _es_de_panel(data.roles):
+        limites.exigir_verificada(db)
+        limites.exigir_limite(db, "max_usuarios")
     # 409 (antes 400): mismo contrato que /auth/register para un dato repetido.
     if db.query(Usuario).filter(Usuario.username == data.username).first():
         raise HTTPException(status_code=409, detail="El nombre de usuario ya existe")
@@ -160,6 +174,18 @@ def admin_update_usuario(
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     _solo_admin_asigna_admin(db, _u, data.roles, usuario_id)
+    roles_actuales = [
+        r.nombre_rol
+        for r in db.query(Rol)
+        .join(UsuarioRol, UsuarioRol.id_rol == Rol.id_rol)
+        .filter(UsuarioRol.id_usuario == usuario_id)
+    ]
+    contaba = usuario.activo is not False and _es_de_panel(roles_actuales)
+    contara = (usuario.activo if data.activo is None else data.activo) is not False and _es_de_panel(
+        roles_actuales if data.roles is None else data.roles
+    )
+    if contara and not contaba:
+        limites.exigir_limite(db, "max_usuarios")
 
     if data.activo is not None:
         usuario.activo = data.activo
@@ -225,15 +251,20 @@ def get_roles(
     # basta (ver require_permission en deps.py).
     _u: int = Depends(require_permission("usuarios.gestionar", "roles.gestionar")),
 ):
-    return db.query(Rol).order_by(Rol.nombre_rol.asc()).all()
+    # Roles del sistema (compartidos) y los propios de la agencia; el de
+    # plataforma no se muestra en el panel de una agencia.
+    return db.query(Rol).filter(Rol.nombre_rol != ROL_PLATAFORMA).order_by(Rol.nombre_rol.asc()).all()
 
 
 @roles_router.post("", response_model=RolResponse, status_code=201)
 def crear_rol(data: RolCreate, db: Session = Depends(get_db), _u: int = Depends(require_permission("roles.gestionar"))):
+    limites.exigir_funcion(db, "roles_personalizados")
     nombre = data.nombre_rol.strip().lower()
     if not nombre:
         raise HTTPException(status_code=400, detail="El nombre del rol no puede estar vacío")
-    if db.query(Rol).filter(Rol.nombre_rol == nombre).first():
+    # La búsqueda ve los roles del sistema y los de esta agencia: no se puede
+    # repetir ninguno (tampoco el de plataforma).
+    if nombre == ROL_PLATAFORMA or db.query(Rol).filter(Rol.nombre_rol == nombre).first():
         raise HTTPException(status_code=409, detail="Ya existe un rol con ese nombre")
     rol = Rol(nombre_rol=nombre)
     db.add(rol)
@@ -255,6 +286,10 @@ def eliminar_rol(rol_id: int, db: Session = Depends(get_db), _u: int = Depends(r
     # sigan funcionando hasta que su token expire.
     if rol.nombre_rol == "admin":
         raise HTTPException(status_code=400, detail="El rol 'admin' no se puede eliminar")
+    # Multi-agencia: los roles del sistema son de todas las agencias; una
+    # agencia solo borra los que creó ella.
+    if rol.id_agencia is None and rol.nombre_rol in ROLES_DEL_SISTEMA:
+        raise HTTPException(status_code=400, detail="Los roles del sistema no se pueden eliminar")
 
     tiene_usuarios = db.query(UsuarioRol).filter(UsuarioRol.id_rol == rol_id).first()
     if tiene_usuarios:
@@ -355,8 +390,12 @@ def _borrar_archivo_si_existe(foto_perfil: str | None) -> None:
 
 
 @router.get("/me", response_model=UsuarioResponse)
-def get_me(usuario: Usuario = Depends(get_current_usuario)):
-    return usuario
+def get_me(usuario: Usuario = Depends(get_current_usuario), db: Session = Depends(get_db)):
+    from app.services.auth_service import nombre_visible
+
+    datos = UsuarioResponse.model_validate(usuario)
+    datos.nombre = nombre_visible(db, usuario)
+    return datos
 
 
 class CambiarPasswordRequest(BaseModel):

@@ -1,5 +1,6 @@
 # services/auth_service.py
 
+import logging
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
@@ -26,6 +27,8 @@ CODIGO_VERIFICACION_VIGENCIA_MINUTOS = 15
 # Con solo 10^6 combinaciones posibles, hay que limitar intentos fallidos
 # antes de exigir un código nuevo (ver verify_email_code).
 CODIGO_VERIFICACION_MAX_INTENTOS = 5
+
+logger = logging.getLogger(__name__)
 
 
 def _generar_y_guardar_codigo(db: Session, user) -> str:
@@ -87,7 +90,9 @@ def register_user(db: Session, username: str, email: str, password: str, termino
     # para que el flujo no falle con 401. El rol por defecto es "cliente"
     # (id_rol 2). Un access token expira en minutos, de modo que no deja la
     # cuenta abierta indefinidamente; la verificación de email sigue aparte.
-    access_token = create_access_token(data={"sub": str(user.id_usuario), "roles": ["cliente"]})
+    access_token = create_access_token(
+        data={"sub": str(user.id_usuario), "roles": ["cliente"], "agencia": user.id_agencia}
+    )
 
     return {
         "user_id": user.id_usuario,
@@ -106,6 +111,33 @@ def regenerar_codigo_verificacion(db: Session, user) -> str:
     return _generar_y_guardar_codigo(db, user)
 
 
+def nombre_visible(db: Session, user) -> str | None:
+    """Nombre registrado de la persona (para saludarla), no el usuario
+    derivado del correo: el del perfil de cliente o de empleado o, para el
+    admin que dio de alta la agencia, el nombre de contacto del registro."""
+    from app.models.agencia_model import Agencia
+    from app.models.cliente_model import Cliente, Empleado
+
+    try:
+        for modelo, id_ in ((Cliente, user.id_cliente), (Empleado, user.id_empleado)):
+            if id_:
+                perfil = db.get(modelo, id_)
+                if perfil is not None and (perfil.nombre or "").strip():
+                    return perfil.nombre.strip()
+        if user.id_agencia:
+            agencia = db.get(Agencia, user.id_agencia)
+            correo = (user.correo_electronico or "").strip().lower()
+            if (
+                agencia is not None
+                and (agencia.nombre_contacto or "").strip()
+                and (agencia.email_contacto or "").strip().lower() == correo
+            ):
+                return agencia.nombre_contacto.strip()
+    except Exception:  # noqa: BLE001 - el saludo nunca rompe el inicio de sesión
+        logger.exception("No se pudo leer el nombre de la cuenta %s", getattr(user, "id_usuario", None))
+    return None
+
+
 def _emitir_tokens_sesion(db: Session, user) -> dict:
     """Genera el mismo payload de sesión que login_user (tokens + datos del
     usuario) -- se reutiliza tanto cuando el código recién se confirma como
@@ -122,11 +154,12 @@ def _emitir_tokens_sesion(db: Session, user) -> dict:
     ).fetchall()
     roles = [r.nombre_rol for r in rows]
 
-    tokens = generate_token_pair(user.id_usuario, roles=roles)
+    tokens = generate_token_pair(user.id_usuario, roles=roles, id_agencia=user.id_agencia)
     tokens.update(
         {
             "user_id": user.id_usuario,
             "username": user.username,
+            "nombre": nombre_visible(db, user),
             "id_cliente": user.id_cliente,
             # Igual que id_cliente: se manda explicito para que
             # AuthContext.usuario lo tenga desde el login (lo necesita el
@@ -197,8 +230,29 @@ def verify_email_code(db: Session, correo_electronico: str, codigo: str):
     user.codigo_verificacion_expira = None
     user.intentos_verificacion = 0
     db.commit()
+    _arrancar_prueba_si_es_alta(db, user)
 
     return _emitir_tokens_sesion(db, user)
+
+
+def _arrancar_prueba_si_es_alta(db: Session, user) -> None:
+    """SaaS: si es el admin de una agencia recién registrada, su prueba de
+    14 días empieza ahora (docs/SAAS-PRODUCTO.md §3.3)."""
+    from app.services.suscripciones import al_verificar_correo
+
+    al_verificar_correo(db, user)
+
+
+def _cuenta_de_plataforma(db: Session, correo_electronico: str):
+    from app.core.agencia import TODAS_LAS_AGENCIAS
+    from app.models.user_model import Usuario
+
+    return (
+        db.query(Usuario)
+        .execution_options(**TODAS_LAS_AGENCIAS)
+        .filter(Usuario.correo_electronico == correo_electronico, Usuario.id_agencia.is_(None))
+        .first()
+    )
 
 
 def login_user(db: Session, correo_electronico: str, password: str):
@@ -206,7 +260,10 @@ def login_user(db: Session, correo_electronico: str, password: str):
     Autentica un usuario por su correo electrónico (único método de login
     soportado: nunca por username) y retorna tokens JWT + datos del usuario.
     """
-    user = get_user_by_email(db, correo_electronico)
+    # Multi-agencia: get_user_by_email solo ve las cuentas de la agencia de
+    # la petición. Si no hay, puede ser una cuenta de plataforma (superadmin,
+    # sin agencia), que inicia sesión desde cualquier agencia.
+    user = get_user_by_email(db, correo_electronico) or _cuenta_de_plataforma(db, correo_electronico)
     if not user:
         return None
 
@@ -245,11 +302,15 @@ def login_user(db: Session, correo_electronico: str, password: str):
     ).fetchall()
     roles = [r.nombre_rol for r in rows]
 
-    tokens = generate_token_pair(user.id_usuario, roles=roles)
+    if user.id_agencia is None and "superadmin" not in roles:
+        # Cuenta sin agencia que no es de plataforma: no debería existir.
+        return None
+    tokens = generate_token_pair(user.id_usuario, roles=roles, id_agencia=user.id_agencia)
     tokens.update(
         {
             "user_id": user.id_usuario,
             "username": user.username,
+            "nombre": nombre_visible(db, user),
             "id_cliente": user.id_cliente,
             # Igual que id_cliente: se manda explicito para que
             # AuthContext.usuario lo tenga desde el login (lo necesita el
@@ -287,6 +348,7 @@ def verify_user_email(db: Session, token: str):
 
     user.verificado = True
     db.commit()
+    _arrancar_prueba_si_es_alta(db, user)
 
     return {
         "message": "Email verificado exitosamente",

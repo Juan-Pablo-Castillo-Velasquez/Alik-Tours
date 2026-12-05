@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
 import { apiGetResenasDestacadas, ResenaDestacada } from "../api/v1/api";
+import NombreAgencia from "./marca/NombreAgencia";
 
 interface Testimonio {
   name: string;
@@ -99,7 +100,7 @@ export default function Testimonials() {
             </h2>
 
             <p className="mt-3 text-muted-foreground text-sm md:text-base max-w-xl leading-relaxed">
-              Opiniones reales de viajeros que reservaron con Alik Tours.
+              Opiniones reales de viajeros que reservaron con <NombreAgencia />.
             </p>
           </div>
 
@@ -152,7 +153,7 @@ export default function Testimonials() {
                   Todavía no hay reseñas destacadas
                 </p>
                 <p className="text-muted-foreground text-xs max-w-xs">
-                  Sé de los primeros en compartir tu experiencia de viaje con Alik Tours.
+                  Sé de los primeros en compartir tu experiencia de viaje con <NombreAgencia />.
                 </p>
               </div>
             )}

@@ -1,5 +1,6 @@
 import { CalendarCheck, FileText, Heart, MessageSquareText, ShieldCheck, Users } from "lucide-react";
 import { useT } from "../../i18n";
+import NombreAgencia from "../marca/NombreAgencia";
 
 /**
  * Columna izquierda de los modales de acceso (login y registro) en
@@ -38,7 +39,7 @@ export default function PanelMarcaAuth({ variante }: { variante: "login" | "regi
       <div className="relative flex items-center gap-3">
         <img src="/logo-alik-tours-160.png" alt="" className="h-10 w-10 rounded-xl bg-white/95 object-contain p-1" onError={(e) => (e.currentTarget.style.display = "none")} />
         <div>
-          <p className="font-serif text-xl font-bold leading-none">Alik Tours</p>
+          <p className="font-serif text-xl font-bold leading-none"><NombreAgencia /></p>
           <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-primary-foreground/70">
             {t("marca.lema")}
           </p>

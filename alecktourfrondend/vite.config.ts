@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { marcaHtml } from './scripts/marca-html.mjs'
 
 function figmaAssetResolver() {
   return {
@@ -30,6 +31,8 @@ const apiProxy = Object.fromEntries(
 export default defineConfig({
   plugins: [
     figmaAssetResolver(),
+    // Nombre de la agencia en index.html (VITE_NOMBRE_SITIO), ver scripts/marca-html.mjs.
+    marcaHtml(),
     // The React and Tailwind plugins are both required for Make, even if
     // Tailwind is not being actively used – do not remove them
     react(),
@@ -39,6 +42,22 @@ export default defineConfig({
     alias: {
       // Alias @ to the src directory
       '@': path.resolve(__dirname, './src'),
+    },
+  },
+
+  // Librerías base en sus propios archivos: cambian poco entre despliegues,
+  // así el navegador las conserva en caché aunque cambie el código del sitio
+  // (y se descargan en paralelo con el resto).
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (/[\\/]node_modules[\\/](\.pnpm[\\/])?(react|react-dom|scheduler|react-router)[@\\/]/.test(id)) return 'vendor-react'
+          if (/[\\/]node_modules[\\/](\.pnpm[\\/])?(motion|framer-motion|motion-dom|motion-utils)[@\\/]/.test(id)) return 'vendor-motion'
+          return undefined
+        },
+      },
     },
   },
 

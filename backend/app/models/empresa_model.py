@@ -1,9 +1,10 @@
 from sqlalchemy import TIMESTAMP, CheckConstraint, Column, Integer, String, Text, func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class SolicitudCorporativa(Base):
+class SolicitudCorporativa(DeAgencia, Base):
     """Cada fila es un envío real del formulario 'Solicita una cotización'
     de la página pública /corporate (antes ese formulario no llamaba a
     ningún backend — ver Corporate.tsx, `<form>` sin onSubmit). Todavía no

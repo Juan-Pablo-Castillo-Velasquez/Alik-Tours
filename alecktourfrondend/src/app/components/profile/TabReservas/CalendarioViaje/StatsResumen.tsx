@@ -25,7 +25,7 @@ export default function StatsResumen({
 
   const faltanColor =
     estadoViaje === "en_curso"
-      ? "text-gold bg-gold/5 border-gold/10"
+      ? "text-[var(--gold-texto)] bg-gold/5 border-gold/10"
       : estadoViaje === "finalizado"
         ? "text-muted-foreground bg-muted/40 border-border"
         : diasRestantes <= 3

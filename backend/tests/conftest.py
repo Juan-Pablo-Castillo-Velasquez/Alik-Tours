@@ -30,6 +30,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.core.security import create_access_token
 from app.models import *  # noqa: F401, F403
+from app.models.agencia_model import Agencia
 from app.models.auth_model import Rol, UsuarioRol
 from app.models.cliente_model import Cliente
 from app.models.user_model import Usuario
@@ -42,6 +43,15 @@ from tests.fakes import RedisEnMemoria, ServidorSMTPFalso
 # vencimiento en segundo plano nunca corre en las pruebas (usaría la BD real).
 os.environ["PAGOS_SIMULADOS"] = "true"
 os.environ["VENCER_RESERVAS_EN_SEGUNDO_PLANO"] = "false"
+os.environ["SUSCRIPCIONES_EN_SEGUNDO_PLANO"] = "false"
+for _llave in ("STRIPE_BILLING_SECRET_KEY", "STRIPE_BILLING_WEBHOOK_SECRET"):
+    os.environ.pop(_llave, None)
+# Settings ya se cargó al importar app.core.database: se apaga directo.
+from app.core.config import settings as _settings  # noqa: E402
+
+_settings.SUSCRIPCIONES_EN_SEGUNDO_PLANO = False
+_settings.STRIPE_BILLING_SECRET_KEY = ""
+_settings.STRIPE_BILLING_WEBHOOK_SECRET = ""
 os.environ.pop("PASARELA_PAGOS", None)
 for _llave in ("STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PUBLISHABLE_KEY"):
     os.environ.pop(_llave, None)
@@ -87,6 +97,16 @@ def db():
     """Base de datos SQLite en memoria fresca para cada test."""
     Base.metadata.create_all(bind=engine)
     session = TestingSessionLocal()
+    # Multi-agencia: la agencia 1 existe siempre (en producción la crea la
+    # migración f4a7c2d9e1b3). Las pruebas de aislamiento crean más.
+    session.add(Agencia(id_agencia=1, slug="aliktours", nombre="Alik Tours"))
+    # SaaS: los planes y la configuración de la plataforma los siembra la
+    # migración b7d3e9f1a2c4 en producción. La agencia 1 no lleva
+    # suscripción aquí (sin suscripción = sin límites, igual que fundador).
+    from app.services.planes_catalogo import sembrar_planes
+
+    sembrar_planes(session)
+    session.commit()
     yield session
     session.rollback()
     # Hallazgo de la semana 1 (bootcamp): un test de test_mensajes_chat.py
@@ -198,3 +218,27 @@ def crear_usuario(db):
         return usuario, {"Authorization": f"Bearer {token}"}
 
     return _crear
+
+
+@pytest.fixture(autouse=True)
+def saas_limpio():
+    """Reloj real, sin doble de Stripe Billing y correos de suscripción
+    síncronos (para poder revisarlos en `buzon`)."""
+    from app.core import reloj
+    from app.services import cobro_stripe, correo_suscripcion
+
+    correo_suscripcion.ENVIAR_EN_HILO = False
+    yield
+    reloj.fijar(None)
+    cobro_stripe.usar_proveedor(None)
+
+
+@pytest.fixture(autouse=True)
+def marca_limpia():
+    """La identidad recordada por app/services/marca.py es estado del
+    proceso: cada test empieza con la de por defecto."""
+    from app.services import marca
+
+    marca.olvidar_para_tests()
+    yield
+    marca.olvidar_para_tests()

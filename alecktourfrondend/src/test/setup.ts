@@ -18,3 +18,10 @@ afterEach(() => {
   sessionStorage.clear();
   limpiarCacheApi();
 });
+
+// jsdom no implementa la captura de puntero (la usa el arrastre del editor visual).
+if (typeof Element !== "undefined" && !Element.prototype.setPointerCapture) {
+  Element.prototype.setPointerCapture = () => {};
+  Element.prototype.releasePointerCapture = () => {};
+  Element.prototype.hasPointerCapture = () => false;
+}

@@ -26,7 +26,7 @@
 //
 // Las 3 rutas que ya tienen su propio título/descripción reales vía
 // useSeoMeta (Packages, TermsAndConditions, PrivacyPolicy) los replican
-// acá tal cual -- mismo texto, mismo formato "<title> | Alik Tours" que
+// acá tal cual -- mismo texto, mismo formato "<title> | <agencia>" que
 // useSeoMeta.ts ya construye en el navegador -- no se inventa copy nuevo,
 // solo se adelanta al HTML crudo lo que el JS ya iba a poner. Las demás
 // rutas del sitemap (todavía sin useSeoMeta propio) se dejan con el
@@ -36,23 +36,36 @@
 // Si agregas useSeoMeta() a una página nueva, agrega también su entrada
 // acá (mismo title/description) para que el HTML crudo no quede
 // desactualizado respecto a lo que el hook pone en el navegador.
+//
+// Nombre de la agencia: el mismo que el build escribió en dist/index.html
+// (VITE_NOMBRE_SITIO, ver scripts/marca-html.mjs). LIMITACIÓN: este HTML
+// es estático; si el admin cambia el nombre en "Sitio web", los
+// rastreadores sin JS y las vistas previas de enlaces siguen viendo el del
+// build hasta el próximo despliegue. En el navegador manda /api/sitio.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { NOMBRE_POR_DEFECTO } from "./marca-html.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = join(__dirname, "..", "dist");
-const SITE_URL = "https://alik-tours.vercel.app";
-const SITE_NAME = "Alik Tours";
+// Dominio de las canónicas: VITE_SITE_URL en el build (cada agencia el suyo).
+const SITE_URL = (process.env.VITE_SITE_URL || process.env.SITE_URL || "https://alik-tours.vercel.app").replace(/\/+$/, "");
+// Se completa en main() con el og:site_name de dist/index.html.
+let SITE_NAME = NOMBRE_POR_DEFECTO;
+const descripcion = (texto) => texto.split("{agencia}").join(SITE_NAME);
 
 // path -> { title, description } | null
 // null = todavía sin copy propio -- solo se corrige canonical/og:url.
 const ROUTES = {
   "/search": null,
+  "/vuelos": null,
+  "/como-reservar": null,
+  "/accesibilidad": null,
   "/packages": {
     title: "Paquetes de viaje",
     description:
-      "Explora los paquetes de viaje de Alik Tours: hotel, actividades y traslados combinados en un solo precio por persona.",
+      "Explora los paquetes de viaje de {agencia}: hotel, actividades y traslados combinados en un solo precio por persona.",
   },
   "/benefits": null,
   "/corporate": null,
@@ -60,7 +73,7 @@ const ROUTES = {
   "/comunidad": {
     title: "Comunidad viajera y videos",
     description:
-      "Videos de Alik Tours y experiencias reales de nuestros viajeros: reseñas, fotos y videos de sus viajes.",
+      "Videos de {agencia} y experiencias reales de nuestros viajeros: reseñas, fotos y videos de sus viajes.",
   },
   "/faq": null,
   "/contact": null,
@@ -68,22 +81,22 @@ const ROUTES = {
   "/terms": {
     title: "Términos y Condiciones",
     description:
-      "Términos y condiciones de uso de Alik Tours: cuenta, reservas, pagos, cancelaciones y responsabilidad.",
+      "Términos y condiciones de uso de {agencia}: cuenta, reservas, pagos, cancelaciones y responsabilidad.",
   },
   "/pqr": {
     title: "Peticiones, quejas y reclamos (PQR)",
     description:
-      "Radica una petición, queja, reclamo, sugerencia o felicitación a Alik Tours y recibe respuesta por escrito dentro del plazo legal en días hábiles.",
+      "Radica una petición, queja, reclamo, sugerencia o felicitación a {agencia} y recibe respuesta por escrito dentro del plazo legal en días hábiles.",
   },
   "/politica-de-facturacion": {
     title: "Política de facturación",
     description:
-      "Cuándo y a nombre de quién Alik Tours expide la factura electrónica, qué datos necesitamos, correcciones, notas crédito y reembolsos.",
+      "Cuándo y a nombre de quién {agencia} expide la factura electrónica, qué datos necesitamos, correcciones, notas crédito y reembolsos.",
   },
   "/privacy": {
     title: "Política de Privacidad",
     description:
-      "Cómo Alik Tours recolecta, usa y protege tus datos personales, incluyendo el uso de almacenamiento local del navegador.",
+      "Cómo {agencia} recolecta, usa y protege tus datos personales, incluyendo el uso de almacenamiento local del navegador.",
   },
 };
 
@@ -108,11 +121,12 @@ function buildHtmlForRoute(baseHtml, path, meta) {
   if (meta) {
     const fullTitle = `${meta.title} | ${SITE_NAME}`;
     html = html.replace(/<title>[^<]*<\/title>/, `<title>${fullTitle}</title>`);
-    html = setTagAttr(html, /<meta\s+name="description"[^>]*>/, "content", meta.description);
+    const texto = descripcion(meta.description);
+    html = setTagAttr(html, /<meta\s+name="description"[^>]*>/, "content", texto);
     html = setTagAttr(html, /<meta property="og:title"[^>]*>/, "content", fullTitle);
-    html = setTagAttr(html, /<meta\s+property="og:description"[^>]*>/, "content", meta.description);
+    html = setTagAttr(html, /<meta\s+property="og:description"[^>]*>/, "content", texto);
     html = setTagAttr(html, /<meta name="twitter:title"[^>]*>/, "content", fullTitle);
-    html = setTagAttr(html, /<meta\s+name="twitter:description"[^>]*>/, "content", meta.description);
+    html = setTagAttr(html, /<meta\s+name="twitter:description"[^>]*>/, "content", texto);
   }
 
   return html;
@@ -125,6 +139,8 @@ function main() {
     process.exit(1);
   }
   const baseHtml = readFileSync(indexPath, "utf-8");
+  const sitio = /<meta property="og:site_name" content="([^"]*)"/.exec(baseHtml);
+  if (sitio?.[1]) SITE_NAME = sitio[1];
 
   for (const [path, meta] of Object.entries(ROUTES)) {
     const html = buildHtmlForRoute(baseHtml, path, meta);

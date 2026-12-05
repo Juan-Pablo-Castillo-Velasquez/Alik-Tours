@@ -3,6 +3,7 @@ import BotonWhatsApp from "./BotonWhatsApp";
 import GuirnaldaLuces from "./temporada/GuirnaldaLuces";
 import BrandLogo from "./BrandLogo";
 import { useSitio } from "../context/SitioContext";
+import { useModulosSitio } from "../hooks/useFuncionesAgencia";
 import { whatsappAgencia } from "../utils/whatsapp";
 import {
   Building2,
@@ -35,11 +36,17 @@ import { LoginModalDiferido, RegisterModalDiferido } from "./ModalesAuthDiferido
 import { ThemeToggle } from "./ThemeToggle";
 import SelectorIdioma from "./SelectorIdioma";
 import BotonAccesibilidad from "./accesibilidad/BotonAccesibilidad";
+import { etiquetaEnlace } from "./sitio/enlacesFijos";
+
+// Rutas que el menú del celular ya muestra fijas: el menú configurado no las repite.
+const RUTAS_MENU_MOVIL = new Set(["/", "/packages", "/search", "/vuelos", "/benefits", "/travel-info", "/como-reservar", "/comunidad", "/contact"]);
 
 export default function Navbar() {
   const t = useT();
   // Nombre y páginas del menú configurables en el panel ("Sitio web").
-  const { sitio, menu: paginasMenu } = useSitio();
+  const { sitio, menu: paginasMenu, menus } = useSitio();
+  // Vuelos, Comunidad y Corporativo solo si el plan de la agencia los incluye.
+  const modulos = useModulosSitio();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showOffersMenu, setShowOffersMenu] = useState(false);
   const [showBenefitsMenu, setShowBenefitsMenu] = useState(false);
@@ -367,7 +374,8 @@ export default function Navbar() {
               </Link>
 
               {/* VUELOS — ofertas aéreas que vende la agencia */}
-              <Link
+              {modulos.incluye("vuelos") && (
+<Link
                 to="/vuelos"
                 aria-current={isActivePath("/vuelos") ? "page" : undefined}
                 className={`
@@ -387,9 +395,11 @@ export default function Navbar() {
                   className={`absolute bottom-1 left-3 right-3 h-[2px] bg-primary rounded-full transition-transform origin-left ${isActivePath("/vuelos") ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
                 />
               </Link>
+)}
 
               {/* COMUNIDAD — videos de la agencia y experiencias de viajeros */}
-              <Link
+              {modulos.incluye("comunidad") && (
+<Link
                 to="/comunidad"
                 aria-current={isActivePath("/comunidad") ? "page" : undefined}
                 className={`
@@ -409,6 +419,7 @@ export default function Navbar() {
                   className={`absolute bottom-1 left-3 right-3 h-[2px] bg-primary rounded-full transition-transform origin-left ${isActivePath("/comunidad") ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
                 />
               </Link>
+)}
 
               {/* PAQUETES - CTA COMERCIAL */}
               <Link
@@ -516,7 +527,8 @@ export default function Navbar() {
                         </div>
                       </Link>
 
-                      <Link
+                      {modulos.incluye("corporativo") && (
+<Link
                         to="/corporate"
                         className="
                           flex items-center gap-3
@@ -539,6 +551,7 @@ export default function Navbar() {
                           </span>
                         </div>
                       </Link>
+)}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -610,43 +623,59 @@ export default function Navbar() {
                         p-2
                       "
                     >
-                      <Link
-                        to="/como-reservar"
-                        className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
-                      >
-                        <span className="block text-sm font-bold">
-                          {t("nav.comoReservar")}
-                        </span>
-                      </Link>
-
-                      <Link
-                        to="/faq"
-                        className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
-                      >
-                        <span className="block text-sm font-bold">
-                          {t("nav.faq")}
-                        </span>
-                      </Link>
-
-                      <Link
-                        to="/contact"
-                        className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
-                      >
-                        <span className="block text-sm font-bold">
-                          {t("nav.contacto")}
-                        </span>
-                      </Link>
-
-                      {/* Páginas creadas en el panel ("Sitio web") marcadas "en el menú". */}
-                      {paginasMenu.map((pagina) => (
+                      {/* Menú «Más» configurado en el panel ("Sitio web" > Menú); sin
+                          configurar, los enlaces de siempre y las páginas marcadas "en el menú". */}
+                      {menus.principal ? (
+                        menus.principal.filter((enlace) => modulos.rutaDisponible(enlace.url)).map((enlace) => (
+                          <Link
+                            key={enlace.url}
+                            to={enlace.url}
+                            className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
+                          >
+                            <span className="block text-sm font-bold">{etiquetaEnlace(enlace, t)}</span>
+                          </Link>
+                        ))
+                      ) : (
+                        <>
                         <Link
-                          key={pagina.slug}
-                          to={`/p/${pagina.slug}`}
+                          to="/como-reservar"
                           className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
                         >
-                          <span className="block text-sm font-bold">{pagina.titulo}</span>
+                          <span className="block text-sm font-bold">
+                            {t("nav.comoReservar")}
+                          </span>
                         </Link>
-                      ))}
+
+                        <Link
+                          to="/faq"
+                          className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
+                        >
+                          <span className="block text-sm font-bold">
+                            {t("nav.faq")}
+                          </span>
+                        </Link>
+
+                        <Link
+                          to="/contact"
+                          className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
+                        >
+                          <span className="block text-sm font-bold">
+                            {t("nav.contacto")}
+                          </span>
+                        </Link>
+
+                        {/* Páginas creadas en el panel ("Sitio web") marcadas "en el menú". */}
+                        {paginasMenu.map((pagina) => (
+                          <Link
+                            key={pagina.slug}
+                            to={`/p/${pagina.slug}`}
+                            className="block px-4 py-3 rounded-xl hover:bg-accent transition-all"
+                          >
+                            <span className="block text-sm font-bold">{pagina.titulo}</span>
+                          </Link>
+                        ))}
+                        </>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -921,7 +950,8 @@ export default function Navbar() {
                     {t("nav.hoteles")}
                   </Link>
 
-                  <Link
+                  {modulos.incluye("vuelos") && (
+<Link
                     to="/vuelos"
                     className="
                       flex items-center gap-3
@@ -937,6 +967,7 @@ export default function Navbar() {
                     <Plane className="w-4 h-4 text-primary" />
                     {t("nav.vuelos")}
                   </Link>
+)}
 
                   <Link
                     to="/benefits"
@@ -989,7 +1020,8 @@ export default function Navbar() {
                     {t("nav.comoReservar")}
                   </Link>
 
-                  <Link
+                  {modulos.incluye("comunidad") && (
+<Link
                     to="/comunidad"
                     className="
                       flex items-center gap-3
@@ -1005,6 +1037,7 @@ export default function Navbar() {
                     <Users className="w-4 h-4 text-primary" />
                     {t("nav.comunidad")}
                   </Link>
+)}
 
                   <Link
                     to="/contact"
@@ -1023,17 +1056,19 @@ export default function Navbar() {
                     {t("nav.contacto")}
                   </Link>
 
-                  {paginasMenu.map((pagina) => (
-                    <Link
-                      key={pagina.slug}
-                      to={`/p/${pagina.slug}`}
-                      className="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted rounded-xl transition-all"
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      <Compass className="w-4 h-4 text-primary" />
-                      {pagina.titulo}
-                    </Link>
-                  ))}
+                  {(menus.principal ?? paginasMenu.map((p) => ({ etiqueta: p.titulo, url: `/p/${p.slug}`, clave: null })))
+                    .filter((enlace) => !RUTAS_MENU_MOVIL.has(enlace.url) && modulos.rutaDisponible(enlace.url))
+                    .map((enlace) => (
+                      <Link
+                        key={enlace.url}
+                        to={enlace.url}
+                        className="flex items-center gap-3 px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted rounded-xl transition-all"
+                        onClick={() => setIsMenuOpen(false)}
+                      >
+                        <Compass className="w-4 h-4 text-primary" />
+                        {etiquetaEnlace(enlace, t)}
+                      </Link>
+                    ))}
 
                   {/* CONTACT CARD */}
                   <div

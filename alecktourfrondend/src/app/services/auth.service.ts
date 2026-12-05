@@ -36,6 +36,8 @@ export interface AuthResponse {
   token_type: string;
   user_id?: number;
   username?: string;
+  /** Nombre registrado de la persona (para saludarla); null si no hay. */
+  nombre?: string | null;
   id_cliente?: number;
   roles?: string[];
   // El backend ya lo devuelve (ver login_user en auth_service.py) — faltaba

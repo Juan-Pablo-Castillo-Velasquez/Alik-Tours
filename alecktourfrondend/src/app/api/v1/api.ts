@@ -1,3 +1,7 @@
+import { conAgencia } from "./agencia";
+import { extraerLimitePlan, mensajeLimitePlan, EVENTO_LIMITE_PLAN } from "./limitePlan";
+import { tokenSoporte } from "./soporte";
+
 // En producción, VITE_API_BASE_URL debe apuntar al backend real (definida
 // como variable de entorno en Vercel) — antes esto era un valor fijo a
 // localhost, así que el sitio ya desplegado no podía hablar con NINGÚN
@@ -117,7 +121,8 @@ const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function fetchConReintentos(url: string, init: RequestInit, reintentar: boolean): Promise<Response> {
   for (let intento = 0; ; intento++) {
     try {
-      const r = await fetch(url, init);
+      // Multi-agencia: X-Agencia solo si se configuró (ver agencia.ts).
+      const r = await fetch(url, conAgencia(init));
       // Solo se reintenta el 502/503/504 del proxy de Render (HTML o vacío),
       // no un error real de nuestra API, que siempre viene en JSON.
       const esDelProxy = !(r.headers.get("content-type") ?? "").includes("application/json");
@@ -227,12 +232,15 @@ async function apiFetchRed<T>(
     };
   }
 
-  // Agregar token de autorización si existe
-  const token = localStorage.getItem("token");
+  // Agregar token de autorización si existe. En "modo soporte" (consola de
+  // la plataforma) esta pestaña usa el token de la sesión de soporte.
+  const token = tokenSoporte() ?? localStorage.getItem("token");
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
-  if (token) {
+  // Quien llama puede fijar su propia Authorization (p. ej. el superadmin en
+  // modo soporte habla con /plataforma con su sesión normal, no la de soporte).
+  if (token && !headers["Authorization"]) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
@@ -277,6 +285,16 @@ async function apiFetchRed<T>(
     // -- AuthContext ya escuchaba "auth:session-expired" pero se quedaba
     // sin usar, y una sesión invalidada en el backend seguía viéndose
     // "logueada" en el frontend hasta que el usuario cerraba sesión a mano.
+    // Límite del plan del SaaS (docs/SAAS-PRODUCTO.md 1.4): 403 con
+    // {"codigo": "limite_plan", "clave", "limite", "uso", "plan"} o
+    // "modulo_no_incluido". Mensaje claro y aviso global con "Mejorar plan".
+    const limitePlan = response.status === 403 ? extraerLimitePlan(errorData) : null;
+    if (limitePlan) {
+      // docs/API-SAAS.md: "detail" ya trae el texto para mostrar; si no, se arma.
+      if (typeof detail !== "string" || !detail) msg = mensajeLimitePlan(limitePlan);
+      window.dispatchEvent(new CustomEvent(EVENTO_LIMITE_PLAN, { detail: limitePlan }));
+    }
+
     if (response.status === 429) {
       const segundos = Number(response.headers.get("Retry-After") ?? errorData?.reintentar_en ?? 60) || 60;
       window.dispatchEvent(new CustomEvent(EVENTO_LIMITE, { detail: { mensaje: msg, segundos } }));
@@ -291,7 +309,11 @@ async function apiFetchRed<T>(
 
     // `status` permite distinguir un 404 real (p. ej. una página del sitio
     // que no existe) de un fallo de red o del servidor.
-    throw Object.assign(new Error(msg || "Error en la petición al servidor"), { status: response.status });
+    throw Object.assign(new Error(msg || "Error en la petición al servidor"), {
+      status: response.status,
+      datos: errorData,
+      ...(limitePlan ? { limitePlan } : {}),
+    });
   }
 
   if (response.status === 204) return {} as T;
@@ -311,10 +333,11 @@ export function estadoHttp(error: unknown): number | undefined {
 /** Descarga con sesión un archivo privado de la API (adjuntos del chat,
  * comprobantes) y lo devuelve como Blob. */
 export async function obtenerArchivoProtegido(endpoint: string): Promise<Blob> {
-  const token = localStorage.getItem("token");
-  const respuesta = await fetch(`${BASE_URL}${API_PREFIX}${endpoint}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const token = tokenSoporte() ?? localStorage.getItem("token");
+  const respuesta = await fetch(
+    `${BASE_URL}${API_PREFIX}${endpoint}`,
+    conAgencia({ headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  );
   if (!respuesta.ok) {
     throw new Error(respuesta.status === 404 ? "El archivo ya no está disponible" : "No tienes acceso a este archivo");
   }

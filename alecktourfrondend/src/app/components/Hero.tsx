@@ -1,11 +1,14 @@
 import { useT } from "../i18n";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Pause, Play } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import BuscadorInicio from "./inicio/BuscadorInicio";
 import { vueloService } from "../services/vuelo.service";
+import { useModulosSitio } from "../hooks/useFuncionesAgencia";
 import { useTema } from "../context/TemaContext";
+import { useAccesibilidad } from "../context/AccesibilidadContext";
+import { enReposo } from "../utils/cargaDiferida";
 import { resolveVideoTema } from "../services/tema.service";
 import HalloweenAccents from "./HalloweenAccents";
 import AcentosNavidad from "./temporada/AcentosNavidad";
@@ -27,6 +30,31 @@ export default function Hero() {
   // primer frame real cuando por fin cargaba.
   const [videoListo, setVideoListo] = useState(false);
   const { temaActivo } = useTema();
+  const { prefs } = useAccesibilidad();
+  // Rendimiento (LCP): el video de fondo (~1 MB) ya no compite con el JS y
+  // las fuentes de la primera pantalla: se pide cuando la página terminó de
+  // cargar y el navegador quedó libre. Con "ahorro de datos" no se pide.
+  // Accesibilidad (WCAG 2.2.2): con "reducir movimiento" (del sistema o del
+  // panel) no arranca solo, y siempre hay un botón para pausarlo.
+  const [cargarVideo, setCargarVideo] = useState(false);
+  const [pausado, setPausado] = useState(() => prefiereMenosMovimiento());
+  useEffect(() => {
+    const conexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conexion?.saveData) return;
+    let cancelar = () => {};
+    const iniciar = () => {
+      cancelar = enReposo(() => setCargarVideo(true), 3000);
+    };
+    if (document.readyState === "complete") iniciar();
+    else window.addEventListener("load", iniciar, { once: true });
+    return () => {
+      window.removeEventListener("load", iniciar);
+      cancelar();
+    };
+  }, []);
+  useEffect(() => {
+    if (prefs.movimiento) setPausado(true);
+  }, [prefs.movimiento]);
   const esHalloween = temaActivo?.clave === "halloween";
 
   // Si el tema activo tiene su propio video decorativo (subido por el
@@ -49,23 +77,31 @@ export default function Hero() {
   }, [heroVideoUrl]);
 
   // Precio real del vuelo más barato publicado: gancho comercial del hero.
+  // Solo si el plan de la agencia incluye Vuelos.
+  const conVuelos = useModulosSitio().incluye("vuelos");
   const [vueloDesde, setVueloDesde] = useState<number | null>(null);
   useEffect(() => {
+    if (!conVuelos) return;
     vueloService
       .buscar({ orden: "precio", por_pagina: 1 })
       .then((r) => setVueloDesde(r.facetas?.mas_barato ?? r.items[0]?.precio_adulto ?? null))
       .catch(() => setVueloDesde(null));
-  }, []);
+  }, [conVuelos]);
 
   return (
     <section className="relative isolate z-20 bg-[#1d0b11]">
       {/* Fondo: video del tema (o el clip por defecto) con un velo oscuro
           para que el texto blanco siempre se lea. */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        {!videoFailed && (
+        {cargarVideo && !videoFailed && (
           <motion.video
             key={heroVideoUrl}
-            autoPlay
+            ref={(v) => {
+              if (!v) return;
+              if (pausado) v.pause();
+              else void v.play().catch(() => {});
+            }}
+            autoPlay={!pausado}
             muted
             loop
             playsInline
@@ -82,6 +118,18 @@ export default function Hero() {
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(20,6,10,0.82)_0%,rgba(20,6,10,0.55)_45%,rgba(20,6,10,0.2)_100%)]" />
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[rgba(20,6,10,0.85)] to-transparent" />
       </div>
+
+      {cargarVideo && !videoFailed && (
+        <button
+          type="button"
+          onClick={() => setPausado((p) => !p)}
+          aria-pressed={pausado}
+          aria-label={pausado ? "Reproducir el video de fondo" : "Pausar el video de fondo"}
+          className="absolute bottom-1 right-4 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65"
+        >
+          {pausado ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
+        </button>
+      )}
 
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         {esHalloween && <HalloweenAccents />}
@@ -100,7 +148,7 @@ export default function Hero() {
             {t("hero.titulo1")} {t("hero.titulo2")} <span className="text-[#F3D77A]">{t("hero.titulo3")}</span>
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-white/85 sm:text-lg">{t("hero.sub")}</p>
-          {vueloDesde != null && (
+          {conVuelos && vueloDesde != null && (
             <Link
               to="/vuelos?orden=precio"
               className="group mt-6 inline-flex items-baseline gap-2 text-white"
@@ -125,5 +173,13 @@ export default function Hero() {
         </motion.div>
       </div>
     </section>
+  );
+}
+
+function prefiereMenosMovimiento(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    document.documentElement.classList.contains("a11y-movimiento") ||
+    !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   );
 }

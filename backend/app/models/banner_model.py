@@ -2,9 +2,10 @@ from sqlalchemy import TIMESTAMP, Boolean, Column, Date, Integer, String
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Banner(Base):
+class Banner(DeAgencia, Base):
     """Banners publicitarios administrables (sección 7 del plan de mejora).
 
     Antes de esto, /api/promociones/* (promociones_route.py) NO era una

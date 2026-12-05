@@ -34,10 +34,36 @@ import urllib.error
 import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from app.core.config import settings
+from app.services.marca import obtener_marca, url_absoluta
 
 logger = logging.getLogger(__name__)
+
+
+def _enlace(base_url: str | None, ruta: str, **params) -> str:
+    """Enlace absoluto del correo al sitio de la agencia. Sin `base_url`, la
+    URL del sitio de la marca vigente (dominio propio, subdominio o
+    FRONTEND_URL?agencia=slug, ver app/services/urls_agencia.py) y, sin
+    ella, FRONTEND_URL. Los parámetros de la base (p. ej. ?agencia=) se
+    conservan después de los de la ruta."""
+    base = base_url or obtener_marca().url_sitio or os.getenv("FRONTEND_URL", "http://localhost:5173")
+    partes = urlsplit(base)
+    raiz = (
+        f"{partes.scheme}://{partes.netloc}{partes.path}".rstrip("/")
+        if partes.scheme
+        else base.split("?")[0].rstrip("/")
+    )
+    consulta = {**params, **dict(parse_qsl(partes.query))}
+    return f"{raiz}{ruta}" + (f"?{urlencode(consulta)}" if consulta else "")
+
+
+def _remitente(nombre: str | None = None) -> str:
+    """Nombre visible del remitente: el de la marca vigente (la agencia, o
+    AlikTours en los correos de la plataforma), no un MAIL_FROM_NAME fijo."""
+    return (nombre or obtener_marca().nombre or settings.MAIL_FROM_NAME).strip()
 
 
 def _ocultar_correo(email: str) -> str:
@@ -47,7 +73,7 @@ def _ocultar_correo(email: str) -> str:
     return f"{usuario[:2]}***@{dominio}" if dominio else "***"
 
 
-# Paleta de marca Alik Tours (la misma que --primary/--gold en theme.css,
+# Paleta de marca por defecto (la misma que --primary/--gold en theme.css,
 # ver comentario "BRAND (GRANATE AGENCIA)") -- se repite como literales
 # hex en vez de variables CSS porque los clientes de correo (Gmail,
 # Outlook, Apple Mail...) no soportan `var(--x)` de forma confiable.
@@ -122,7 +148,7 @@ def _enviar_via_brevo_api(email: str, subject: str, body: str, html_body: str | 
     soporte un tipo de cuerpo).
     """
     payload = {
-        "sender": {"name": settings.MAIL_FROM_NAME, "email": settings.MAIL_FROM},
+        "sender": {"name": _remitente(), "email": settings.MAIL_FROM},
         "to": [{"email": email}],
         "subject": subject,
     }
@@ -189,7 +215,7 @@ async def send_email(email: str, subject: str, body: str, html_body: str | None 
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
-        msg["From"] = f"{settings.MAIL_FROM_NAME} <{settings.MAIL_FROM}>"
+        msg["From"] = formataddr((_remitente(), settings.MAIL_FROM))
         msg["To"] = email
 
         # Siempre adjuntar texto plano primero (fallback)
@@ -232,7 +258,7 @@ def _email_shell(subject: str, preheader: str, content_html: str) -> str:
     cada función de este archivo traía su propia plantilla suelta
     (Arial genérico, colores random como azul #007bff o verde #28a745
     sin relación con la marca), y solo send_verification_email tenía la
-    identidad visual real de Alik Tours. Ahora todas comparten esta
+    identidad visual real de la marca. Ahora todas comparten esta
     misma "cáscara", así que un cambio de marca futuro se hace en un
     solo lugar.
 
@@ -240,6 +266,20 @@ def _email_shell(subject: str, preheader: str, content_html: str) -> str:
     resumen junto al asunto en la bandeja de entrada, antes de abrir el
     correo -- no reemplaza el asunto, lo complementa.
     """
+    m = obtener_marca()
+    logo = url_absoluta(m.logo_url)
+    if logo:
+        logo_html = (
+            f'<img src="{html.escape(logo, quote=True)}" width="44" height="44" alt="{m.nombre_html}" '
+            'style="display:block; width:44px; height:44px; border-radius:22px; background-color:#ffffff;">'
+        )
+    else:
+        logo_html = f"""<table role="presentation" width="44" height="44" cellpadding="0" cellspacing="0" border="0" style="width:44px; height:44px; background-color:{_GOLD}; border-radius:12px;">
+                      <tr>
+                        <td align="center" valign="middle" style="font-family:Georgia,'Times New Roman',serif; font-size:20px; font-weight:700; color:#2e2611; line-height:44px;">{html.escape(m.inicial)}</td>
+                      </tr>
+                    </table>"""
+    lema = html.escape(m.eslogan) if m.eslogan else "Agencia de viajes y turismo"
     return f"""
 <!DOCTYPE html>
 <html lang="es">
@@ -265,15 +305,11 @@ def _email_shell(subject: str, preheader: str, content_html: str) -> str:
               <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td style="padding-right:14px;" valign="middle">
-                    <table role="presentation" width="44" height="44" cellpadding="0" cellspacing="0" border="0" style="width:44px; height:44px; background-color:{_GOLD}; border-radius:12px;">
-                      <tr>
-                        <td align="center" valign="middle" style="font-family:Georgia,'Times New Roman',serif; font-size:20px; font-weight:700; color:#2e2611; line-height:44px;">A</td>
-                      </tr>
-                    </table>
+{logo_html}
                   </td>
                   <td valign="middle" align="left">
-                    <div style="font-family:Georgia,'Times New Roman',serif; font-size:24px; font-weight:700; color:#ffffff; letter-spacing:-0.3px; line-height:1.1;">Alik Tours</div>
-                    <div style="font-family:Helvetica,Arial,sans-serif; font-size:10px; font-weight:600; color:#e7b9c5; letter-spacing:1.5px; text-transform:uppercase; margin-top:4px;">Agencia de viajes y turismo</div>
+                    <div style="font-family:Georgia,'Times New Roman',serif; font-size:24px; font-weight:700; color:#ffffff; letter-spacing:-0.3px; line-height:1.1;">{m.nombre_html}</div>
+                    <div style="font-family:Helvetica,Arial,sans-serif; font-size:10px; font-weight:600; color:#e7b9c5; letter-spacing:1.5px; text-transform:uppercase; margin-top:4px;">{lema}</div>
                   </td>
                 </tr>
               </table>
@@ -292,7 +328,7 @@ def _email_shell(subject: str, preheader: str, content_html: str) -> str:
           <tr>
             <td style="background-color:{_CARD_ALT_BG}; padding:24px 40px; text-align:center;">
               <p style="margin:0; font-family:Helvetica,Arial,sans-serif; font-size:12px; color:{_FOOTER_TEXT};">
-                Con cariño, el equipo de <strong style="color:{_GARNET};">Alik Tours</strong> ✈️
+                Con cariño, el equipo de <strong style="color:{_GARNET};">{m.nombre_html}</strong> ✈️
               </p>
             </td>
           </tr>
@@ -324,25 +360,26 @@ def _boton(texto: str, link: str) -> str:
 async def send_welcome_email(
     email: str,
     name: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
     """
     Envía un email de bienvenida a un nuevo usuario.
     """
-    subject = "¡Bienvenido a Alik Tours!"
+    m = obtener_marca()
+    subject = f"¡Bienvenido a {m.nombre}!"
     nombre_seguro = html.escape(name) if name else ""
 
     body = f"""
 Hola {name},
 
-¡Bienvenido a Alik Tours! Tu cuenta ha sido creada exitosamente.
+¡Bienvenido a {m.nombre}! Tu cuenta ha sido creada exitosamente.
 
 Ya puedes explorar destinos, armar tu itinerario y reservar hoteles y paquetes desde tu cuenta.
 
-Ingresa aquí: {base_url}/login
+Ingresa aquí: {_enlace(base_url, "/login")}
 
 Saludos,
-El equipo de Alik Tours
+El equipo de {m.nombre}
     """.strip()
 
     content_html = f"""
@@ -350,9 +387,9 @@ El equipo de Alik Tours
                 ¡Bienvenido a bordo, {nombre_seguro}! 🎉
               </h1>
               <p style="margin:0 0 24px 0; font-size:15px; line-height:1.6; color:{_BODY_TEXT};">
-                Tu cuenta en <strong style="color:{_GARNET};">Alik Tours</strong> ya está lista. Desde ahora puedes explorar destinos, armar tu itinerario y reservar hoteles y paquetes en minutos.
+                Tu cuenta en <strong style="color:{_GARNET};">{m.nombre_html}</strong> ya está lista. Desde ahora puedes explorar destinos, armar tu itinerario y reservar hoteles y paquetes en minutos.
               </p>
-{_boton("Iniciar sesión", f"{base_url}/login")}
+{_boton("Iniciar sesión", _enlace(base_url, "/login"))}
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr><td style="border-top:1px solid #f0e5e8; padding-top:20px;">
                   <p style="margin:0; font-size:13px; line-height:1.6; color:{_MUTED};">
@@ -363,7 +400,7 @@ El equipo de Alik Tours
     """.strip()
 
     html_body = _email_shell(
-        subject, "Tu cuenta en Alik Tours ya está lista. Empieza a explorar destinos.", content_html
+        subject, f"Tu cuenta en {m.nombre_html} ya está lista. Empieza a explorar destinos.", content_html
     )
 
     return await send_email(email, subject, body, html_body)
@@ -372,13 +409,13 @@ El equipo de Alik Tours
 async def send_verification_email(
     email: str,
     verification_token: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
     username: str | None = None,
     codigo: str | None = None,
 ) -> bool:
     """
     Envía el correo de verificación de registro con la identidad visual de
-    Alik Tours (granate + dorado, la misma paleta que --primary/--gold en
+    la agencia (granate + dorado, la misma paleta que --primary/--gold en
     theme.css) en vez de la plantilla generica de Arial + boton azul que
     traia antes. `username` es opcional (compatibilidad hacia atras con
     quien ya llamaba esta funcion sin ese dato) -- sin el, el saludo
@@ -391,7 +428,8 @@ async def send_verification_email(
     reenvío que por algún motivo no genere código) -- sin él, el correo
     queda igual que antes, solo con el botón/enlace.
     """
-    verification_link = f"{base_url}/verify?token={verification_token}"
+    m = obtener_marca()
+    verification_link = _enlace(base_url, "/verify", token=verification_token)
     # Texto plano: el username tal cual (no es HTML, no hace falta escapar
     # nada ahí, y escaparlo solo ensuciaría el correo con "&lt;...&gt;"
     # literal si alguien puso caracteres raros en su nombre de usuario).
@@ -401,7 +439,7 @@ async def send_verification_email(
     nombre_seguro = html.escape(username) if username else None
     saludo_nombre_html = f", {nombre_seguro}" if nombre_seguro else ""
 
-    subject = "Confirma tu correo para activar tu cuenta - Alik Tours"
+    subject = f"Confirma tu correo para activar tu cuenta - {m.nombre}"
 
     codigo_texto_plano = (
         f"""
@@ -418,7 +456,7 @@ Ese código vence en 15 minutos.
     body = f"""
 Hola{saludo_nombre_texto},
 
-¡Gracias por crear tu cuenta en Alik Tours! Solo falta un paso: confirma
+¡Gracias por crear tu cuenta en {m.nombre}! Solo falta un paso: confirma
 tu correo electrónico para activarla del todo.
 
 Verifica tu correo aquí:
@@ -428,7 +466,7 @@ Este enlace expira en 24 horas. Si tú no creaste esta cuenta, puedes
 ignorar este mensaje con tranquilidad.
 
 Saludos,
-El equipo de Alik Tours
+El equipo de {m.nombre}
     """.strip()
 
     codigo_html = (
@@ -454,7 +492,7 @@ El equipo de Alik Tours
                 Ya casi estás dentro
               </h1>
               <p style="margin:0 0 20px 0; font-size:15px; line-height:1.6; color:{_BODY_TEXT};">
-                Hola{saludo_nombre_html}, gracias por crear tu cuenta en <strong style="color:{_GARNET};">Alik Tours</strong>. Solo falta un paso: confirma tu correo para activarla y empezar a reservar tus próximos viajes.
+                Hola{saludo_nombre_html}, gracias por crear tu cuenta en <strong style="color:{_GARNET};">{m.nombre_html}</strong>. Solo falta un paso: confirma tu correo para activarla y empezar a reservar tus próximos viajes.
               </p>
 {_boton("Verificar mi correo", verification_link)}
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
@@ -483,7 +521,7 @@ El equipo de Alik Tours
 
     html_body = _email_shell(
         subject,
-        "Confirma tu correo para activar tu cuenta en Alik Tours. El enlace expira en 24 horas.",
+        f"Confirma tu correo para activar tu cuenta en {m.nombre_html}. El enlace expira en 24 horas.",
         content_html,
     )
 
@@ -493,10 +531,11 @@ El equipo de Alik Tours
 async def send_password_reset_email(
     email: str,
     reset_token: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
-    reset_link = f"{base_url}/reset-password?token={reset_token}"
-    subject = "Restablecer contraseña - Alik Tours"
+    m = obtener_marca()
+    reset_link = _enlace(base_url, "/reset-password", token=reset_token)
+    subject = f"Restablecer contraseña - {m.nombre}"
     body = f"""
 Haz clic en el siguiente enlace para crear una nueva contraseña:
 {reset_link}
@@ -505,7 +544,7 @@ Este enlace expira en 24 horas. Si tú no solicitaste este cambio, ignora
 este correo -- tu contraseña actual sigue funcionando sin cambios.
 
 Saludos,
-El equipo de Alik Tours
+El equipo de {m.nombre}
     """.strip()
 
     content_html = f"""
@@ -513,7 +552,7 @@ El equipo de Alik Tours
                 Restablece tu contraseña
               </h1>
               <p style="margin:0 0 24px 0; font-size:15px; line-height:1.6; color:{_BODY_TEXT};">
-                Recibimos una solicitud para restablecer la contraseña de tu cuenta en <strong style="color:{_GARNET};">Alik Tours</strong>. Haz clic en el botón para crear una nueva.
+                Recibimos una solicitud para restablecer la contraseña de tu cuenta en <strong style="color:{_GARNET};">{m.nombre_html}</strong>. Haz clic en el botón para crear una nueva.
               </p>
 {_boton("Crear nueva contraseña", reset_link)}
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
@@ -540,7 +579,7 @@ El equipo de Alik Tours
 
     html_body = _email_shell(
         subject,
-        "Restablece tu contraseña de Alik Tours. Este enlace expira en 24 horas.",
+        f"Restablece tu contraseña de {m.nombre_html}. Este enlace expira en 24 horas.",
         content_html,
     )
 
@@ -555,12 +594,13 @@ async def send_reservation_confirmation(
     check_out: str,
     total_price: float,
     guest_name: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
     """
     Envía confirmación de reserva.
     """
-    subject = f"Confirmación de Reserva #{reservation_id} - Alik Tours"
+    m = obtener_marca()
+    subject = f"Confirmación de Reserva #{reservation_id} - {m.nombre}"
     nombre_seguro = html.escape(guest_name) if guest_name else ""
     hotel_seguro = html.escape(hotel_name) if hotel_name else ""
 
@@ -576,10 +616,10 @@ Detalles:
 - Check-out: {check_out}
 - Total: ${total_price:,.2f}
 
-Gracias por elegir Alik Tours.
+Gracias por elegir {m.nombre}.
 
 Saludos,
-El equipo de Alik Tours
+El equipo de {m.nombre}
     """.strip()
 
     content_html = f"""
@@ -587,7 +627,7 @@ El equipo de Alik Tours
                 ¡Tu reserva está confirmada! 🎉
               </h1>
               <p style="margin:0 0 20px 0; font-size:15px; line-height:1.6; color:{_BODY_TEXT};">
-                Hola <strong>{nombre_seguro}</strong>, gracias por reservar con <strong style="color:{_GARNET};">Alik Tours</strong>. Aquí está el resumen de tu viaje:
+                Hola <strong>{nombre_seguro}</strong>, gracias por reservar con <strong style="color:{_GARNET};">{m.nombre_html}</strong>. Aquí está el resumen de tu viaje:
               </p>
 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0; border:1px solid #f0e5e8; border-radius:10px; overflow:hidden;">
@@ -617,11 +657,11 @@ El equipo de Alik Tours
                   </td>
                 </tr>
               </table>
-{_boton("Ver mi reserva", f"{base_url}/profile")}
+{_boton("Ver mi reserva", _enlace(base_url, "/profile"))}
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr><td style="border-top:1px solid #f0e5e8; padding-top:20px;">
                   <p style="margin:0; font-size:12px; line-height:1.6; color:{_MUTED_LIGHT};">
-                    Gracias por elegir Alik Tours para tu próxima aventura. ¡Buen viaje! ✈️
+                    Gracias por elegir {m.nombre_html} para tu próxima aventura. ¡Buen viaje! ✈️
                   </p>
                 </td></tr>
               </table>
@@ -629,7 +669,7 @@ El equipo de Alik Tours
 
     html_body = _email_shell(
         subject,
-        f"Tu reserva #{reservation_id} en {hotel_name or 'Alik Tours'} está confirmada.",
+        f"Tu reserva #{reservation_id} en {html.escape(hotel_name or m.nombre)} está confirmada.",
         content_html,
     )
 
@@ -642,7 +682,8 @@ async def send_cancellation_email(
     """
     Envía confirmación de cancelación de reserva.
     """
-    subject = f"Cancelación de Reserva #{reservation_id} - Alik Tours"
+    m = obtener_marca()
+    subject = f"Cancelación de Reserva #{reservation_id} - {m.nombre}"
     nombre_seguro = html.escape(guest_name) if guest_name else ""
 
     refund_text = f"\nReembolso: ${refund_amount:,.2f}" if refund_amount else ""
@@ -656,7 +697,7 @@ Tu reserva #{reservation_id} ha sido cancelada.
 Si tienes dudas, contacta a nuestro equipo.
 
 Saludos,
-El equipo de Alik Tours
+El equipo de {m.nombre}
     """.strip()
 
     refund_html = (
@@ -700,7 +741,7 @@ El equipo de Alik Tours
               </table>
     """.strip()
 
-    html_body = _email_shell(subject, f"Tu reserva #{reservation_id} en Alik Tours fue cancelada.", content_html)
+    html_body = _email_shell(subject, f"Tu reserva #{reservation_id} en {m.nombre_html} fue cancelada.", content_html)
 
     return await send_email(email, subject, body, html_body)
 
@@ -710,6 +751,7 @@ async def send_contact_email(nombre: str, correo: str, asunto: str, mensaje: str
     Reenvía un mensaje del formulario de contacto a la bandeja de soporte
     y envía una confirmación de recibido al remitente.
     """
+    m = obtener_marca()
     nombre_seguro = html.escape(nombre) if nombre else ""
     correo_seguro = html.escape(correo) if correo else ""
     asunto_seguro = html.escape(asunto) if asunto else ""
@@ -769,14 +811,14 @@ Mensaje:
     await send_email(settings.MAIL_FROM, subject_interno, body_interno, html_interno)
 
     # 2) Confirmación automática al usuario
-    subject_confirmacion = "Recibimos tu mensaje - Alik Tours"
+    subject_confirmacion = f"Recibimos tu mensaje - {m.nombre}"
     body_confirmacion = f"""
 Hola {nombre},
 
 Gracias por escribirnos. Hemos recibido tu mensaje sobre "{asunto}" y un asesor te responderá a este correo en menos de 2 horas hábiles.
 
 Saludos,
-El equipo de Alik Tours
+El equipo de {m.nombre}
     """.strip()
 
     content_confirmacion = f"""
@@ -789,7 +831,7 @@ El equipo de Alik Tours
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
                 <tr>
                   <td style="background-color:{_WARNING_BG}; border-radius:8px; padding:10px 14px;">
-                    <span style="font-family:Helvetica,Arial,sans-serif; font-size:13px; color:{_WARNING_TEXT};">🕑 Un asesor de Alik Tours te responderá a este correo en menos de 2 horas hábiles.</span>
+                    <span style="font-family:Helvetica,Arial,sans-serif; font-size:13px; color:{_WARNING_TEXT};">🕑 Un asesor de {m.nombre_html} te responderá a este correo en menos de 2 horas hábiles.</span>
                   </td>
                 </tr>
               </table>
@@ -828,7 +870,7 @@ async def send_pqr_email(
     tono: str = "info",
     datos: list[tuple[str, str]] | None = None,
     nota: str | None = None,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
     """Correo de una PQR (acuse, mensaje, solicitud de información, prórroga
     o respuesta) con la misma marca que el resto de correos.
@@ -839,6 +881,7 @@ async def send_pqr_email(
     - `nota`: texto pequeño al final (por ejemplo, el aviso de la SIC).
     Todo el texto se escapa: viene de lo que escriben cliente y asesor.
     """
+    m = obtener_marca()
     e = html.escape
     colores = {
         "info": (_CARD_ALT_BG, _GARNET),
@@ -877,9 +920,9 @@ async def send_pqr_email(
               </table>
               {caja}
               {cuerpo}
-              {_boton("Ver mi solicitud", f"{base_url}/profile?tab=pqr")}
+              {_boton("Ver mi solicitud", _enlace(base_url, "/profile", tab="pqr"))}
               {pie}
-              <p style="margin:0; font-size:12px; color:{_MUTED_LIGHT};">Plazos y reglas en {e(base_url)}/pqr</p>"""
+              <p style="margin:0; font-size:12px; color:{_MUTED_LIGHT};">Plazos y reglas en {e(_enlace(base_url, "/pqr"))}</p>"""
     texto_plano = "\n\n".join(
         [
             saludo,
@@ -887,9 +930,9 @@ async def send_pqr_email(
             *(f"{k}: {v}" for k, v in filas),
             *([f"{destacado[0]}: {destacado[1]}"] if destacado else []),
             *parrafos,
-            f"Ver tu solicitud: {base_url}/profile?tab=pqr",
+            f"Ver tu solicitud: {_enlace(base_url, '/profile', tab='pqr')}",
             *([nota] if nota else []),
-            "El equipo de Alik Tours",
+            f"El equipo de {m.nombre}",
         ]
     )
     html_body = _email_shell(e(asunto_correo), e(f"{radicado} · {titulo}"), content_html)

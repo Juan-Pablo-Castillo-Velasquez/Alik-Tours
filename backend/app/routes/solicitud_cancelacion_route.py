@@ -2,8 +2,9 @@
 
 import asyncio
 import contextlib
+import html
 import logging
-import threading
+import threading  # noqa: F401 - las pruebas sustituyen threading.Thread (ver marca.en_hilo)
 from datetime import UTC
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -23,7 +24,9 @@ from app.schemas.solicitud_cancelacion_schema import (
     SolicitudCancelacionResolve,
     SolicitudCancelacionResponse,
 )
+from app.services import marca as marca_svc
 from app.services.ciclo_pago import cancelar_reserva
+from app.services.marca import obtener_marca
 from app.services.notificacion_service import crear_notificacion, get_actividad_cliente
 
 router = APIRouter(prefix="/api", tags=["Solicitudes de cancelación"])
@@ -31,7 +34,9 @@ router = APIRouter(prefix="/api", tags=["Solicitudes de cancelación"])
 logger = logging.getLogger(__name__)
 
 
-def _enviar_cancelacion_en_hilo(email: str | None, reserva_id: int, guest_name: str) -> None:
+def _enviar_cancelacion_en_hilo(
+    email: str | None, reserva_id: int, guest_name: str, marca_reserva: marca_svc.Marca | None = None
+) -> None:
     """
     Envia la confirmacion de cancelacion (Fase 2 del plan de mejora) en un
     hilo aparte, best-effort — mismo patron que
@@ -56,7 +61,7 @@ def _enviar_cancelacion_en_hilo(email: str | None, reserva_id: int, guest_name: 
         except Exception as e:
             logger.error(f"No se pudo enviar el correo de cancelacion de la reserva #{reserva_id}: {e}")
 
-    threading.Thread(target=_run, daemon=True).start()
+    marca_svc.en_hilo(_run, marca=marca_reserva)
 
 
 @router.post(
@@ -126,21 +131,22 @@ async def crear_solicitud_cancelacion(
     # terminaba siendo el correo del asesor, no el del cliente afectado.
     cliente_email = reserva.cliente.correo_electronico if reserva.cliente else None
     if cliente_email:
-        with contextlib.suppress(Exception):
+        marca = obtener_marca(db)
+        with contextlib.suppress(Exception), marca_svc.usar_marca(marca):
             await send_email(
                 email=cliente_email,
-                subject=f"Recibimos tu solicitud de cancelación - Reserva #{reserva_id} - Alik Tours",
+                subject=f"Recibimos tu solicitud de cancelación - Reserva #{reserva_id} - {marca.nombre}",
                 body=(
                     f"Hola,\n\nRecibimos tu solicitud de cancelación para la reserva #{reserva_id}.\n"
                     f"Motivo: {data.motivo}\n\n"
                     "Un asesor la revisará y te avisaremos por este medio con la resolución.\n\n"
-                    "Saludos,\nEl equipo de Alik Tours"
+                    f"Saludos,\nEl equipo de {marca.nombre}"
                 ),
                 html_body=(
                     f"<p>Hola,</p><p>Recibimos tu solicitud de cancelación para la reserva "
-                    f"<strong>#{reserva_id}</strong>.</p><p>Motivo: <strong>{data.motivo}</strong></p>"
+                    f"<strong>#{reserva_id}</strong>.</p><p>Motivo: <strong>{html.escape(data.motivo)}</strong></p>"
                     "<p>Un asesor la revisará y te avisaremos por este medio con la resolución.</p>"
-                    "<p>Saludos,<br>El equipo de Alik Tours</p>"
+                    f"<p>Saludos,<br>El equipo de {marca.nombre_html}</p>"
                 ),
             )
 
@@ -303,6 +309,7 @@ def admin_resolver_solicitud(
             email=cliente.correo if cliente else None,
             reserva_id=reserva_recien_cancelada.id_reserva,
             guest_name=f"{cliente.nombre} {cliente.apellido}".strip() if cliente else "Cliente",
+            marca_reserva=marca_svc.marca_de_objeto(reserva_recien_cancelada),
         )
 
     return solicitud

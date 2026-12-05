@@ -100,6 +100,10 @@ RATE_LIMIT_RULES: list[tuple[str, re.Pattern, str, int, int]] = [
     # Telemetría IoT: un dispositivo manda una lectura cada pocos segundos;
     # más de 2 por segundo desde la misma IP es un error o un abuso.
     ("POST", re.compile(r"^/api/iot/lecturas$"), "/iot-lecturas", 120, 60),
+    # Alta pública de agencias (SaaS): 5 por hora por IP; la verificación de
+    # subdominio en vivo se consulta mientras se escribe.
+    ("POST", re.compile(r"^/api/registro-agencia/?$"), "/registro-agencia", 5, 3600),
+    ("GET", re.compile(r"^/api/registro-agencia/slug-disponible$"), "/slug-disponible", 60, 60),
 ]
 
 
@@ -115,7 +119,7 @@ _METODOS_ESCRITURA = {"POST", "PUT", "PATCH", "DELETE"}
 # "identidad") en ráfagas y con reintentos; un 429 haría que Stripe los
 # reintente durante días. Los protege la firma y el límite de tamaño del
 # cuerpo (ver pago_pasarela_route.py), no el límite de envíos.
-RUTAS_SIN_LIMITE = frozenset({"/api/pagos/webhook/stripe"})
+RUTAS_SIN_LIMITE = frozenset({"/api/pagos/webhook/stripe", "/api/plataforma/webhook/stripe"})
 
 
 def _rate_limit_base_config_for(path: str, method: str = "POST"):

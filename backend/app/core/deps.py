@@ -12,8 +12,15 @@ aquí — ver Fase 0 del plan de mejora (docs/referencia-tecnica/).
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session, object_session
 
+from app.core.agencia import MENSAJE_OTRA_AGENCIA, TODAS_LAS_AGENCIAS, usuario_pertenece_a_agencia
 from app.core.database import get_db
-from app.core.security import _roles_vigentes, decode_access_token, get_user_from_token
+from app.core.security import (
+    _estado_vigente,
+    _roles_vigentes,
+    decode_access_token,
+    get_user_from_token,
+    token_de_otra_agencia,
+)
 from app.models.auth_model import Permiso, Rol, RolPermiso
 from app.models.user_model import Usuario
 
@@ -35,9 +42,16 @@ def get_current_usuario(
     if user_id is None:
         raise HTTPException(status_code=401, detail="Token expirado o inválido")
 
-    usuario = db.query(Usuario).filter(Usuario.id_usuario == user_id).first()
+    # Sin el filtro de agencia: la cuenta puede ser de plataforma (sin
+    # agencia) o de otra agencia, y ese caso merece un 403 claro.
+    usuario = db.query(Usuario).execution_options(**TODAS_LAS_AGENCIAS).filter(Usuario.id_usuario == user_id).first()
     if not usuario:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    payload = decode_access_token(parts[1]) or {}
+    estado = _estado_vigente(db, user_id)
+    roles = estado[1] if estado else []
+    if token_de_otra_agencia(payload) or not usuario_pertenece_a_agencia(usuario.id_agencia, roles):
+        raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
 
     # Antes esto no se revisaba aquí: un admin podía desactivar una cuenta
     # (activo=False, PUT /api/usuarios/{id}) y el JWT ya emitido seguía
@@ -97,6 +111,8 @@ def _roles_de_token(authorization: str | None, db: Session | None) -> list[str]:
     payload = decode_access_token(parts[1])
     if not payload:
         return []
+    if token_de_otra_agencia(payload):
+        return []
     if db is None:
         return list(payload.get("roles") or [])
     try:
@@ -112,14 +128,15 @@ def usuario_es_admin(authorization: str | None, db: Session | None = None) -> bo
     """Mismo chequeo que require_admin (security.py) pero sin lanzar
     excepción — para combinarlo con un chequeo de propiedad ('el dueño del
     recurso O un admin'), en vez de exigir solo una de las dos cosas."""
-    return "admin" in _roles_de_token(authorization, db)
+    roles = _roles_de_token(authorization, db)
+    return "admin" in roles or "superadmin" in roles
 
 
 def usuario_es_staff(authorization: str | None, db: Session | None = None) -> bool:
     """Igual que usuario_es_admin, pero también deja pasar a "empleado"
     (asesor). Pasar `db` en todo lo que escribe (reservas, pagos, vínculos)."""
     roles = _roles_de_token(authorization, db)
-    return "admin" in roles or "empleado" in roles
+    return bool({"admin", "empleado", "superadmin"} & set(roles))
 
 
 def exigir_propietario_o_admin(
@@ -140,7 +157,7 @@ def exigir_propietario_o_admin(
         # (a alguien le pudieron quitar el rol después de emitir el token).
         sesion = object_session(current_user)
         estado = _roles_vigentes(sesion, current_user.id_usuario) if sesion is not None else None
-        if estado and estado[0] and {"admin", "empleado"} & set(estado[1]):
+        if estado and estado[0] and {"admin", "empleado", "superadmin"} & set(estado[1]):
             return
     raise HTTPException(status_code=403, detail="No tienes permiso para acceder a estos datos")
 
@@ -187,15 +204,19 @@ def require_permission(*claves: str):
         except (TypeError, ValueError):
             raise HTTPException(status_code=401, detail="Token inválido") from None
 
+        if token_de_otra_agencia(payload):
+            raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
         # Roles y estado de la cuenta según la BD AHORA, no según el token
         # (que pudo emitirse antes de quitar un rol o desactivar la cuenta).
-        estado = _roles_vigentes(db, user_id)
+        estado = _estado_vigente(db, user_id)
         if estado is None:
             raise HTTPException(status_code=401, detail="Usuario no encontrado")
-        activo, roles = estado
+        activo, roles, id_agencia = estado
+        if not usuario_pertenece_a_agencia(id_agencia, roles):
+            raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
         if not activo:
             raise HTTPException(status_code=403, detail="Esta cuenta está desactivada. Contacta al administrador.")
-        if "admin" in roles:
+        if "admin" in roles or "superadmin" in roles:
             return user_id
 
         if roles and claves:

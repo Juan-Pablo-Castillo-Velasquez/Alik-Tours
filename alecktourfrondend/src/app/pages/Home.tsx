@@ -6,6 +6,7 @@ import RenderSecciones from "../components/sitio/RenderSecciones";
 import { useSitio } from "../context/SitioContext";
 import { usePaginaInicio } from "../hooks/usePaginaInicio";
 import { useSeoMeta } from "../hooks/useSeoMeta";
+import { esquemaAgencia, esquemaSitioWeb } from "../utils/seo";
 
 // El inicio se arma con las secciones que el admin ordena, oculta o agrega
 // en el panel ("Sitio web" > Páginas > Inicio). Mientras carga, o si el API
@@ -21,6 +22,8 @@ export default function Home() {
       descripcion ||
       `${sitio.nombre_comercial}, agencia de viajes en Colombia${rnt}: paquetes nacionales e internacionales, hoteles y viajes a tu medida con asesoría humana y pago por abonos.`,
     path: "/",
+    // Agencia (TravelAgency) y sitio web con los datos de /api/sitio, no fijos.
+    jsonLd: [esquemaAgencia(sitio), esquemaSitioWeb(sitio)],
   });
 
   return (

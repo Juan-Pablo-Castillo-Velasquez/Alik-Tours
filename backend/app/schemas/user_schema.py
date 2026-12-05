@@ -54,6 +54,9 @@ class UsuarioResponse(BaseModel):
     id_empleado: int | None = None
     verificado: bool = False
     activo: bool = True
+    # Nombre registrado (perfil de cliente/empleado o contacto del alta de la
+    # agencia) para saludar; None si no hay. Ver auth_service.nombre_visible.
+    nombre: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
 

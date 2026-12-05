@@ -2,8 +2,13 @@
 // aparecía escrito de cuatro formas distintas (AlekTours, AlecTours,
 // Alik tours, Alik Tours) y cada componente dibujaba su propio "logo"
 // con un ícono de avión -- todo lo visible ahora sale de aquí.
+// Nombre por defecto del build: VITE_NOMBRE_SITIO (por defecto "Alik Tours").
+// En ejecución manda lo que el admin guarda en "Sitio web" (SitioContext);
+// este valor solo se ve antes de que responda /api/sitio la primera vez.
+const NOMBRE_BUILD = (import.meta.env.VITE_NOMBRE_SITIO as string | undefined)?.trim() || "Alik Tours";
+
 export const BRAND = {
-  name: "Alik Tours",
+  name: NOMBRE_BUILD,
   slogan: "Viajar Para Vivir",
   // Registro Nacional de Turismo (publicado por la agencia en su perfil
   // oficial de Instagram).

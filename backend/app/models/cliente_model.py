@@ -1,18 +1,24 @@
-from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Column, Date, ForeignKey, Integer, String
+from sqlalchemy import ARRAY, TIMESTAMP, Boolean, Column, Date, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.models.agencia_model import DeAgencia
 
 
-class Cliente(Base):
+class Cliente(DeAgencia, Base):
     __tablename__ = "clientes"
+    # Cédula y correo únicos dentro de cada agencia.
+    __table_args__ = (
+        UniqueConstraint("id_agencia", "cedula", name="uq_clientes_agencia_cedula"),
+        UniqueConstraint("id_agencia", "correo", name="uq_clientes_agencia_correo"),
+    )
 
     id_cliente = Column(Integer, primary_key=True, index=True)
     nombre = Column(String(100), nullable=False)
     apellido = Column(String(100), nullable=False)
-    cedula = Column(String(20), unique=True, nullable=False)
-    correo = Column(String(100), unique=True)
+    cedula = Column(String(20), nullable=False)
+    correo = Column(String(100))
     celular = Column(String(20))
     direccion = Column(String(255))
     # Formato colombiano real de dirección ("Calle 45 #12-34", validado en
@@ -42,14 +48,18 @@ class Cliente(Base):
         return self.usuario.foto_perfil if self.usuario else None
 
 
-class Empleado(Base):
+class Empleado(DeAgencia, Base):
     __tablename__ = "empleados"
+    __table_args__ = (
+        UniqueConstraint("id_agencia", "cedula", name="uq_empleados_agencia_cedula"),
+        UniqueConstraint("id_agencia", "correo_electronico", name="uq_empleados_agencia_correo"),
+    )
 
     id_empleado = Column(Integer, primary_key=True, index=True)
     nombre = Column(String(100), nullable=False)
     apellido = Column(String(100), nullable=False)
-    cedula = Column(String(20), unique=True, nullable=False)
-    correo_electronico = Column(String(100), unique=True)
+    cedula = Column(String(20), nullable=False)
+    correo_electronico = Column(String(100))
     celular = Column(String(20))
     direccion = Column(String(255))
     ciudad = Column(String(100))
@@ -71,7 +81,7 @@ class Empleado(Base):
         return self.usuario.foto_perfil if self.usuario else None
 
 
-class PreferenciaCliente(Base):
+class PreferenciaCliente(DeAgencia, Base):
     __tablename__ = "preferencias_cliente"
 
     id_preferencia = Column(Integer, primary_key=True, index=True)

@@ -1,4 +1,5 @@
 # Importar todos los modelos aquí para asegurar que SQLAlchemy los registre
+from app.models.agencia_model import Agencia
 from app.models.auth_model import Permiso, RecuperacionPassword, Rol, RolPermiso, SesionUsuario, UsuarioRol
 from app.models.banner_model import Banner
 from app.models.cliente_model import Cliente, Empleado, PreferenciaCliente
@@ -41,7 +42,16 @@ from app.models.reserva_model import (
     ViajeroReserva,
 )
 from app.models.servicio_model import CategoriaServicio, Destino, Proveedor, Servicio, ServicioProveedor
-from app.models.sitio_model import Pagina, Seccion, SitioConfig
+from app.models.sitio_model import Medio, Pagina, PaginaRedireccion, PaginaVersion, Seccion, SitioConfig, SitioMenu
+from app.models.suscripcion_model import (
+    AuditoriaPlataforma,
+    ConfiguracionPlataforma,
+    EventoStripeBilling,
+    PagoSuscripcion,
+    Plan,
+    SesionSoporte,
+    Suscripcion,
+)
 from app.models.tema_model import Tema
 from app.models.user_model import Usuario
 from app.models.vuelo_model import OfertaVuelo, PaqueteVuelo
@@ -52,6 +62,7 @@ from app.models.vuelo_model import OfertaVuelo, PaqueteVuelo
 # hasta que alguna ruta los importaba: la suite de pruebas las creaba o no
 # según el ORDEN de los tests, y el autogenerate de Alembic no las veía.
 __all__ = [
+    "Agencia",
     "EventoPasarela",
     "Reembolso",
     "DispositivoIoT",
@@ -69,6 +80,10 @@ __all__ = [
     "SitioConfig",
     "Pagina",
     "Seccion",
+    "PaginaVersion",
+    "PaginaRedireccion",
+    "SitioMenu",
+    "Medio",
     "Usuario",
     "Cliente",
     "Empleado",
@@ -115,4 +130,11 @@ __all__ = [
     "ViajeroReserva",
     "Pqr",
     "PqrActuacion",
+    "Plan",
+    "Suscripcion",
+    "PagoSuscripcion",
+    "EventoStripeBilling",
+    "AuditoriaPlataforma",
+    "SesionSoporte",
+    "ConfiguracionPlataforma",
 ]

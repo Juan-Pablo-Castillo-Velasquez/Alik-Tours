@@ -18,7 +18,10 @@ import OtpCodeInput from "./ui/OtpCodeInput";
 import { useT } from "../i18n";
 import PanelMarcaAuth from "./auth/PanelMarcaAuth";
 import ModalBackdrop from "./ui/ModalBackdrop";
+import { propsDialogo, useDialogo } from "../hooks/useDialogo";
 import { DURACION, EASE_SUAVE } from "../utils/motion";
+import NombreAgencia from "./marca/NombreAgencia";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 interface RegisterModalProps {
     isOpen: boolean;
@@ -469,6 +472,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
             const tokens = await authService.verifyEmailCode(accountEmail, codigo);
             login(tokens.access_token, {
                 username: tokens.username ?? accountEmail,
+                nombre: tokens.nombre,
                 user_id: tokens.user_id,
                 id_cliente: tokens.id_cliente,
                 roles: tokens.roles ?? [],
@@ -476,7 +480,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                 verificado: tokens.verificado,
                 activo: tokens.activo,
             });
-            toast.success("¡Cuenta verificada! Bienvenido a Alik Tours.");
+            toast.success(`¡Cuenta verificada! Bienvenido a ${nombreSitio()}.`);
             cerrarTrasRegistro();
             navigate("/profile");
         } catch (err: any) {
@@ -514,6 +518,9 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
             : "border-border focus:border-primary focus:ring-4 focus:ring-primary/10"
         }`;
 
+    // Foco atrapado, Escape, foco de vuelta y scroll bloqueado (WCAG 2.1.2 / 2.4.3).
+    const refDialogo = useDialogo<HTMLDivElement>({ abierto: isOpen, onCerrar: handleClose });
+
     const stepVariants = {
         enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? 24 : -24 }),
         center: { opacity: 1, x: 0 },
@@ -534,9 +541,8 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                             exit={{ opacity: 0, scale: 0.96, y: 15 }}
                             transition={{ type: "spring", damping: 25, stiffness: 360 }}
                             onClick={(e) => e.stopPropagation()}
-                            role="dialog"
-                            aria-modal="true"
-                            aria-labelledby="registro-titulo"
+                            ref={refDialogo}
+                            {...propsDialogo("registro-titulo")}
                             className="relative my-8 grid w-full max-w-lg overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-2xl md:max-w-5xl md:grid-cols-[0.85fr_1.15fr]"
                         >
                             <PanelMarcaAuth variante="registro" />
@@ -562,9 +568,9 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                                             : <Plane className="w-6 h-6 text-primary-foreground transform -rotate-12 md:text-primary" />}
                                     </div>
                                     <div>
-                                        <p className="text-primary-foreground/70 text-[11px] font-bold tracking-widest uppercase md:text-primary">Alik Tours</p>
+                                        <p className="text-primary-foreground/70 text-[11px] font-bold tracking-widest uppercase md:text-primary"><NombreAgencia /></p>
                                         <AnimatePresence mode="wait">
-                                            <motion.h1
+                                            <motion.h2
                                                 id="registro-titulo"
                                                 key={step}
                                                 initial={{ opacity: 0, y: -6 }}
@@ -574,7 +580,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                                                 className="text-primary-foreground font-bold text-2xl tracking-tight leading-none mt-0.5 md:text-foreground"
                                             >
                                                 {t(STEP_COPY[step].title)}
-                                            </motion.h1>
+                                            </motion.h2>
                                         </AnimatePresence>
                                     </div>
                                 </div>
@@ -904,7 +910,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                                                             className="text-primary hover:underline font-bold transition-colors">
                                                             {t("registro.privacidad")}
                                                         </button>{" "}
-                                                        de Alik Tours
+                                                        de <NombreAgencia />
                                                     </span>
                                                 </label>
 

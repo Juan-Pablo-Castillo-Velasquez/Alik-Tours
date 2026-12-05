@@ -38,6 +38,7 @@ from app.schemas.hotel_schema import (
     TipoHabitacionCreate,
     TipoHabitacionResponse,
 )
+from app.services import limites
 from app.services.ciclo_pago import vencer_reservas_seguro
 
 router = APIRouter(prefix="/api/hoteles", tags=["Hoteles"])
@@ -306,6 +307,7 @@ def create_hotel(hotel: HotelCreate, db: Session = Depends(get_db), admin_id: in
     no se guarda nada -- nunca queda un hotel a medio crear. Antes las
     habitaciones solo se podían agregar una por una después de crear el
     hotel."""
+    limites.exigir_limite(db, "max_productos")
     datos = hotel.model_dump(exclude={"habitaciones", "servicios"})
     if datos.get("publicado") is None:
         datos.pop("publicado", None)  # por defecto: publicado

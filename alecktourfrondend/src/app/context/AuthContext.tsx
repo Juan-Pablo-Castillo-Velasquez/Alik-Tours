@@ -8,6 +8,8 @@ import {
 
 interface Usuario {
   username: string;
+  /** Nombre registrado (login, verificación o /usuarios/me), para saludar. */
+  nombre?: string | null;
   user_id?: number;
   id_cliente?: number;
   // Vinculo real con Empleado (Usuario.id_empleado, ver login_user en
@@ -35,6 +37,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isEmpleado: boolean;
+  /** Cuenta de la plataforma (SaaS): ve la consola y actúa como admin en cualquier agencia. */
+  isSuperadmin: boolean;
   authLoading: boolean; // ← nuevo: true mientras lee localStorage
 }
 
@@ -117,7 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem("id_cliente_pendiente");
   }
 
-  const isAdmin = usuario?.roles?.includes("admin") ?? false;
+  // El superadmin de la plataforma actúa como administrador en cualquier
+  // agencia (backend: security.py), así que también entra al panel completo.
+  const isSuperadmin = usuario?.roles?.includes("superadmin") ?? false;
+  const isAdmin = (usuario?.roles?.includes("admin") ?? false) || isSuperadmin;
   const isEmpleado = usuario?.roles?.includes("empleado") ?? false;
 
   return (
@@ -131,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!token,
         isAdmin,
         isEmpleado,
+        isSuperadmin,
         authLoading,
       }}
     >

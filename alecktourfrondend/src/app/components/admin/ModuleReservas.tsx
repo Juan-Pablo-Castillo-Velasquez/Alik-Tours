@@ -36,6 +36,7 @@ import BotonExportarCsv from "./ui/BotonExportarCsv";
 import DetalleComercialReserva from "./DetalleComercialReserva";
 import { EncabezadoOrdenable, type DireccionOrden } from "./ui/useOrden";
 import { abrirArchivoProtegido, apiFetch } from "../../api/v1/api";
+import { nombreSitio } from "../../context/sitioIdentidad";
 
 // ─── Extended types ────────────────────────────────────────────────────────────
 
@@ -637,7 +638,7 @@ function SidePanel({ reserva, cliente, empleado, paquete, pago, solicitudesReser
       <div className="mb-5 flex flex-wrap gap-2">
         {cliente?.celular && enlaceWhatsApp(cliente.celular) && (
           <a
-            href={enlaceWhatsApp(cliente.celular, `Hola ${cliente.nombre}, te escribimos de Alik Tours por tu reserva #${reserva.id_reserva}.`) ?? undefined}
+            href={enlaceWhatsApp(cliente.celular, `Hola ${cliente.nombre}, te escribimos de ${nombreSitio()} por tu reserva #${reserva.id_reserva}.`) ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#0E8043] px-3 py-2 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5"
@@ -651,7 +652,7 @@ function SidePanel({ reserva, cliente, empleado, paquete, pago, solicitudesReser
           </a>
         )}
         {cliente?.correo && (
-          <a href={`mailto:${cliente.correo}?subject=${encodeURIComponent(`Tu reserva #${reserva.id_reserva} en Alik Tours`)}`} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted">
+          <a href={`mailto:${cliente.correo}?subject=${encodeURIComponent(`Tu reserva #${reserva.id_reserva} en ${nombreSitio()}`)}`} className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-muted">
             <Mail className="h-3.5 w-3.5" /> Correo
           </a>
         )}
@@ -2058,7 +2059,7 @@ export default function ModuleReservas({
                       <div className="flex items-center justify-end gap-0.5">
                       {cl?.celular && enlaceWhatsApp(cl.celular) && (
                         <a
-                          href={enlaceWhatsApp(cl.celular, `Hola ${cl.nombre}, te escribimos de Alik Tours por tu reserva #${r.id_reserva}.`) ?? undefined}
+                          href={enlaceWhatsApp(cl.celular, `Hola ${cl.nombre}, te escribimos de ${nombreSitio()} por tu reserva #${r.id_reserva}.`) ?? undefined}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}

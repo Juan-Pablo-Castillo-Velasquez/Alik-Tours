@@ -1,5 +1,6 @@
 import { useT } from "../i18n";
 import BrandLogo from "./BrandLogo";
+import { etiquetaEnlace } from "./sitio/enlacesFijos";
 import { useSitio } from "../context/SitioContext";
 import { whatsappAgencia } from "../utils/whatsapp";
 import { Link } from "react-router";
@@ -8,13 +9,21 @@ import HalloweenAccentDiscreto from "./HalloweenAccentDiscreto";
 import MunecoNieve from "./temporada/MunecoNieve";
 import { BotonAnimacionTemporada, NieveFooter } from "./temporada/NieveFooter";
 import { useTema } from "../context/TemaContext";
+import { esAgenciaFundadora, useFuncionesAgencia, useModulosSitio } from "../hooks/useFuncionesAgencia";
+import { NOMBRE_PLATAFORMA } from "../content/plataforma";
 
 export default function Footer() {
   const t = useT();
   const { temaActivo } = useTema();
   const esHalloween = temaActivo?.clave === "halloween";
   // Identidad, redes y páginas del menú: módulo "Sitio web" del panel.
-  const { sitio, menu: paginasMenu } = useSitio();
+  const { sitio, menu: paginasMenu, menus } = useSitio();
+  // SaaS (docs/API-SAAS.md §2.3): marca de la plataforma y franja de prueba
+  // según el plan; los fundadores solo en el sitio de Alik Tours.
+  const funciones = useFuncionesAgencia();
+  const fundadora = esAgenciaFundadora(funciones);
+  // Vuelos, Comunidad y Corporativo solo si el plan de la agencia los incluye.
+  const modulos = useModulosSitio();
   const redes = [
     { nombre: "Instagram", url: sitio.instagram_url },
     { nombre: "Facebook", url: sitio.facebook_url },
@@ -23,15 +32,19 @@ export default function Footer() {
   ].filter((r): r is { nombre: string; url: string } => !!r.url);
 
   const footerLinks = {
-    empresa: [
-      { name: t("footer.inicio"), href: "/" },
-      { name: t("footer.vuelos"), href: "/vuelos" },
-      { name: t("footer.corporativos"), href: "/corporate" },
-      { name: t("footer.rewards"), href: "/benefits" },
-      { name: t("footer.comunidad"), href: "/comunidad" },
-      { name: t("footer.contacto"), href: "/contact" },
-      ...paginasMenu.map((p) => ({ name: p.titulo, href: `/p/${p.slug}` })),
-    ],
+    // Configurable en el panel ("Sitio web" > Menú); sin configurar, los de siempre.
+    empresa: (menus.pie
+      ? menus.pie.map((e) => ({ name: etiquetaEnlace(e, t), href: e.url }))
+      : [
+          { name: t("footer.inicio"), href: "/" },
+          { name: t("footer.vuelos"), href: "/vuelos" },
+          { name: t("footer.corporativos"), href: "/corporate" },
+          { name: t("footer.rewards", { agencia: sitio.nombre_comercial }), href: "/benefits" },
+          { name: t("footer.comunidad"), href: "/comunidad" },
+          { name: t("footer.contacto"), href: "/contact" },
+          ...paginasMenu.map((p) => ({ name: p.titulo, href: `/p/${p.slug}` })),
+        ]
+    ).filter((link) => modulos.rutaDisponible(link.href)),
     soporte: [
       { name: t("footer.comoReservar"), href: "/como-reservar" },
       { name: t("footer.faq"), href: "/faq" },
@@ -153,6 +166,16 @@ export default function Footer() {
           </div>
         </div>
 
+        {funciones?.sitio_en_prueba && (
+          <p
+            role="note"
+            className="mb-6 rounded-xl border border-white/20 px-4 py-2 text-center text-sm font-semibold"
+            style={{ color: "rgba(243,228,232,0.85)" }}
+          >
+            Sitio en periodo de prueba
+          </p>
+        )}
+
         <hr className="footer-divider mb-8" />
 
         {/* Bottom Bar */}
@@ -163,7 +186,15 @@ export default function Footer() {
           >
             © {currentYear} {sitio.nombre_comercial}. Todos los derechos reservados.
             {sitio.rnt ? ` · RNT ${sitio.rnt}` : ""}
-            <span className="block mt-1">{t("footer.fundadores")}</span>
+            {fundadora && <span className="block mt-1">{t("footer.fundadores")}</span>}
+            {funciones?.mostrar_marca_plataforma && (
+              <span className="block mt-1">
+                Hecho con{" "}
+                <Link to="/para-agencias" className="footer-link underline">
+                  {NOMBRE_PLATAFORMA}
+                </Link>
+              </span>
+            )}
           </p>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
             <BotonAnimacionTemporada />

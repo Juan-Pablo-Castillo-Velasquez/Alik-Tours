@@ -13,6 +13,7 @@ from app.models.resena_model import Resena
 from app.models.reserva_model import Reserva
 from app.models.user_model import Usuario
 from app.repositories.resena_repository import ResenaRepository
+from app.services.marca import obtener_marca
 from app.services.notificacion_service import crear_notificacion
 
 router = APIRouter(prefix="/api/resenas", tags=["Reseñas"])
@@ -92,7 +93,8 @@ def _inicial_apellido(cliente) -> str:
 def _shape_resena(r: Resena) -> dict:
     """Formato compartido por /destacadas y el listado paginado: lo que
     consume directamente el frontend (tarjetas de testimonios)."""
-    nombre = f"{r.cliente.nombre} {_inicial_apellido(r.cliente)}".strip() if r.cliente else "Viajero Alik Tours"
+    marca = obtener_marca().nombre
+    nombre = f"{r.cliente.nombre} {_inicial_apellido(r.cliente)}".strip() if r.cliente else f"Viajero {marca}"
     return {
         "id": r.id_resena,
         "name": nombre,
@@ -103,12 +105,12 @@ def _shape_resena(r: Resena) -> dict:
         ),
         "quote": r.comentario,
         "rating": r.calificacion,
-        "trip": r.hotel.nombre_hotel if r.hotel else "Alik Tours",
+        "trip": r.hotel.nombre_hotel if r.hotel else marca,
         "avatar": r.foto_url
         or _avatar_url(
             f"{r.cliente.nombre} {r.cliente.apellido}".strip()
             if r.cliente and r.cliente.apellido
-            else "Viajero Alik Tours"
+            else f"Viajero {marca}"
         ),
         "fecha": r.fecha_creacion.isoformat() if r.fecha_creacion else None,
         "editada": r.fecha_edicion is not None,
@@ -125,7 +127,9 @@ def _ahora() -> datetime:
 def _response(r: Resena, nombre_cliente: str | None = None) -> ResenaResponse:
     if nombre_cliente is None:
         nombre_cliente = (
-            f"{r.cliente.nombre} {_inicial_apellido(r.cliente)}".strip() if r.cliente else "Viajero Alik Tours"
+            f"{r.cliente.nombre} {_inicial_apellido(r.cliente)}".strip()
+            if r.cliente
+            else f"Viajero {obtener_marca().nombre}"
         )
     return ResenaResponse(
         id_resena=r.id_resena,
@@ -299,7 +303,7 @@ def admin_responder_resena(
         crear_notificacion(
             db,
             tipo="resena",
-            titulo="Alik Tours respondió tu reseña",
+            titulo=f"{obtener_marca(db).nombre} respondió tu reseña",
             mensaje=data.respuesta[:160],
             id_referencia=r.id_resena,
             id_cliente=r.id_cliente,

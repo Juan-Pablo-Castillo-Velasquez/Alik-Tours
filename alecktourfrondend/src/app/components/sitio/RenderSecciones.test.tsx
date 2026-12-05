@@ -48,13 +48,13 @@ describe("RenderSecciones", () => {
     expect(pintadas()).toEqual(["inicio_hero"]);
   });
 
-  it("con el registro real pinta las secciones genéricas", () => {
+  it("con el registro real pinta las secciones genéricas (se cargan diferidas)", async () => {
     render(
       <MemoryRouter>
         <RenderSecciones secciones={[sec(1, "texto", 0, true, { titulo: "Quiénes somos", parrafos: ["Hola"] })]} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { name: "Quiénes somos" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Quiénes somos" })).toBeInTheDocument();
   });
 });
 

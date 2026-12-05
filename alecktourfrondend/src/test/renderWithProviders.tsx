@@ -12,6 +12,7 @@ export interface SesionDePrueba {
   username?: string;
   id_cliente?: number;
   roles?: string[];
+  nombre?: string | null;
 }
 
 interface Opciones extends Omit<RenderOptions, "wrapper"> {

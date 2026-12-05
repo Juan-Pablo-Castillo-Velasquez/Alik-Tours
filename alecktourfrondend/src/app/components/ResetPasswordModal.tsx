@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { authService } from "../services/auth.service";
 import ModalBackdrop from "./ui/ModalBackdrop";
+import { propsDialogo, useDialogo } from "../hooks/useDialogo";
 
 interface ResetPasswordModalProps {
     isOpen: boolean;
@@ -59,6 +60,9 @@ export default function ResetPasswordModal({ isOpen, onClose, token }: ResetPass
         }
     }
 
+    // Mientras se muestra el éxito (y redirige) no se cierra con Escape.
+    const refDialogo = useDialogo<HTMLDivElement>({ abierto: isOpen, onCerrar: handleClose, cerrarConEscape: !msg });
+
     return (
         <AnimatePresence>
             {isOpen && (
@@ -69,6 +73,8 @@ export default function ResetPasswordModal({ isOpen, onClose, token }: ResetPass
                         exit={{ opacity: 0, scale: 0.92, y: 24 }}
                         transition={{ type: "spring", damping: 22, stiffness: 300 }}
                         onClick={(e) => e.stopPropagation()}
+                        ref={refDialogo}
+                        {...propsDialogo("reset-titulo")}
                         className="relative w-full max-w-md bg-card text-card-foreground border border-border rounded-3xl shadow-2xl p-8"
                     >
                         {!msg && (
@@ -76,16 +82,16 @@ export default function ResetPasswordModal({ isOpen, onClose, token }: ResetPass
                                 onClick={handleClose}
                                 className="absolute top-5 right-5 p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors"
                             >
-                                <X className="w-5 h-5" />
+                                <X className="w-5 h-5" aria-hidden />
                             </button>
                         )}
 
                         {msg ? (
-                            <div className="text-center py-4">
+                            <div className="text-center py-4" role="status">
                                 <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <CheckCircle className="w-8 h-8 text-green-600" />
+                                    <CheckCircle className="w-8 h-8 text-green-600" aria-hidden />
                                 </div>
-                                <h2 className="text-xl font-bold text-foreground mb-1">¡Contraseña actualizada!</h2>
+                                <h2 id="reset-titulo" className="text-xl font-bold text-foreground mb-1">¡Contraseña actualizada!</h2>
                                 <p className="text-muted-foreground text-sm">{msg}</p>
                                 <p className="text-xs text-muted-foreground mt-3">Redirigiendo...</p>
                             </div>
@@ -93,22 +99,24 @@ export default function ResetPasswordModal({ isOpen, onClose, token }: ResetPass
                             <>
                                 <div className="mb-6">
                                     <div className="w-12 h-12 bg-gold/15 rounded-xl flex items-center justify-center mb-4">
-                                        <Lock className="w-6 h-6 text-gold" />
+                                        <Lock className="w-6 h-6 text-gold" aria-hidden />
                                     </div>
-                                    <h1 className="text-2xl font-bold text-foreground mb-1">Nueva contraseña</h1>
+                                    <h2 id="reset-titulo" className="text-2xl font-bold text-foreground mb-1">Nueva contraseña</h2>
                                     <p className="text-muted-foreground text-sm">Ingresa tu nueva contraseña para continuar.</p>
                                 </div>
 
                                 {error && (
-                                    <div className="bg-destructive/10 border border-destructive/20 text-destructive rounded-xl p-3 text-sm mb-4">
+                                    <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive rounded-xl p-3 text-sm mb-4">
                                         {error}
                                     </div>
                                 )}
 
                                 <div className="space-y-4 mb-6">
                                     <div>
-                                        <label className="block text-xs text-muted-foreground mb-1">Nueva contraseña</label>
+                                        <label htmlFor="reset-password" className="block text-xs text-muted-foreground mb-1">Nueva contraseña</label>
                                         <input maxLength={72}
+                                            id="reset-password"
+                                            autoComplete="new-password"
                                             type="password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
@@ -118,8 +126,10 @@ export default function ResetPasswordModal({ isOpen, onClose, token }: ResetPass
                                         />
                                     </div>
                                     <div>
-                                        <label className="block text-xs text-muted-foreground mb-1">Confirmar contraseña</label>
+                                        <label htmlFor="reset-confirmar" className="block text-xs text-muted-foreground mb-1">Confirmar contraseña</label>
                                         <input maxLength={72}
+                                            id="reset-confirmar"
+                                            autoComplete="new-password"
                                             type="password"
                                             value={confirm}
                                             onChange={(e) => setConfirm(e.target.value)}

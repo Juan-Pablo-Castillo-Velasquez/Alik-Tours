@@ -11,6 +11,8 @@ import { useCotizacion } from "../hooks/useCotizacion";
 import { useSeoMeta } from "../hooks/useSeoMeta";
 import { ETIQUETA_CLASE, ETIQUETA_TIPO_SERVICIO, ETIQUETA_TRAYECTO, hora, OfertaVuelo, rutaOferta, vueloService } from "../services/vuelo.service";
 import { fechaVuelo, pesosVuelo } from "./Vuelos";
+import NombreAgencia from "../components/marca/NombreAgencia";
+import { nombreSitio } from "../context/sitioIdentidad";
 
 const MapaRuta = lazy(() => import("../components/vuelos/MapaRuta"));
 
@@ -75,7 +77,7 @@ export default function VueloDetalle() {
 
   useSeoMeta({
     title: o ? `Vuelo ${o.origen_ciudad} - ${o.destino_ciudad}` : "Vuelo",
-    description: o ? `${o.titulo}: ${rutaOferta(o)} desde ${pesosVuelo(o.precio_adulto)} por adulto.` : "Oferta aérea de Alik Tours",
+    description: o ? `${o.titulo}: ${rutaOferta(o)} desde ${pesosVuelo(o.precio_adulto)} por adulto.` : `Oferta aérea de ${nombreSitio()}`,
     path: `/vuelos/${id}`,
   });
 
@@ -187,7 +189,7 @@ export default function VueloDetalle() {
 
             <p className="flex items-start gap-2 rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              Oferta gestionada por Alik Tours con lo que confirmó la aerolínea; no es disponibilidad en tiempo real. Los requisitos de viaje (documentos, visas) dependen de tu destino: confírmalos con las autoridades correspondientes.
+              Oferta gestionada por <NombreAgencia /> con lo que confirmó la aerolínea; no es disponibilidad en tiempo real. Los requisitos de viaje (documentos, visas) dependen de tu destino: confírmalos con las autoridades correspondientes.
             </p>
           </div>
 

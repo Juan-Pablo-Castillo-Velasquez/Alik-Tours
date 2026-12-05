@@ -59,13 +59,12 @@ def decode_access_token(token: str) -> dict | None:
     return payload
 
 
-def _roles_vigentes(db, user_id: int) -> tuple[bool, list[str]] | None:
-    """(activo, roles) del usuario leídos de la base de datos en este
-    momento: si a alguien le quitan el rol de admin o desactivan su cuenta,
-    deja de tener acceso en la siguiente petición, no cuando expire su token."""
+def _estado_vigente(db, user_id: int) -> tuple[bool, list[str], int | None] | None:
+    """(activo, roles, id_agencia) del usuario leídos de la base de datos en
+    este momento. Consulta de texto: NO pasa por el filtro de agencia."""
     from sqlalchemy import text
 
-    fila = db.execute(text("SELECT activo FROM usuarios WHERE id_usuario = :uid"), {"uid": user_id}).first()
+    fila = db.execute(text("SELECT activo, id_agencia FROM usuarios WHERE id_usuario = :uid"), {"uid": user_id}).first()
     if fila is None:
         return None
     roles = [
@@ -79,7 +78,38 @@ def _roles_vigentes(db, user_id: int) -> tuple[bool, list[str]] | None:
         ).all()
     ]
     # NULL (cuentas antiguas) cuenta como activa; SQLite devuelve 0/1.
-    return (True if fila[0] is None else bool(fila[0])), roles
+    return (True if fila[0] is None else bool(fila[0])), roles, fila[1]
+
+
+def _roles_vigentes(db, user_id: int) -> tuple[bool, list[str]] | None:
+    """(activo, roles) del usuario leídos de la base de datos en este
+    momento: si a alguien le quitan el rol de admin o desactivan su cuenta,
+    deja de tener acceso en la siguiente petición, no cuando expire su token.
+
+    Multi-agencia: una cuenta de OTRA agencia cuenta como inexistente (None)
+    aquí; quien necesite distinguir ese caso usa _estado_vigente."""
+    from app.core.agencia import usuario_pertenece_a_agencia
+
+    estado = _estado_vigente(db, user_id)
+    if estado is None:
+        return None
+    activo, roles, id_agencia = estado
+    if not usuario_pertenece_a_agencia(id_agencia, roles):
+        return None
+    return activo, roles
+
+
+def token_de_otra_agencia(payload: dict) -> bool:
+    """El token dice ser de una agencia distinta a la de la petición (y no
+    es de un superadmin). Los tokens anteriores a multi-agencia no traen la
+    agencia: para esos decide la base de datos."""
+    from app.core.agencia import id_agencia_actual
+
+    agencia_token = payload.get("agencia")
+    actual = id_agencia_actual()
+    if agencia_token is None or actual is None or "superadmin" in (payload.get("roles") or []):
+        return False
+    return agencia_token != actual
 
 
 def _exigir_rol(db, authorization: str | None, roles_validos: set[str], mensaje: str) -> int:
@@ -97,12 +127,20 @@ def _exigir_rol(db, authorization: str | None, roles_validos: set[str], mensaje:
     except (TypeError, ValueError):
         raise HTTPException(status_code=401, detail="Token inválido") from None
 
+    from app.core.agencia import MENSAJE_OTRA_AGENCIA, usuario_pertenece_a_agencia
+
+    # El superadmin (plataforma) actúa como administrador en cualquier agencia.
+    roles_validos = roles_validos | {"superadmin"}
+    if token_de_otra_agencia(payload):
+        raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
     if not roles_validos & set(payload.get("roles") or []):
         raise HTTPException(status_code=403, detail=mensaje)
-    estado = _roles_vigentes(db, user_id)
+    estado = _estado_vigente(db, user_id)
     if estado is None:
         raise HTTPException(status_code=401, detail="Usuario no encontrado")
-    activo, roles = estado
+    activo, roles, id_agencia = estado
+    if not usuario_pertenece_a_agencia(id_agencia, roles):
+        raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
     if not activo:
         raise HTTPException(status_code=403, detail="Esta cuenta está desactivada. Contacta al administrador.")
     if not roles_validos & set(roles):
@@ -130,7 +168,7 @@ def get_user_from_token(token: str) -> int | None:
         return None
 
 
-def generate_token_pair(user_id: int, roles: list[str] | None = None) -> dict:
+def generate_token_pair(user_id: int, roles: list[str] | None = None, id_agencia: int | None = None) -> dict:
     """
     Genera access + refresh token.
     Ahora incluye los roles en el payload del JWT.
@@ -150,11 +188,15 @@ def generate_token_pair(user_id: int, roles: list[str] | None = None) -> dict:
         "sub": str(user_id),
         "roles": roles,  # ← nuevo campo
     }
+    # Multi-agencia: el token lleva la agencia de la cuenta y no sirve en
+    # otra (ver token_de_otra_agencia). Las cuentas de plataforma no llevan.
+    if id_agencia is not None:
+        payload["agencia"] = id_agencia
     access_token = create_access_token(data=payload)
     # El refresh token también lleva los roles, para que al renovar una
     # sesión de admin (que decodifica el claim `roles` del JWT) no se
     # pierda el privilegio (Fase H-02 del plan de mejora).
-    refresh_token = create_refresh_token(data={"sub": str(user_id), "roles": roles})
+    refresh_token = create_refresh_token(data=payload)
 
     return {
         "access_token": access_token,
@@ -163,8 +205,24 @@ def generate_token_pair(user_id: int, roles: list[str] | None = None) -> dict:
     }
 
 
+def _agencia_para_token() -> dict:
+    """Los enlaces de correo (verificación, recuperación) llevan la agencia
+    donde se pidieron: el mismo correo puede tener cuenta en otra agencia."""
+    from app.core.agencia import id_agencia_actual
+
+    actual = id_agencia_actual()
+    return {} if actual is None else {"agencia": actual}
+
+
+def _enlace_de_otra_agencia(payload: dict) -> bool:
+    from app.core.agencia import id_agencia_actual
+
+    actual = id_agencia_actual()
+    return payload.get("agencia") is not None and actual is not None and payload["agencia"] != actual
+
+
 def create_verification_token(email: str) -> str:
-    to_encode = {"email": email, "type": "verification"}
+    to_encode = {"email": email, "type": "verification", **_agencia_para_token()}
     expire = datetime.now(UTC) + timedelta(hours=24)
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -173,7 +231,7 @@ def create_verification_token(email: str) -> str:
 def verify_verification_token(token: str) -> str | None:
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        if payload.get("type") != "verification":
+        if payload.get("type") != "verification" or _enlace_de_otra_agencia(payload):
             return None
         return payload.get("email")
     except JWTError:
@@ -198,6 +256,7 @@ def create_password_reset_token(email: str, password_hash: str) -> str:
         "type": "password_reset",
         "pwd": _huella_password(password_hash),
         "exp": datetime.now(UTC) + timedelta(hours=1),
+        **_agencia_para_token(),
     }
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
@@ -210,7 +269,7 @@ def verify_password_reset_token(token: str, password_hash_actual_de) -> str | No
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
     except JWTError:
         return None
-    if payload.get("type") != "password_reset":
+    if payload.get("type") != "password_reset" or _enlace_de_otra_agencia(payload):
         return None
     email = payload.get("email")
     hash_actual = password_hash_actual_de(email)
