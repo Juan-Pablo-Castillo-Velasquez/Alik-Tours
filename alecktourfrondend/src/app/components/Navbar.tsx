@@ -3,6 +3,7 @@ import BotonWhatsApp from "./BotonWhatsApp";
 import GuirnaldaLuces from "./temporada/GuirnaldaLuces";
 import BrandLogo from "./BrandLogo";
 import { useSitio } from "../context/SitioContext";
+import { useModulosSitio } from "../hooks/useFuncionesAgencia";
 import { whatsappAgencia } from "../utils/whatsapp";
 import {
   Building2,
@@ -44,6 +45,8 @@ export default function Navbar() {
   const t = useT();
   // Nombre y páginas del menú configurables en el panel ("Sitio web").
   const { sitio, menu: paginasMenu, menus } = useSitio();
+  // Vuelos, Comunidad y Corporativo solo si el plan de la agencia los incluye.
+  const modulos = useModulosSitio();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showOffersMenu, setShowOffersMenu] = useState(false);
   const [showBenefitsMenu, setShowBenefitsMenu] = useState(false);
@@ -371,7 +374,8 @@ export default function Navbar() {
               </Link>
 
               {/* VUELOS — ofertas aéreas que vende la agencia */}
-              <Link
+              {modulos.incluye("vuelos") && (
+<Link
                 to="/vuelos"
                 aria-current={isActivePath("/vuelos") ? "page" : undefined}
                 className={`
@@ -391,9 +395,11 @@ export default function Navbar() {
                   className={`absolute bottom-1 left-3 right-3 h-[2px] bg-primary rounded-full transition-transform origin-left ${isActivePath("/vuelos") ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
                 />
               </Link>
+)}
 
               {/* COMUNIDAD — videos de la agencia y experiencias de viajeros */}
-              <Link
+              {modulos.incluye("comunidad") && (
+<Link
                 to="/comunidad"
                 aria-current={isActivePath("/comunidad") ? "page" : undefined}
                 className={`
@@ -413,6 +419,7 @@ export default function Navbar() {
                   className={`absolute bottom-1 left-3 right-3 h-[2px] bg-primary rounded-full transition-transform origin-left ${isActivePath("/comunidad") ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
                 />
               </Link>
+)}
 
               {/* PAQUETES - CTA COMERCIAL */}
               <Link
@@ -520,7 +527,8 @@ export default function Navbar() {
                         </div>
                       </Link>
 
-                      <Link
+                      {modulos.incluye("corporativo") && (
+<Link
                         to="/corporate"
                         className="
                           flex items-center gap-3
@@ -543,6 +551,7 @@ export default function Navbar() {
                           </span>
                         </div>
                       </Link>
+)}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -617,7 +626,7 @@ export default function Navbar() {
                       {/* Menú «Más» configurado en el panel ("Sitio web" > Menú); sin
                           configurar, los enlaces de siempre y las páginas marcadas "en el menú". */}
                       {menus.principal ? (
-                        menus.principal.map((enlace) => (
+                        menus.principal.filter((enlace) => modulos.rutaDisponible(enlace.url)).map((enlace) => (
                           <Link
                             key={enlace.url}
                             to={enlace.url}
@@ -941,7 +950,8 @@ export default function Navbar() {
                     {t("nav.hoteles")}
                   </Link>
 
-                  <Link
+                  {modulos.incluye("vuelos") && (
+<Link
                     to="/vuelos"
                     className="
                       flex items-center gap-3
@@ -957,6 +967,7 @@ export default function Navbar() {
                     <Plane className="w-4 h-4 text-primary" />
                     {t("nav.vuelos")}
                   </Link>
+)}
 
                   <Link
                     to="/benefits"
@@ -1009,7 +1020,8 @@ export default function Navbar() {
                     {t("nav.comoReservar")}
                   </Link>
 
-                  <Link
+                  {modulos.incluye("comunidad") && (
+<Link
                     to="/comunidad"
                     className="
                       flex items-center gap-3
@@ -1025,6 +1037,7 @@ export default function Navbar() {
                     <Users className="w-4 h-4 text-primary" />
                     {t("nav.comunidad")}
                   </Link>
+)}
 
                   <Link
                     to="/contact"
@@ -1044,7 +1057,7 @@ export default function Navbar() {
                   </Link>
 
                   {(menus.principal ?? paginasMenu.map((p) => ({ etiqueta: p.titulo, url: `/p/${p.slug}`, clave: null })))
-                    .filter((enlace) => !RUTAS_MENU_MOVIL.has(enlace.url))
+                    .filter((enlace) => !RUTAS_MENU_MOVIL.has(enlace.url) && modulos.rutaDisponible(enlace.url))
                     .map((enlace) => (
                       <Link
                         key={enlace.url}

@@ -9,7 +9,7 @@ import HalloweenAccentDiscreto from "./HalloweenAccentDiscreto";
 import MunecoNieve from "./temporada/MunecoNieve";
 import { BotonAnimacionTemporada, NieveFooter } from "./temporada/NieveFooter";
 import { useTema } from "../context/TemaContext";
-import { esAgenciaFundadora, useFuncionesAgencia } from "../hooks/useFuncionesAgencia";
+import { esAgenciaFundadora, useFuncionesAgencia, useModulosSitio } from "../hooks/useFuncionesAgencia";
 import { NOMBRE_PLATAFORMA } from "../content/plataforma";
 
 export default function Footer() {
@@ -22,6 +22,8 @@ export default function Footer() {
   // según el plan; los fundadores solo en el sitio de Alik Tours.
   const funciones = useFuncionesAgencia();
   const fundadora = esAgenciaFundadora(funciones);
+  // Vuelos, Comunidad y Corporativo solo si el plan de la agencia los incluye.
+  const modulos = useModulosSitio();
   const redes = [
     { nombre: "Instagram", url: sitio.instagram_url },
     { nombre: "Facebook", url: sitio.facebook_url },
@@ -31,7 +33,7 @@ export default function Footer() {
 
   const footerLinks = {
     // Configurable en el panel ("Sitio web" > Menú); sin configurar, los de siempre.
-    empresa: menus.pie
+    empresa: (menus.pie
       ? menus.pie.map((e) => ({ name: etiquetaEnlace(e, t), href: e.url }))
       : [
           { name: t("footer.inicio"), href: "/" },
@@ -41,7 +43,8 @@ export default function Footer() {
           { name: t("footer.comunidad"), href: "/comunidad" },
           { name: t("footer.contacto"), href: "/contact" },
           ...paginasMenu.map((p) => ({ name: p.titulo, href: `/p/${p.slug}` })),
-        ],
+        ]
+    ).filter((link) => modulos.rutaDisponible(link.href)),
     soporte: [
       { name: t("footer.comoReservar"), href: "/como-reservar" },
       { name: t("footer.faq"), href: "/faq" },

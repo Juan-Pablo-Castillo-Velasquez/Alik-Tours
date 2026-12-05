@@ -3,6 +3,7 @@ import type { Seccion } from "../../services/sitio.service";
 import { enReposo } from "../../utils/cargaDiferida";
 import { SeccionContext } from "./contextoSeccion";
 import { clasesSeccion, esBloqueInicio, normalizarEstilo, varianteDe } from "./estiloSeccion";
+import { type ModuloSitio, useModulosSitio } from "../../hooks/useFuncionesAgencia";
 import { precargarSecciones, REGISTRO_SECCIONES, type RegistroSecciones } from "./registroSecciones";
 
 /** Lo que el editor visual necesita del lienzo (seleccionar e insertar). */
@@ -66,10 +67,25 @@ function SeccionEnvuelta({
   );
 }
 
+/** Módulo del plan del que depende una sección (vuelos, videos de la comunidad). */
+function moduloDeSeccion(s: Pick<Seccion, "tipo" | "datos">): ModuloSitio | null {
+  if (s.tipo === "inicio_ofertas_vuelos" || s.tipo === "inicio_banner_combo") return "vuelos";
+  if (s.tipo === "inicio_videos") return "comunidad";
+  if (s.tipo === "destacados" && s.datos?.fuente === "vuelos") return "vuelos";
+  return null;
+}
+
 /** Pinta las secciones visibles en su orden; un tipo desconocido se ignora. */
 export default function RenderSecciones({ secciones, registro = REGISTRO_SECCIONES, lienzo }: Props) {
   useEffect(() => enReposo(precargarSecciones, 2000), []);
-  const ordenadas = [...secciones].filter((s) => lienzo || s.visible).sort((a, b) => a.orden - b.orden);
+  const modulos = useModulosSitio();
+  // En el sitio público no se pintan las secciones de módulos que el plan no
+  // incluye (en el editor sí, para que el admin las vea y las pueda quitar).
+  const disponible = (s: Seccion) => {
+    const modulo = moduloDeSeccion(s);
+    return !modulo || modulos.incluye(modulo);
+  };
+  const ordenadas = [...secciones].filter((s) => lienzo || (s.visible && disponible(s))).sort((a, b) => a.orden - b.orden);
   const primeraVisible = ordenadas.find((s) => s.visible)?.id;
 
   if (!lienzo) {

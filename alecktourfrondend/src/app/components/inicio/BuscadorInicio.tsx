@@ -2,6 +2,7 @@ import { ArrowLeftRight, Building2, CalendarDays, MapPin, Package, Plane, PlaneL
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useReglasReserva } from "../../hooks/useReglasReserva";
+import { useModulosSitio } from "../../hooks/useFuncionesAgencia";
 import { hotelService, type DestinoReal } from "../../services/hotel.service";
 import { vueloService, type LugaresVuelo } from "../../services/vuelo.service";
 import CampoSugerencias from "../vuelos/CampoSugerencias";
@@ -48,7 +49,11 @@ function Boton({ children }: { children: ReactNode }) {
 export default function BuscadorInicio() {
   const navigate = useNavigate();
   const reglas = useReglasReserva();
-  const [modo, setModo] = useState<Modo>("vuelos");
+  // Sin el módulo de Vuelos en el plan, el buscador no ofrece la pestaña.
+  const conVuelos = useModulosSitio().incluye("vuelos");
+  const modos = conVuelos ? MODOS : MODOS.filter((m) => m.clave !== "vuelos");
+  const [modoElegido, setModo] = useState<Modo>("vuelos");
+  const modo: Modo = !conVuelos && modoElegido === "vuelos" ? "hoteles" : modoElegido;
 
   // Vuelos
   const [lugares, setLugares] = useState<LugaresVuelo | null>(null);
@@ -65,9 +70,11 @@ export default function BuscadorInicio() {
   const [huespedes, setHuespedes] = useState(2);
 
   useEffect(() => {
-    vueloService.lugares().then(setLugares).catch(() => setLugares(null));
     hotelService.getDestinosSugeridos("", 20).then(setCiudades).catch(() => setCiudades([]));
   }, []);
+  useEffect(() => {
+    if (conVuelos) vueloService.lugares().then(setLugares).catch(() => setLugares(null));
+  }, [conVuelos]);
 
   const sugerirOrigen = useCallback(
     (q: string) => sugerirLugares(q, lugares?.lugares ?? [], { rol: "origen", otroLado: destino, rutas: lugares?.rutas }),
@@ -122,7 +129,7 @@ export default function BuscadorInicio() {
   return (
     <div className="overflow-visible rounded-2xl bg-white text-[#2b1a1f] shadow-[0_24px_48px_-20px_rgba(20,6,10,0.55)]" style={{ colorScheme: "light" }}>
       <div role="tablist" aria-label="Qué quieres buscar" className="flex border-b border-[#eee5e8] px-2 sm:px-4">
-        {MODOS.map(({ clave, nombre, icono: Icono }) => {
+        {modos.map(({ clave, nombre, icono: Icono }) => {
           const activo = modo === clave;
           return (
             <button

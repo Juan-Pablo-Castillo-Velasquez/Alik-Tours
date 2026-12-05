@@ -5,3 +5,7 @@ no está disponible en este momento. Si tienes una reserva o un pago en curso, s
 ¿Administras esta agencia?|Do you manage this agency?
 Ir a Mi plan|Go to My plan
 Inicia sesión para reactivarla|Log in to reactivate it
+Esta sección no está disponible|This section is not available
+Lo que buscas no está disponible en este sitio. Te invitamos a conocer nuestros paquetes o a escribirnos: con gusto te ayudamos a planear tu viaje.|What you are looking for is not available on this site. Take a look at our packages or write to us: we will gladly help you plan your trip.
+Volver al inicio|Back to home
+Ver paquetes|See packages

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import BuscadorInicio from "./inicio/BuscadorInicio";
 import { vueloService } from "../services/vuelo.service";
+import { useModulosSitio } from "../hooks/useFuncionesAgencia";
 import { useTema } from "../context/TemaContext";
 import { useAccesibilidad } from "../context/AccesibilidadContext";
 import { enReposo } from "../utils/cargaDiferida";
@@ -76,13 +77,16 @@ export default function Hero() {
   }, [heroVideoUrl]);
 
   // Precio real del vuelo más barato publicado: gancho comercial del hero.
+  // Solo si el plan de la agencia incluye Vuelos.
+  const conVuelos = useModulosSitio().incluye("vuelos");
   const [vueloDesde, setVueloDesde] = useState<number | null>(null);
   useEffect(() => {
+    if (!conVuelos) return;
     vueloService
       .buscar({ orden: "precio", por_pagina: 1 })
       .then((r) => setVueloDesde(r.facetas?.mas_barato ?? r.items[0]?.precio_adulto ?? null))
       .catch(() => setVueloDesde(null));
-  }, []);
+  }, [conVuelos]);
 
   return (
     <section className="relative isolate z-20 bg-[#1d0b11]">
@@ -144,7 +148,7 @@ export default function Hero() {
             {t("hero.titulo1")} {t("hero.titulo2")} <span className="text-[#F3D77A]">{t("hero.titulo3")}</span>
           </h1>
           <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-white/85 sm:text-lg">{t("hero.sub")}</p>
-          {vueloDesde != null && (
+          {conVuelos && vueloDesde != null && (
             <Link
               to="/vuelos?orden=precio"
               className="group mt-6 inline-flex items-baseline gap-2 text-white"

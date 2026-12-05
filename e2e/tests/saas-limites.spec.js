@@ -79,16 +79,21 @@ test('el visitante del sitio de una agencia Inicial no ve avisos de "Mejorar pla
   }
 });
 
-test.fixme('el sitio público de una agencia Inicial no ofrece Vuelos ni Comunidad', async ({ page, request }) => {
-  // PENDIENTE (no arreglado en QA): el menú, el pie y el buscador del inicio
-  // del sitio público no leen /api/agencia/funciones; en plan Inicial siguen
-  // enlazando /vuelos y /comunidad y la página de vuelos le muestra al
-  // viajero "Tu plan Inicial no incluye el módulo de Vuelos" (captura
-  // /tmp/qa-saas/17-publico-plan-inicial-vuelos.jpg).
+test('el sitio público de una agencia Inicial no ofrece Vuelos, Comunidad ni Corporativo', async ({ page, request }) => {
+  // Hallazgo QA: el menú, el pie y el buscador del inicio no leían
+  // /api/agencia/funciones y la página de vuelos le hablaba al viajero del plan.
   const ag = await agenciaInicial(request);
   await page.goto(`/?agencia=${ag.slug}`);
+  await expect(page.getByRole('link', { name: 'Paquetes' }).first()).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await expect(page.getByRole('link', { name: 'Vuelos' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Comunidad' })).toHaveCount(0);
-  await page.goto(`/vuelos?agencia=${ag.slug}`);
-  await expect(page.getByText(/Tu plan .* no incluye/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Comunidad/ })).toHaveCount(0);
+  await expect(page.locator('a[href="/corporate"]')).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Vuelos' })).toHaveCount(0);
+  for (const ruta of ['/vuelos', '/comunidad', '/corporate']) {
+    await page.goto(`${ruta}?agencia=${ag.slug}`);
+    await expect(page.getByRole('heading', { name: 'Esta sección no está disponible' })).toBeVisible();
+    await expect(page.getByText(/Tu plan .* no incluye/)).toHaveCount(0);
+  }
+  await captura(page, '17-publico-plan-inicial-seccion-no-disponible');
 });

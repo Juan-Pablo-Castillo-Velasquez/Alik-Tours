@@ -1,4 +1,5 @@
 import { Clapperboard } from "lucide-react";
+import { useModulosSitio } from "../../hooks/useFuncionesAgencia";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useSitio } from "../../context/SitioContext";
@@ -31,7 +32,11 @@ export default function VideosPromocionales({ idPaquete, inicio, titulo, subtitu
   const puedeComentar = usePuedeComentar();
   const nombreSitio = useSitio().sitio.nombre_comercial;
 
+  // Sin el módulo de Comunidad en el plan, no se piden ni se muestran.
+  const conComunidad = useModulosSitio().incluye("comunidad");
+
   useEffect(() => {
+    if (!conComunidad) return;
     let vigente = true;
     comunidadService
       .getVideos({ idPaquete, inicio })
@@ -41,9 +46,9 @@ export default function VideosPromocionales({ idPaquete, inicio, titulo, subtitu
       vigente = false;
     };
     // isAuthenticated: al iniciar sesión se recargan para marcar "lo mío".
-  }, [idPaquete, inicio, max, isAuthenticated]);
+  }, [idPaquete, inicio, max, isAuthenticated, conComunidad]);
 
-  if (videos.length === 0) return null;
+  if (!conComunidad || videos.length === 0) return null;
 
   return (
     <section className="max-w-6xl mx-auto px-4 py-12" aria-labelledby="videos-promocionales">
