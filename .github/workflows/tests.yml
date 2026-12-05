@@ -188,6 +188,10 @@ jobs:
       # Las E2E pagan con PayPal/Nequi de prueba y esperan la aprobación
       # instantánea del modo simulado (en producción queda en false).
       PAGOS_SIMULADOS: "true"
+      # Cuenta de plataforma de las E2E del SaaS: el backend la crea al
+      # arrancar (app/services/superadmin_inicial.py). Solo existe en CI.
+      SUPERADMIN_CORREO: qa-superadmin@e2e.alektours.com
+      SUPERADMIN_PASSWORD: SuperQa2026!
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
