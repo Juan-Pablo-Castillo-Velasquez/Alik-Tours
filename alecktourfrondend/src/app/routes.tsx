@@ -4,7 +4,6 @@ import { LoginRedirect, RegisterRedirect } from "./components/AuthRedirects";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import RootLayout from "./layouts/RootLayout";
-import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 import ModuloRequerido from "./components/sitio/ModuloRequerido";
 
@@ -56,6 +55,7 @@ const PaginaVistaPrevia = lazy(() => import("./pages/PaginaVistaPrevia"));
 const LienzoEditor = lazy(() => import("./pages/LienzoEditor"));
 // Plataforma SaaS (venta, alta de agencias y legales del SaaS): identidad de
 // la plataforma, no de la agencia. "/" sigue siendo el inicio de la agencia.
+import Inicio, { AbrirDemo } from "./pages/Inicio";
 const ConsolaPlataforma = lazy(() => import("./pages/ConsolaPlataforma"));
 const ParaAgencias = lazy(() => import("./pages/ParaAgencias"));
 const RegistroAgencia = lazy(() => import("./pages/RegistroAgencia"));
@@ -82,7 +82,8 @@ export const router = createBrowserRouter([
     // desarrollo ("💿 Hey developer...") en producción.
     errorElement: <RouteErrorBoundary />,
     children: [
-      { path: "/", Component: Home },
+      { path: "/", Component: Inicio },
+      { path: "/demo", Component: AbrirDemo },
       { path: "/search", Component: SearchResults },
       { path: "/package/:id", Component: PackageDetail },
       { path: "/packages", Component: Packages },
