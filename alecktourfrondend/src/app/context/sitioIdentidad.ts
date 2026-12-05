@@ -1,3 +1,4 @@
+import { agenciaActual } from "../api/v1/agencia";
 import { BRAND } from "../config/brand";
 import { BASE_URL } from "../api/v1/api";
 import type { Sitio } from "../services/sitio.service";
@@ -26,6 +27,15 @@ export const SITIO_POR_DEFECTO: Sitio = {
 
 export const SITIO_CACHE_KEY = "alik:sitio";
 export const MENU_CACHE_KEY = "alik:paginas-menu";
+
+/** Clave del caché por agencia: con ?agencia=<slug> (soporte, pruebas) cada
+ *  agencia guarda su identidad aparte; antes una pestaña que pasaba de una
+ *  agencia a otra mostraba primero el logo y el nombre de la anterior.
+ *  Sin agencia explícita la clave es la de siempre. */
+export function claveCacheAgencia(base: string): string {
+  const slug = agenciaActual();
+  return slug ? `${base}:${slug}` : base;
+}
 
 export function leerGuardado<T>(clave: string): T | null {
   try {

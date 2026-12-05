@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { EnlaceMenu, MenusPublicos, Sitio, sitioService } from "../services/sitio.service";
 import {
-  aplicarSitio, guardar, leerGuardado, MENU_CACHE_KEY, normalizarSitio, obtenerSitio, SITIO_CACHE_KEY,
+  aplicarSitio, claveCacheAgencia, guardar, leerGuardado, MENU_CACHE_KEY, normalizarSitio, obtenerSitio, SITIO_CACHE_KEY,
 } from "./sitioIdentidad";
 
 // Identidad de la agencia editable desde el panel (módulo "Sitio web").
@@ -32,11 +32,11 @@ const SitioContext = createContext<SitioContextType | null>(null);
 
 export function SitioProvider({ children }: { children: ReactNode }) {
   const [sitio, setSitio] = useState<Sitio>(() => {
-    const inicial = normalizarSitio(leerGuardado<Sitio>(SITIO_CACHE_KEY));
+    const inicial = normalizarSitio(leerGuardado<Sitio>(claveCacheAgencia(SITIO_CACHE_KEY)));
     aplicarSitio(inicial);
     return inicial;
   });
-  const [menu, setMenu] = useState<EnlaceMenu[]>(() => leerGuardado<EnlaceMenu[]>(MENU_CACHE_KEY) ?? []);
+  const [menu, setMenu] = useState<EnlaceMenu[]>(() => leerGuardado<EnlaceMenu[]>(claveCacheAgencia(MENU_CACHE_KEY)) ?? []);
   const [menus, setMenus] = useState<MenusPublicos>(() => leerGuardado<MenusPublicos>(MENUS_CACHE_KEY) ?? SIN_MENUS);
 
   const refrescarSitio = useCallback(async () => {
@@ -49,11 +49,11 @@ export function SitioProvider({ children }: { children: ReactNode }) {
       const nuevo = normalizarSitio(resSitio.value);
       aplicarSitio(nuevo);
       setSitio(nuevo);
-      guardar(SITIO_CACHE_KEY, nuevo);
+      guardar(claveCacheAgencia(SITIO_CACHE_KEY), nuevo);
     }
     if (resMenu.status === "fulfilled" && Array.isArray(resMenu.value)) {
       setMenu(resMenu.value);
-      guardar(MENU_CACHE_KEY, resMenu.value);
+      guardar(claveCacheAgencia(MENU_CACHE_KEY), resMenu.value);
     }
     if (resMenus.status === "fulfilled" && resMenus.value && typeof resMenus.value === "object") {
       const valor = { principal: resMenus.value.principal ?? null, pie: resMenus.value.pie ?? null };
