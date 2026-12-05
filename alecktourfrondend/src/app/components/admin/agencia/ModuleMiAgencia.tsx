@@ -150,7 +150,7 @@ export default function ModuleMiAgencia({ onIr, seccionInicial = "marca" }: Prop
           <h2 className="flex items-center gap-2 text-2xl font-bold text-foreground">
             <Building2 className="h-6 w-6 text-primary" aria-hidden="true" /> Mi agencia
           </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Tu marca, tus datos y cómo te ven tus clientes. Los cambios se ven a la derecha antes de guardar.</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">Tu marca, tus datos y cómo te ven tus clientes. Los cambios se ven en la vista previa antes de guardar.</p>
         </div>
         <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-3.5" data-testid="medidor-perfil">
           <div className="flex items-baseline justify-between gap-2">
@@ -188,7 +188,7 @@ export default function ModuleMiAgencia({ onIr, seccionInicial = "marca" }: Prop
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[200px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)_340px]">
         {/* Navegación por secciones: columna en escritorio, carril en móvil */}
         <nav aria-label="Secciones de Mi agencia" className="lg:sticky lg:top-4 lg:self-start">
           <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
