@@ -10,6 +10,7 @@ import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import type { MiSuscripcion } from "../services/saas.service";
 import AdminDashboard from "./Admindashboard";
+import ConsolaPlataforma from "./ConsolaPlataforma";
 import { entrarModoSoporte, salirModoSoporte } from "../api/v1/soporte";
 
 vi.mock("../context/TemaContext", () => ({ useTema: () => ({ refrescarTemaActivo: async () => {} }) }));
@@ -55,14 +56,20 @@ describe("Panel con SaaS", () => {
     window.history.pushState({}, "", "/");
   });
 
-  it("el superadmin ve la consola y la abre con ?modulo=plataforma", async () => {
+  it("el superadmin tiene su propia consola (/consola), aparte del panel de las agencias", async () => {
     backend(null);
-    window.history.pushState({}, "", "/admin?modulo=plataforma");
-    renderWithProviders(<AdminDashboard />, { sesion: { username: "root", roles: ["superadmin"] }, ruta: "/admin?modulo=plataforma" });
+    renderWithProviders(<ConsolaPlataforma />, { sesion: { username: "root", roles: ["superadmin"] }, ruta: "/consola" });
     expect(await screen.findByRole("heading", { name: "Consola de la plataforma" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Consola de la plataforma/ })).toBeInTheDocument();
     expect(await screen.findByText("$ 881.500")).toBeInTheDocument();
-    window.history.pushState({}, "", "/");
+    // Sin los módulos de una agencia.
+    expect(screen.queryByRole("button", { name: /Mi agencia/ })).not.toBeInTheDocument();
+  });
+
+  it("el panel de una agencia nunca muestra la consola de la plataforma", async () => {
+    backend(suscripcion({ aviso: null }));
+    renderWithProviders(<AdminDashboard />, { sesion: { roles: ["admin"] }, ruta: "/admin?modulo=plataforma" });
+    await screen.findAllByRole("button", { name: /Mi agencia/ });
+    expect(screen.queryByRole("button", { name: /Consola de la plataforma/ })).not.toBeInTheDocument();
   });
 
   it("muestra el banner de prueba y oculta los módulos que el plan no incluye", async () => {

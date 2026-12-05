@@ -182,15 +182,16 @@ function PanelAdmin() {
   // agencia fundadora no); y los módulos que el plan no incluye.
   const conSuscripcion = !!suscripcion && !suscripcion.es_fundador;
   const modulosOcultos = [
-    ...(isSuperadmin ? [] : (["plataforma"] as Module[])),
+    // La consola de la plataforma vive aparte (/consola): nunca en el panel de una agencia.
+    "plataforma" as Module,
     ...(conSuscripcion ? [] : (["bienvenida", "suscripcion"] as Module[])),
     ...(modulosNoIncluidos(funciones) as Module[]),
   ];
   const bloqueada = estaBloqueada(suscripcion) && !isSuperadmin;
   useEffect(() => {
     // Se espera a tener la sesión cargada para no descartar ?modulo=plataforma antes de tiempo.
-    if (usuario && activeModule === "plataforma" && !isSuperadmin) setActiveModule("dashboard");
-  }, [activeModule, isSuperadmin, usuario]);
+    if (usuario && activeModule === "plataforma") setActiveModule("dashboard");
+  }, [activeModule, usuario]);
 
   const [confirmDelete, setConfirmDelete] = useState<PendingDelete | null>(null);
 

@@ -267,10 +267,11 @@ def test_superadmin_lista_suspende_y_reactiva(client, mundo):
     assert client.get("/api/plataforma/agencias/99", headers=h).status_code == 404
 
 
-def test_superadmin_actua_como_admin_en_cualquier_agencia(client, mundo):
-    r = client.get("/api/reservas", headers={**mundo["super"], **B})
-    assert r.status_code == 200
-    assert {x["id_reserva"] for x in r.json()} == {mundo[2]["reserva"]}
+def test_superadmin_no_administra_agencias_sin_sesion_de_soporte(client, mundo):
+    # El superadmin tiene su propia consola (/api/plataforma); en una agencia
+    # no actúa como admin salvo con un token de "entrar como soporte".
+    assert client.get("/api/reservas", headers={**mundo["super"], **B}).status_code == 403
+    assert client.get("/api/plataforma/agencias", headers=mundo["super"]).status_code == 200
 
 
 def test_superadmin_crea_agencia_con_sitio_y_admin(client, mundo, db):

@@ -56,6 +56,7 @@ const PaginaVistaPrevia = lazy(() => import("./pages/PaginaVistaPrevia"));
 const LienzoEditor = lazy(() => import("./pages/LienzoEditor"));
 // Plataforma SaaS (venta, alta de agencias y legales del SaaS): identidad de
 // la plataforma, no de la agencia. "/" sigue siendo el inicio de la agencia.
+const ConsolaPlataforma = lazy(() => import("./pages/ConsolaPlataforma"));
 const ParaAgencias = lazy(() => import("./pages/ParaAgencias"));
 const RegistroAgencia = lazy(() => import("./pages/RegistroAgencia"));
 const TerminosPlataforma = lazy(() => import("./pages/LegalPlataforma").then((m) => ({ default: m.TerminosPlataforma })));
@@ -111,6 +112,7 @@ export const router = createBrowserRouter([
       { path: "/politica-de-facturacion", Component: PoliticaFacturacion },
       { path: "/para-agencias", Component: ParaAgencias },
       { path: "/plataforma", element: <Navigate to="/para-agencias" replace /> },
+      { path: "/consola", Component: ConsolaPlataforma },
       { path: "/registro-agencia", Component: RegistroAgencia },
       { path: "/terminos-plataforma", Component: TerminosPlataforma },
       { path: "/tratamiento-datos-plataforma", Component: TratamientoDatosPlataforma },
