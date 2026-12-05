@@ -10,6 +10,7 @@ import { server } from "../../test/msw/server";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import type { MiSuscripcion } from "../services/saas.service";
 import AdminDashboard from "./Admindashboard";
+import { entrarModoSoporte, salirModoSoporte } from "../api/v1/soporte";
 
 vi.mock("../context/TemaContext", () => ({ useTema: () => ({ refrescarTemaActivo: async () => {} }) }));
 // Pantallas del panel ajenas a esta prueba (tienen sus propias pruebas).
@@ -87,5 +88,25 @@ describe("Panel con SaaS", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /Reservas/ })).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: /Mi plan/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/días de prueba/)).not.toBeInTheDocument();
+  });
+
+  it("en modo soporte el panel muestra 'Soporte de plataforma', no 'Administrador'", async () => {
+    backend(suscripcion({ aviso: null }));
+    entrarModoSoporte({
+      slug: "sol",
+      agencia: "Viajes Sol",
+      operador: "root",
+      token: "t-soporte",
+      expira_en: new Date(Date.now() + 30 * 60_000).toISOString(),
+      id_sesion: 3,
+      solo_lectura: true,
+    });
+    try {
+      renderWithProviders(<AdminDashboard />, { sesion: { username: "root", roles: ["superadmin"] } });
+      expect(await screen.findAllByText("Soporte de plataforma")).not.toHaveLength(0);
+      expect(screen.queryByText("Administrador")).not.toBeInTheDocument();
+    } finally {
+      salirModoSoporte();
+    }
   });
 });

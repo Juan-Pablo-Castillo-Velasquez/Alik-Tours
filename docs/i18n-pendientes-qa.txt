@@ -18,3 +18,4 @@ Ej.: corregir la configuración de la pasarela que pidió la agencia|E.g.: fix t
 Escritura habilitada: cada cambio queda en la auditoría.|Writing enabled: every change is recorded in the audit log.
 No se pudo habilitar la escritura.|Writing could not be enabled.
 Escribe al menos {n} caracteres.|Write at least {n} characters.
+Soporte de plataforma|Platform support

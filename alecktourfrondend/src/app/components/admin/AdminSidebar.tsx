@@ -148,6 +148,8 @@ interface AdminSidebarProps {
   open: boolean;
   usuarioInicial: string;
   usuarioNombre?: string;
+  /** Etiqueta bajo el nombre; por defecto "Asesor" o "Administrador". */
+  etiquetaRol?: string;
   /** true = quien entró tiene rol "empleado" pero NO "admin" -- muestra
    * solo MODULOS_EMPLEADO y la etiqueta "Asesor" en vez de "Administrador". */
   soloEmpleado?: boolean;
@@ -166,6 +168,7 @@ export default function AdminSidebar({
   open,
   usuarioInicial,
   usuarioNombre,
+  etiquetaRol,
   soloEmpleado = false,
   onClose,
   ocultos = [],
@@ -340,7 +343,7 @@ export default function AdminSidebar({
                   <p className="text-xs font-semibold text-sidebar-foreground truncate">
                     {usuarioNombre}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">{soloEmpleado ? "Asesor" : "Administrador"}</p>
+                  <p className="text-[10px] text-muted-foreground">{etiquetaRol ?? (soloEmpleado ? "Asesor" : "Administrador")}</p>
                 </div>
               )}
             </div>

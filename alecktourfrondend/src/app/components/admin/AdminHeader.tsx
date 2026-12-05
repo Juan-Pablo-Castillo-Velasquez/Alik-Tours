@@ -28,6 +28,8 @@ interface AdminHeaderProps {
   dark: boolean;
   onToggleDark: () => void;
   usuarioNombre?: string;
+  /** Etiqueta bajo el nombre; por defecto "Asesor" o "Administrador". */
+  etiquetaRol?: string;
   // Real (Usuario.foto_perfil vía /me) — si no hay foto o falla al cargar,
   // se cae de vuelta al círculo con el ícono genérico de siempre.
   usuarioFoto?: string | null;
@@ -65,6 +67,7 @@ export default function AdminHeader({
   dark,
   onToggleDark,
   usuarioNombre,
+  etiquetaRol,
   usuarioFoto,
   onLogout,
   // No se usa aquí: notificacionesNoLeidas (Admindashboard.tsx) ya incluye
@@ -78,6 +81,7 @@ export default function AdminHeader({
   searchData,
 }: AdminHeaderProps) {
   const nombreSitio = useSitio().sitio.nombre_comercial;
+  const rol = etiquetaRol ?? (soloEmpleado ? "Asesor" : "Administrador");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [fotoError, setFotoError] = useState(false);
@@ -264,12 +268,12 @@ export default function AdminHeader({
         >
           <div className="text-right hidden sm:block">
             <p className="text-white text-sm font-medium">{usuarioNombre}</p>
-            <p className="text-white/60 text-xs">{soloEmpleado ? "Asesor" : "Administrador"}</p>
+            <p className="text-white/60 text-xs">{rol}</p>
           </div>
           {fotoUrl && !fotoError ? (
             <img
               src={fotoUrl}
-              alt={usuarioNombre ?? (soloEmpleado ? "Asesor" : "Administrador")}
+              alt={usuarioNombre ?? rol}
               onError={() => setFotoError(true)}
               className="w-9 h-9 rounded-full object-cover flex-shrink-0 ring-2 ring-white/30"
             />

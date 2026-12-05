@@ -62,6 +62,7 @@ import ModuleMiPlan from "../components/admin/saas/ModuleMiPlan";
 import BannerSuscripcion, { PantallaBloqueo } from "../components/admin/saas/BannerSuscripcion";
 import ModulePlataforma from "../components/admin/plataforma/ModulePlataforma";
 import BannerModoSoporte from "../components/admin/plataforma/BannerModoSoporte";
+import { modoSoporte } from "../api/v1/soporte";
 import { NAV_SECTIONS } from "../components/admin/AdminSidebar";
 
 // Módulos que se pueden abrir con /admin?modulo=<id> (enlaces del asistente,
@@ -1045,6 +1046,9 @@ function PanelAdmin() {
   };
 
   const usuarioInicial = usuario?.username?.[0]?.toUpperCase() ?? "A";
+  // En modo soporte quien entra es el superadmin, no un administrador de la
+  // agencia: el encabezado lo dice (hallazgo QA).
+  const etiquetaRol = modoSoporte() ? "Soporte de plataforma" : undefined;
 
   return (
     <div className="min-h-screen bg-background flex flex-col transition-colors duration-300">
@@ -1057,6 +1061,7 @@ function PanelAdmin() {
         dark={dark}
         onToggleDark={() => setDark(d => !d)}
         usuarioNombre={usuario?.username}
+        etiquetaRol={etiquetaRol}
         usuarioFoto={usuario?.foto_perfil}
         onLogout={handleLogout}
         pendingCancelaciones={pendingCancelaciones}
@@ -1073,6 +1078,7 @@ function PanelAdmin() {
           open={sidebarOpen}
           usuarioInicial={usuarioInicial}
           usuarioNombre={usuario?.username}
+          etiquetaRol={etiquetaRol}
           soloEmpleado={soloEmpleado}
           onClose={() => setSidebarOpen(false)}
           ocultos={modulosOcultos}
