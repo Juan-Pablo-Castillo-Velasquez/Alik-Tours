@@ -63,7 +63,7 @@ export default function StepProgress({
       {!esFiltro && (
         <div className="h-1.5 bg-muted rounded-full overflow-hidden mb-4">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-primary to-[#A13B55] transition-all duration-500 ease-out"
+            className="h-full rounded-full bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] transition-all duration-500 ease-out"
             style={{ width: `${pct}%` }}
           />
         </div>

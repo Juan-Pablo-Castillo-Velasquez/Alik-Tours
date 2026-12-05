@@ -208,7 +208,7 @@ export default function ModuleCancelaciones({
         action={onCrearSolicitud && (
           <button
             onClick={() => setCreando(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white rounded-xl text-xs font-semibold hover:shadow-md hover:shadow-primary/20 transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-xl text-xs font-semibold hover:shadow-md hover:shadow-primary/20 transition-all"
           >
             <Plus className="w-3.5 h-3.5" /> Nueva solicitud
           </button>
@@ -367,7 +367,7 @@ export default function ModuleCancelaciones({
                   </button>
                   <button
                     onClick={() => setPendingAction("aprobada")}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white rounded-lg text-xs font-semibold hover:shadow-md hover:shadow-primary/20 transition-all"
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-lg text-xs font-semibold hover:shadow-md hover:shadow-primary/20 transition-all"
                   >
                     <CheckCircle className="w-3.5 h-3.5" /> Aprobar
                   </button>
@@ -480,7 +480,7 @@ export default function ModuleCancelaciones({
             <button
               onClick={handleCrearSolicitud}
               disabled={!crearReservaId || creandoSubmitting || (crearMotivo === "Otro motivo" && !crearDetalle.trim())}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white rounded-lg text-xs font-semibold hover:shadow-md hover:shadow-primary/20 transition-all disabled:opacity-50 disabled:pointer-events-none"
+              className="flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-lg text-xs font-semibold hover:shadow-md hover:shadow-primary/20 transition-all disabled:opacity-50 disabled:pointer-events-none"
             >
               {creandoSubmitting ? "Enviando..." : "Enviar solicitud"}
             </button>

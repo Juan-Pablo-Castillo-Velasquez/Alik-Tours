@@ -14,6 +14,7 @@ import {
   Rocket,
   CreditCard,
   Building,
+  Store,
 } from "lucide-react";
 import type { Module } from "./types";
 import { mensajeChatService } from "../../services/mensajeChat.service";
@@ -45,6 +46,8 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "General",
     items: [
       { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, ready: true },
+      // Marca, datos y dirección web de la agencia (solo admin).
+      { id: "mi-agencia", label: "Mi agencia", icon: Store, ready: true },
       // Asistente de activación de una agencia nueva (SaaS).
       { id: "bienvenida", label: "Primeros pasos", icon: Rocket, ready: true },
     ],
@@ -273,7 +276,7 @@ export default function AdminSidebar({
                           collapsed ? "justify-center" : ""
                         } ${
                           isActive
-                            ? "bg-gradient-to-r from-primary to-[#A13B55] text-white shadow-lg shadow-[rgba(123,30,58,0.25)]"
+                            ? "bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white shadow-lg shadow-primary/25"
                             : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent"
                         }`}
                       >

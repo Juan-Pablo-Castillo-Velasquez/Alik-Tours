@@ -67,7 +67,7 @@ export default function WhatsAppButton() {
                 setMenuAbierto(false);
                 openRegister();
               }}
-              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium bg-gradient-to-r from-primary to-[#A13B55] text-primary-foreground hover:shadow-md transition-all"
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-primary-foreground hover:shadow-md transition-all"
             >
               <UserPlus className="w-4 h-4 flex-shrink-0" />
               Crear cuenta y chatear
@@ -88,7 +88,7 @@ export default function WhatsAppButton() {
           onClick={handleClick}
           title={t("flot.asesor")}
           aria-label={t("flot.asesor")}
-          className="flex items-center gap-2 bg-gradient-to-r from-primary to-[#A13B55] text-primary-foreground pl-3 pr-4 py-3 rounded-full shadow-lg shadow-black/20 hover:scale-105 hover:shadow-xl transition-all duration-200"
+          className="flex items-center gap-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-primary-foreground pl-3 pr-4 py-3 rounded-full shadow-lg shadow-black/20 hover:scale-105 hover:shadow-xl transition-all duration-200"
         >
           {menuAbierto && !puedeChatear ? (
             <X className="w-6 h-6 shrink-0" />

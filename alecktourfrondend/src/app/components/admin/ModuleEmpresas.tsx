@@ -262,7 +262,7 @@ export default function ModuleEmpresas({ solicitudes, onUpdateEstado, onDelete, 
             <button
               onClick={handleSave}
               disabled={saving || nuevoEstado === editing.estado}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all bg-gradient-to-r from-primary to-[#A13B55] text-white hover:shadow-lg hover:shadow-primary/20 disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white hover:shadow-lg hover:shadow-primary/20 disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
               {saving ? "Guardando..." : "Guardar cambio de estado"}

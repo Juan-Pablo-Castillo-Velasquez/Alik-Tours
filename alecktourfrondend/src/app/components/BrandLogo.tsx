@@ -24,15 +24,25 @@ export default function BrandLogo({ size = 44, className = "" }: Props) {
       </span>
     );
   }
-  return (
+  const imagen = (url: string, extra: string) => (
     <img
-      src={resolverUrlImagen(sitio.logo_url)}
+      src={resolverUrlImagen(url)}
       alt={`Logo de ${sitio.nombre_comercial}`}
       width={size}
       height={size}
       decoding="async"
-      className={`shrink-0 rounded-full object-contain ${className}`}
+      className={`shrink-0 rounded-full object-contain ${extra} ${className}`}
       style={{ width: size, height: size }}
     />
   );
+  // Logo para fondo oscuro ("Mi agencia"): en modo oscuro reemplaza al normal.
+  if (sitio.logo_oscuro_url) {
+    return (
+      <>
+        {imagen(sitio.logo_url, "dark:hidden")}
+        {imagen(sitio.logo_oscuro_url, "hidden dark:block")}
+      </>
+    );
+  }
+  return imagen(sitio.logo_url, "");
 }

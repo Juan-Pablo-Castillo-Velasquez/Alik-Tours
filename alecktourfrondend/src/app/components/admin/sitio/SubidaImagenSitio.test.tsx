@@ -1,4 +1,4 @@
-// Logo y favicon por archivo en "Sitio web" > Identidad.
+// Logo y favicon por archivo ("Mi agencia" > Marca).
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,6 @@ import { API } from "../../../../test/msw/handlers";
 import { server } from "../../../../test/msw/server";
 import { SITIO_POR_DEFECTO } from "../../../context/sitioIdentidad";
 import SubidaImagenSitio, { validarImagenSitio } from "./SubidaImagenSitio";
-import TabIdentidad from "./TabIdentidad";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -87,25 +86,5 @@ describe("SubidaImagenSitio", () => {
     render(<SubidaImagenSitio tipo="logo" etiqueta="Logo" ayuda="Ayuda" url="/uploads/sitio/rota.png" onCambio={() => {}} />);
     fireEvent.error(screen.getByAltText("Vista previa del logo"));
     expect(screen.getByText("No se pudo cargar la imagen guardada.")).toBeInTheDocument();
-  });
-});
-
-describe("TabIdentidad con subida de logo", () => {
-  it("al subir el logo actualiza la URL del formulario sin perder lo que se está editando", async () => {
-    server.use(
-      http.get(`${API}/api/admin/sitio`, () => HttpResponse.json({ ...SITIO_POR_DEFECTO, nombre_comercial: "Agencia Demo" })),
-      http.post(`${API}/api/admin/sitio/imagen/logo`, () =>
-        HttpResponse.json({ ...SITIO_POR_DEFECTO, nombre_comercial: "Agencia Demo", logo_url: "/uploads/sitio/l.png" }),
-      ),
-      http.get(`${API}/api/sitio`, () => HttpResponse.json({ ...SITIO_POR_DEFECTO, nombre_comercial: "Agencia Demo" })),
-      http.get(`${API}/api/paginas/menu`, () => HttpResponse.json([])),
-    );
-    render(<TabIdentidad />);
-    const nombre = await screen.findByLabelText(/Nombre comercial/);
-    fireEvent.change(nombre, { target: { value: "Agencia Demo Editada" } });
-    // El logo por defecto ya existe: su botón dice "Reemplazar".
-    fireEvent.change(screen.getByLabelText("Reemplazar"), { target: { files: [archivo("l.png", "image/png")] } });
-    await waitFor(() => expect(screen.getByLabelText("URL del logo")).toHaveValue("/uploads/sitio/l.png"));
-    expect(screen.getByLabelText(/Nombre comercial/)).toHaveValue("Agencia Demo Editada");
   });
 });
