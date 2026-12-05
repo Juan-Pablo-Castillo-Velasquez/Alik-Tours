@@ -203,7 +203,7 @@ export default function ParaAgencias() {
                 Ver planes y precios
               </a>
               <Link
-                to="/?agencia="
+                to="/demo"
                 className="no-underline inline-flex min-h-[52px] items-center gap-2 rounded-full border border-border px-5 text-base font-semibold text-foreground hover:border-primary hover:text-primary"
               >
                 Ver la demo en vivo
