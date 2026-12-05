@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Plane } from "lucide-react";
 import { Toaster } from "../components/ui/sonner";
@@ -16,6 +16,8 @@ import CookieConsent from "../components/CookieConsent";
 import AmbienteTemporada from "../components/temporada/AmbienteTemporada";
 import { useAccesibilidad } from "../context/AccesibilidadContext";
 import { useAlgunaVez, useEnReposo } from "../utils/cargaDiferida";
+import { sitioFueraDeLinea, useFuncionesAgencia } from "../hooks/useFuncionesAgencia";
+import SitioNoDisponible from "../components/sitio/SitioNoDisponible";
 
 // Fuera del paquete inicial: se descargan cuando el navegador queda libre
 // (o al pedirlos antes: abrir el panel, la guía o activar la lectura).
@@ -61,6 +63,9 @@ function RouteFallback() {
 }
 
 export default function RootLayout() {
+    const funciones = useFuncionesAgencia();
+    const { pathname } = useLocation();
+    const fueraDeLinea = !!funciones && sitioFueraDeLinea(funciones.estado, pathname);
     return (
         <AuthModalProvider>
             <SaltarContenido />
@@ -81,11 +86,15 @@ export default function RootLayout() {
                 flotantes (ayuda, asesor). */}
             <AmbienteTemporada />
             <div className="temporada-contenido">
-                <Suspense fallback={<RouteFallback />}>
-                    <Outlet />
-                </Suspense>
+                {fueraDeLinea && funciones ? (
+                    <SitioNoDisponible nombre={funciones.nombre} />
+                ) : (
+                    <Suspense fallback={<RouteFallback />}>
+                        <Outlet />
+                    </Suspense>
+                )}
             </div>
-            <WhatsAppButton />
+            {!fueraDeLinea && <WhatsAppButton />}
             <CookieConsent />
             <ExtrasDiferidos />
         </AuthModalProvider>

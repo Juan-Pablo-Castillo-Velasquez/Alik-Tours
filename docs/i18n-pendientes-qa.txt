@@ -1,2 +1,7 @@
 Sitio en periodo de prueba|Site in trial period
 Hecho con|Made with
+Sitio temporalmente no disponible|Site temporarily unavailable
+no está disponible en este momento. Si tienes una reserva o un pago en curso, se sigue procesando: comunícate directamente con la agencia.|is not available right now. If you have a booking or payment in progress, it is still being processed: contact the agency directly.
+¿Administras esta agencia?|Do you manage this agency?
+Ir a Mi plan|Go to My plan
+Inicia sesión para reactivarla|Log in to reactivate it

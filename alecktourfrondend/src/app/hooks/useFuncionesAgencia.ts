@@ -42,3 +42,13 @@ export function useFuncionesAgencia(): FuncionesAgencia | null {
 export function esAgenciaFundadora(f: FuncionesAgencia | null): boolean {
   return !f || f.slug === SLUG_AGENCIA_FUNDADORA;
 }
+
+// Con la agencia suspendida o cancelada estas rutas siguen abiertas: el panel
+// (Mi plan para pagar), la verificación y recuperación de cuenta, y las
+// páginas de la plataforma.
+const RUTAS_ABIERTAS_SUSPENDIDA = ["/admin", "/verify", "/reset-password", "/para-agencias", "/registro-agencia", "/terminos-plataforma", "/tratamiento-datos-plataforma"];
+
+export function sitioFueraDeLinea(estado: string | undefined, pathname: string): boolean {
+  if (estado !== "suspendida" && estado !== "cancelada") return false;
+  return !RUTAS_ABIERTAS_SUSPENDIDA.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+}
