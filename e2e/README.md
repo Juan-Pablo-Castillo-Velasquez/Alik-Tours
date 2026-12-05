@@ -32,6 +32,18 @@ una persona (frontend React + API FastAPI + PostgreSQL).
 
 3. Reporte HTML (y trazas si algo falla): `pnpm report`.
 
+Las pruebas del SaaS (`tests/saas-*.spec.js`) necesitan además un
+superadmin de la plataforma (no hay endpoint para crearlo) y el backend con
+`RATE_LIMIT_MULTIPLIER` alto (cada prueba da de alta su propia agencia):
+
+```bash
+cd backend
+SUPERADMIN_PASSWORD='Una-clave-123' python scripts/crear_superadmin.py --correo qa-superadmin@e2e.alektours.com
+export E2E_SUPERADMIN_EMAIL=qa-superadmin@e2e.alektours.com E2E_SUPERADMIN_PASSWORD='Una-clave-123'
+```
+
+Las capturas de esas pruebas quedan en `E2E_CAPTURAS` (por defecto `/tmp/qa-saas`).
+
 Para grabar un flujo nuevo: `pnpm codegen` (con el frontend corriendo).
 
 ## Reglas del grupo
