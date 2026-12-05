@@ -2,7 +2,7 @@ import asyncio
 import contextlib
 import logging
 import os
-import threading
+import threading  # noqa: F401 - las pruebas sustituyen threading.Thread (ver marca.en_hilo)
 import uuid
 from datetime import date
 from types import SimpleNamespace
@@ -88,6 +88,7 @@ from app.schemas.reserva_schema import (
 )
 from app.schemas.vuelo_schema import OfertaVueloResponse
 from app.services import ciclo_pago, limites
+from app.services import marca as marca_svc
 from app.services.ciclo_pago import ErrorCobro
 from app.services.cotizacion_service import cotizar, cupos_usados_salida, sillas_usadas
 from app.services.marca import obtener_marca
@@ -155,6 +156,7 @@ def _enviar_confirmacion_reserva_en_hilo(
     check_out: str,
     total_price: float,
     guest_name: str,
+    marca_reserva: marca_svc.Marca | None = None,
 ) -> None:
     """
     Envia el correo de confirmacion de reserva (Fase 2 del plan de mejora:
@@ -190,7 +192,9 @@ def _enviar_confirmacion_reserva_en_hilo(
         except Exception as e:
             logger.error(f"No se pudo enviar el correo de confirmacion de la reserva #{reserva_id}: {e}")
 
-    threading.Thread(target=_run, daemon=True).start()
+    # Con la marca y la agencia de la reserva (también desde el webhook de
+    # pagos, que no es una petición de esa agencia).
+    marca_svc.en_hilo(_run, marca=marca_reserva)
 
 
 def _notificar_confirmacion(reserva) -> None:
@@ -204,6 +208,7 @@ def _notificar_confirmacion(reserva) -> None:
         check_out=str(reserva.fecha_fin) if reserva.fecha_fin else "",
         total_price=reserva.precio_total,
         guest_name=f"{cliente.nombre} {cliente.apellido}".strip() if cliente else "Cliente",
+        marca_reserva=marca_svc.marca_de_objeto(reserva),
     )
 
 

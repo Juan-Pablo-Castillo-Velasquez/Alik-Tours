@@ -12,7 +12,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
-import threading
 import unicodedata
 
 from sqlalchemy.orm import Session
@@ -24,7 +23,7 @@ from app.models.agencia_model import Agencia
 from app.models.auth_model import Rol, UsuarioRol
 from app.models.user_model import Usuario
 from app.schemas.agencia_schema import SLUGS_RESERVADOS, AdminAgenciaCreate, AgenciaCreate
-from app.services import correo_suscripcion, plataforma_service, urls_agencia
+from app.services import correo_suscripcion, marca, plataforma_service, urls_agencia
 from app.services.planes_catalogo import PLAN_PRUEBA
 
 logger = logging.getLogger(__name__)
@@ -112,19 +111,23 @@ def _correo_es_admin(db: Session, correo: str) -> bool:
     )
 
 
-def _enviar_verificacion(correo: str, token: str, base_url: str, nombre: str, codigo: str) -> None:
+def _enviar_verificacion(db: Session, agencia, correo: str, token: str, nombre: str, codigo: str) -> None:
+    """Correo de verificación del alta con la marca de la agencia NUEVA y
+    enlaces a su sitio. La petición del alta es de la agencia 1: la marca se
+    resuelve aquí, con la sesión y en el contexto de la agencia nueva, antes
+    de pasar al hilo (que no hereda el contexto de la petición)."""
     from app.core.mail import send_verification_email
 
     def _tarea():
         try:
-            asyncio.run(send_verification_email(correo, token, base_url, nombre, codigo))
+            asyncio.run(send_verification_email(correo, token, None, nombre, codigo))
         except Exception:  # noqa: BLE001
             logger.exception("No se pudo enviar el correo de verificación del alta de agencia")
 
-    hilo = threading.Thread(target=_tarea, daemon=True)
-    hilo.start()
-    if not correo_suscripcion.ENVIAR_EN_HILO:
-        hilo.join()
+    with usar_agencia(agencia.id_agencia):
+        marca.en_hilo(
+            _tarea, marca=marca.marca_de_agencia(db, agencia.id_agencia), esperar=not correo_suscripcion.ENVIAR_EN_HILO
+        )
 
 
 def registrar(db: Session, datos, ip: str | None) -> dict:
@@ -189,14 +192,7 @@ def registrar(db: Session, datos, ip: str | None) -> dict:
     with usar_agencia(agencia.id_agencia):
         token = create_verification_token(correo)
         codigo = regenerar_codigo_verificacion(db, admin)
-    base = urls_agencia.url(agencia, "")
-    # El enlace es base + "/verify?token=...": sin subdominio ni dominio propio
-    # la agencia viaja como parámetro (el JWT no contiene "&").
-    if "?agencia=" in base:
-        raiz, _, consulta = base.partition("?")
-        _enviar_verificacion(correo, f"{token}&{consulta}", raiz, datos.nombre_admin, codigo)
-    else:
-        _enviar_verificacion(correo, token, base, datos.nombre_admin, codigo)
+    _enviar_verificacion(db, agencia, correo, token, datos.nombre_admin, codigo)
     return {
         "mensaje": "Revisa tu correo para verificar la cuenta. Tu prueba de 14 días empieza al verificar.",
         "slug": agencia.slug,

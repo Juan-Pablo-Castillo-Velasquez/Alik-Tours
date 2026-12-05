@@ -1,5 +1,5 @@
 import asyncio
-import threading
+import threading  # noqa: F401 - las pruebas sustituyen threading.Thread (ver marca.en_hilo)
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.mail import send_contact_email
+from app.services import marca as marca_svc
 from app.services.notificacion_service import crear_notificacion
 
 router = APIRouter(prefix="/api/contacto", tags=["Contacto"])
@@ -86,12 +87,8 @@ async def enviar_contacto(data: ContactoRequest, db: Session = Depends(get_db)):
     # la respuesta HTTP sale de inmediato apenas la notificación queda
     # guardada, y los correos se mandan después, sin que nadie los espere.
     try:
-        thread = threading.Thread(
-            target=_enviar_contacto_en_hilo,
-            args=(data.nombre, data.correo, data.asunto, data.mensaje),
-            daemon=True,
-        )
-        thread.start()
+        # Con la marca de esta agencia (el hilo no hereda el contexto).
+        marca_svc.en_hilo(_enviar_contacto_en_hilo, data.nombre, data.correo, data.asunto, data.mensaje, db=db)
     except Exception as e:
         print(f"[ERROR] {str(e)}")
 

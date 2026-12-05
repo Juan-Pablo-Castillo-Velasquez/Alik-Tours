@@ -1,5 +1,9 @@
 """Correos del ciclo de suscripción a la agencia (admin).
 
+Son correos de la PLATAFORMA a la agencia (suscripción, pagos manuales,
+avisos de prueba): salen con la marca de la plataforma ("AlikTours"), nunca
+con la de la agencia ni con la de la agencia 1.
+
 Los correos se ENCOLAN en la sesión de base de datos y salen solo después
 del commit (evento after_commit): si la transacción falla, no se avisa de
 un cambio que no ocurrió. En producción se envían en un hilo aparte para no
@@ -55,13 +59,20 @@ def _html(texto: str) -> str:
 
 
 def _enviar(correos: list[tuple[str, str, str]]) -> None:
-    from app.core.mail import send_email
+    from app.core.mail import _email_shell, send_email
+    from app.services.marca import marca_plataforma, usar_marca
 
-    for destino, asunto, texto in correos:
-        try:
-            asyncio.run(send_email(destino, asunto, texto, _html(texto)))
-        except Exception:  # noqa: BLE001 - un correo fallido nunca rompe el flujo
-            logger.exception("No se pudo enviar el correo de suscripción '%s'", asunto)
+    with usar_marca(marca_plataforma()):
+        for destino, asunto, texto in correos:
+            resumen = texto.split("\n", 1)[0][:140]
+            try:
+                asyncio.run(
+                    send_email(
+                        destino, asunto, texto, _email_shell(html.escape(asunto), html.escape(resumen), _html(texto))
+                    )
+                )
+            except Exception:  # noqa: BLE001 - un correo fallido nunca rompe el flujo
+                logger.exception("No se pudo enviar el correo de suscripción '%s'", asunto)
 
 
 @event.listens_for(Session, "after_commit")

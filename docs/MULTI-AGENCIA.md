@@ -138,8 +138,14 @@ agencia distinta de la 1 (los datos chocarían) y borra las cuentas de plataform
   consola superadmin ya existe: docs/API-SAAS.md). `agencias.plan` es ahora
   una copia de la clave del plan de `suscripciones`, y `agencias.estado` lo
   mantiene el ciclo de suscripción (suspendida/cancelada → "suspendida").
-- URLs de retorno de Stripe y remitente/branding de correos por agencia (hoy
-  salen de `FRONTEND_URL` y `MAIL_FROM_NAME` globales).
+- URLs de retorno de Stripe por agencia (hoy salen de `FRONTEND_URL`).
+- Correos: ya salen con la marca de la agencia del usuario (asunto, cabecera,
+  firma y nombre del remitente; la dirección sigue siendo `MAIL_FROM`) y con
+  enlaces a su sitio (dominio propio, subdominio o `FRONTEND_URL?agencia=slug`).
+  La marca se resuelve con la sesión ANTES de pasar al hilo del envío
+  (`app/services/marca.py`: `en_hilo`, `usar_marca`, `marca_de_agencia`,
+  `marca_de_objeto`). Los correos de la plataforma a la agencia
+  (`correo_suscripcion`) usan `marca_plataforma()` ("AlikTours").
 - Archivos subidos (`/uploads`) no están separados por agencia (las rutas son
   aleatorias, pero comparten carpeta).
 - CORS para dominios personalizados: `CORS_ORIGINS` debe incluir cada dominio.

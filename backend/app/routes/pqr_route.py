@@ -44,6 +44,7 @@ from app.schemas.pqr_schema import (
     PqrSolicitarInformacion,
     PqrTipoOut,
 )
+from app.services import marca as marca_svc
 from app.services import pqr_service as svc
 from app.services.notificacion_service import crear_notificacion
 from app.services.pqr_ejemplos import crear_ejemplos
@@ -119,8 +120,12 @@ def _avisar(
         "nota": nota,
     }
 
+    # Marca de la agencia de la PQR resuelta ya (la tarea corre después de
+    # responder, sin la sesión de la petición).
+    marca_pqr = marca_svc.marca_de_objeto(pqr) or marca_svc.obtener_marca()
+
     async def _enviar():
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(Exception), marca_svc.usar_marca(marca_pqr):
             await send_pqr_email(correo, **kwargs)
 
     bg.add_task(_enviar)

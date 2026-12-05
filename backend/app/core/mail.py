@@ -34,11 +34,36 @@ import urllib.error
 import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from app.core.config import settings
 from app.services.marca import obtener_marca, url_absoluta
 
 logger = logging.getLogger(__name__)
+
+
+def _enlace(base_url: str | None, ruta: str, **params) -> str:
+    """Enlace absoluto del correo al sitio de la agencia. Sin `base_url`, la
+    URL del sitio de la marca vigente (dominio propio, subdominio o
+    FRONTEND_URL?agencia=slug, ver app/services/urls_agencia.py) y, sin
+    ella, FRONTEND_URL. Los parámetros de la base (p. ej. ?agencia=) se
+    conservan después de los de la ruta."""
+    base = base_url or obtener_marca().url_sitio or os.getenv("FRONTEND_URL", "http://localhost:5173")
+    partes = urlsplit(base)
+    raiz = (
+        f"{partes.scheme}://{partes.netloc}{partes.path}".rstrip("/")
+        if partes.scheme
+        else base.split("?")[0].rstrip("/")
+    )
+    consulta = {**params, **dict(parse_qsl(partes.query))}
+    return f"{raiz}{ruta}" + (f"?{urlencode(consulta)}" if consulta else "")
+
+
+def _remitente(nombre: str | None = None) -> str:
+    """Nombre visible del remitente: el de la marca vigente (la agencia, o
+    AlikTours en los correos de la plataforma), no un MAIL_FROM_NAME fijo."""
+    return (nombre or obtener_marca().nombre or settings.MAIL_FROM_NAME).strip()
 
 
 def _ocultar_correo(email: str) -> str:
@@ -123,7 +148,7 @@ def _enviar_via_brevo_api(email: str, subject: str, body: str, html_body: str | 
     soporte un tipo de cuerpo).
     """
     payload = {
-        "sender": {"name": settings.MAIL_FROM_NAME, "email": settings.MAIL_FROM},
+        "sender": {"name": _remitente(), "email": settings.MAIL_FROM},
         "to": [{"email": email}],
         "subject": subject,
     }
@@ -190,7 +215,7 @@ async def send_email(email: str, subject: str, body: str, html_body: str | None 
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
-        msg["From"] = f"{settings.MAIL_FROM_NAME} <{settings.MAIL_FROM}>"
+        msg["From"] = formataddr((_remitente(), settings.MAIL_FROM))
         msg["To"] = email
 
         # Siempre adjuntar texto plano primero (fallback)
@@ -335,7 +360,7 @@ def _boton(texto: str, link: str) -> str:
 async def send_welcome_email(
     email: str,
     name: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
     """
     Envía un email de bienvenida a un nuevo usuario.
@@ -351,7 +376,7 @@ Hola {name},
 
 Ya puedes explorar destinos, armar tu itinerario y reservar hoteles y paquetes desde tu cuenta.
 
-Ingresa aquí: {base_url}/login
+Ingresa aquí: {_enlace(base_url, "/login")}
 
 Saludos,
 El equipo de {m.nombre}
@@ -364,7 +389,7 @@ El equipo de {m.nombre}
               <p style="margin:0 0 24px 0; font-size:15px; line-height:1.6; color:{_BODY_TEXT};">
                 Tu cuenta en <strong style="color:{_GARNET};">{m.nombre_html}</strong> ya está lista. Desde ahora puedes explorar destinos, armar tu itinerario y reservar hoteles y paquetes en minutos.
               </p>
-{_boton("Iniciar sesión", f"{base_url}/login")}
+{_boton("Iniciar sesión", _enlace(base_url, "/login"))}
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr><td style="border-top:1px solid #f0e5e8; padding-top:20px;">
                   <p style="margin:0; font-size:13px; line-height:1.6; color:{_MUTED};">
@@ -384,7 +409,7 @@ El equipo de {m.nombre}
 async def send_verification_email(
     email: str,
     verification_token: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
     username: str | None = None,
     codigo: str | None = None,
 ) -> bool:
@@ -404,7 +429,7 @@ async def send_verification_email(
     queda igual que antes, solo con el botón/enlace.
     """
     m = obtener_marca()
-    verification_link = f"{base_url}/verify?token={verification_token}"
+    verification_link = _enlace(base_url, "/verify", token=verification_token)
     # Texto plano: el username tal cual (no es HTML, no hace falta escapar
     # nada ahí, y escaparlo solo ensuciaría el correo con "&lt;...&gt;"
     # literal si alguien puso caracteres raros en su nombre de usuario).
@@ -506,10 +531,10 @@ El equipo de {m.nombre}
 async def send_password_reset_email(
     email: str,
     reset_token: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
     m = obtener_marca()
-    reset_link = f"{base_url}/reset-password?token={reset_token}"
+    reset_link = _enlace(base_url, "/reset-password", token=reset_token)
     subject = f"Restablecer contraseña - {m.nombre}"
     body = f"""
 Haz clic en el siguiente enlace para crear una nueva contraseña:
@@ -569,7 +594,7 @@ async def send_reservation_confirmation(
     check_out: str,
     total_price: float,
     guest_name: str,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
     """
     Envía confirmación de reserva.
@@ -632,7 +657,7 @@ El equipo de {m.nombre}
                   </td>
                 </tr>
               </table>
-{_boton("Ver mi reserva", f"{base_url}/profile")}
+{_boton("Ver mi reserva", _enlace(base_url, "/profile"))}
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr><td style="border-top:1px solid #f0e5e8; padding-top:20px;">
                   <p style="margin:0; font-size:12px; line-height:1.6; color:{_MUTED_LIGHT};">
@@ -845,7 +870,7 @@ async def send_pqr_email(
     tono: str = "info",
     datos: list[tuple[str, str]] | None = None,
     nota: str | None = None,
-    base_url: str = os.getenv("FRONTEND_URL", "http://localhost:5173"),
+    base_url: str | None = None,
 ) -> bool:
     """Correo de una PQR (acuse, mensaje, solicitud de información, prórroga
     o respuesta) con la misma marca que el resto de correos.
@@ -895,9 +920,9 @@ async def send_pqr_email(
               </table>
               {caja}
               {cuerpo}
-              {_boton("Ver mi solicitud", f"{base_url}/profile?tab=pqr")}
+              {_boton("Ver mi solicitud", _enlace(base_url, "/profile", tab="pqr"))}
               {pie}
-              <p style="margin:0; font-size:12px; color:{_MUTED_LIGHT};">Plazos y reglas en {e(base_url)}/pqr</p>"""
+              <p style="margin:0; font-size:12px; color:{_MUTED_LIGHT};">Plazos y reglas en {e(_enlace(base_url, "/pqr"))}</p>"""
     texto_plano = "\n\n".join(
         [
             saludo,
@@ -905,7 +930,7 @@ async def send_pqr_email(
             *(f"{k}: {v}" for k, v in filas),
             *([f"{destacado[0]}: {destacado[1]}"] if destacado else []),
             *parrafos,
-            f"Ver tu solicitud: {base_url}/profile?tab=pqr",
+            f"Ver tu solicitud: {_enlace(base_url, '/profile', tab='pqr')}",
             *([nota] if nota else []),
             f"El equipo de {m.nombre}",
         ]
