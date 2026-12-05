@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -46,6 +46,9 @@ export default function ConfirmDialog({
   onConfirm,
 }: ConfirmDialogProps) {
   const [reason, setReason] = useState("");
+  // El motivo va asociado a su etiqueta (antes el <label> no apuntaba al
+  // textarea: los lectores de pantalla lo anunciaban sin nombre).
+  const idMotivo = useId();
   const [loading, setLoading] = useState(false);
 
   const canConfirm = !requireReason || reason.trim().length > 0;
@@ -80,8 +83,9 @@ export default function ConfirmDialog({
 
         {requireReason && (
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-muted-foreground">{reasonLabel}</label>
+            <label htmlFor={idMotivo} className="block text-sm font-medium text-muted-foreground">{reasonLabel}</label>
             <textarea maxLength={5000}
+              id={idMotivo}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={reasonPlaceholder}
