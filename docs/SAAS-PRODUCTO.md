@@ -217,7 +217,8 @@ Resultado: se crean en una transacción `agencias` (estado `pendiente_verificaci
 ### 3.3 Verificación de correo
 
 - Token de un solo uso, válido 24 h; se reutiliza la página `/verify`. Botón "Reenviar" (máx. 3/h).
-- Sin verificar: puede entrar al asistente (paso Marca), pero no puede publicar, activar pasarelas ni invitar usuarios.
+- Sin verificar **no puede iniciar sesión**: `POST /auth/login` responde `403` ("Por favor verifica tu email antes de continuar") y el panel le ofrece reenviar el correo o escribir el código de 6 dígitos que llegó en el mismo correo. Al verificar (enlace o código) entra directo con la sesión iniciada. Por eso no hay estados intermedios "sin verificar" dentro del panel (asistente, publicar, pasarelas, invitar usuarios): todo eso exige una cuenta ya verificada.
+- Además del enlace (token de 24 h) el correo trae un código de 6 dígitos (15 min, 5 intentos).
 - **La prueba de 14 días empieza al verificar**, no al registrarse.
 - Sin verificar a los 7 días: se elimina el registro (job) con aviso al día 5.
 
