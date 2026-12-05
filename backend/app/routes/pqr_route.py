@@ -57,7 +57,7 @@ router = APIRouter(prefix="/api/pqr", tags=["PQR"])
 
 def _es_equipo(db: Session, usuario: Usuario) -> bool:
     estado = _roles_vigentes(db, usuario.id_usuario)
-    return bool(estado and estado[0] and {"admin", "empleado", "superadmin"} & set(estado[1]))
+    return bool(estado and estado[0] and {"admin", "empleado"} & set(estado[1]))
 
 
 def _cargar(db: Session, id_pqr: int) -> Pqr:

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
+import { modoSoporte } from "../api/v1/soporte";
 import { useAuthModal } from "../context/AuthModalContext";
 
 interface Props {
@@ -20,7 +21,7 @@ function RequireLogin({ redirectTo }: { redirectTo: string }) {
 }
 
 export default function ProtectedRoute({ children, requiredRole, redirectTo = "/" }: Props) {
-  const { isAuthenticated, isAdmin, isEmpleado, authLoading } = useAuth();
+  const { isAuthenticated, isAdmin, isEmpleado, isSuperadmin, authLoading } = useAuth();
 
   if (authLoading) {
     return (
@@ -35,6 +36,9 @@ export default function ProtectedRoute({ children, requiredRole, redirectTo = "/
 
   // No autenticado → home + abre el modal de login
   if (!isAuthenticated) return <RequireLogin redirectTo="/" />;
+
+  // El superadmin tiene su propia consola; a una agencia solo entra en modo soporte.
+  if (isSuperadmin && !modoSoporte()) return <Navigate to="/consola" replace />;
 
   // Ruta exclusiva admin
   if (requiredRole === "admin" && !isAdmin) {

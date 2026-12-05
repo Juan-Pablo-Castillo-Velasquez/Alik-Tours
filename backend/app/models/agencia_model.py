@@ -21,18 +21,10 @@ ESTADOS_AGENCIA = ("activa", "suspendida")
 AGENCIA_POR_DEFECTO = 1
 # Roles que trae el producto: compartidos por todas las agencias (id_agencia
 # NULL en roles). Cada agencia decide sus permisos (roles_permisos).
-ROLES_DEL_SISTEMA = (
-    "admin",
-    "cliente",
-    "empleado",
-    "supervisor",
-    "gerente",
-    "agente_ventas",
-    "soporte",
-    "guia_turistico",
-    "auditor",
-    "marketing",
-)
+ROLES_DEL_SISTEMA = ("admin", "empleado", "cliente")
+# Roles de empleado de versiones anteriores: la migración d4e5f6a7b8c1 pasó a
+# sus usuarios al rol "empleado" y los borró.
+ROLES_ANTERIORES = ("supervisor", "gerente", "agente_ventas", "soporte", "guia_turistico", "auditor", "marketing")
 ROL_PLATAFORMA = "superadmin"
 
 

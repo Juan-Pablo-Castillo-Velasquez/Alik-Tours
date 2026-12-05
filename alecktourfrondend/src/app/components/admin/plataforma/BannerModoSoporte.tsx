@@ -40,7 +40,7 @@ export default function BannerModoSoporte() {
     // Primero se suelta el token de soporte: /plataforma solo acepta el del superadmin.
     salirModoSoporte();
     if (id) await saasService.cerrarSoporte(id).catch(() => undefined);
-    window.location.assign("/admin?agencia=&modulo=plataforma");
+    window.location.assign("/consola?agencia=");
   };
 
   const soloLectura = modo.solo_lectura !== false;

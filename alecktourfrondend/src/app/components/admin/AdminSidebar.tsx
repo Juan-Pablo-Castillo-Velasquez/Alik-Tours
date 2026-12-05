@@ -108,7 +108,7 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    // Solo superadmin (Admindashboard la oculta para los demás).
+    // Oculta siempre en el panel de una agencia: la consola vive en /consola.
     label: "Plataforma",
     items: [{ id: "plataforma", label: "Consola de la plataforma", icon: Building, ready: true }],
   },

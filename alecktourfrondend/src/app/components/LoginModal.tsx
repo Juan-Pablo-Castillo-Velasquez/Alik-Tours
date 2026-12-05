@@ -142,7 +142,9 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
         setTimeout(() => {
             resetAndClose();
             const volver = tomarVuelta();
-            navigate(isAdmin || isEmpleado ? "/admin" : (volver ?? "/profile"));
+            // El superadmin va a su propia consola, no al panel de una agencia.
+            if (roles.includes("superadmin")) navigate("/consola");
+            else navigate(isAdmin || isEmpleado ? "/admin" : (volver ?? "/profile"));
         }, 1800);
     };
 

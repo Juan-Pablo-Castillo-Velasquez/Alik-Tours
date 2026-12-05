@@ -1,3 +1,4 @@
+import { modoSoporte } from "../api/v1/soporte";
 import {
   createContext,
   ReactNode,
@@ -37,7 +38,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isEmpleado: boolean;
-  /** Cuenta de la plataforma (SaaS): ve la consola y actúa como admin en cualquier agencia. */
+  /** Cuenta de la plataforma (SaaS): tiene su propia consola (/consola); en una agencia solo actúa en modo soporte. */
   isSuperadmin: boolean;
   authLoading: boolean; // ← nuevo: true mientras lee localStorage
 }
@@ -121,10 +122,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem("id_cliente_pendiente");
   }
 
-  // El superadmin de la plataforma actúa como administrador en cualquier
-  // agencia (backend: security.py), así que también entra al panel completo.
+  // El superadmin administra la plataforma desde su propia consola
+  // (/consola). Solo actúa como admin de una agencia en una pestaña en modo
+  // soporte (backend: roles_en_agencia en security.py).
   const isSuperadmin = usuario?.roles?.includes("superadmin") ?? false;
-  const isAdmin = (usuario?.roles?.includes("admin") ?? false) || isSuperadmin;
+  const isAdmin = (usuario?.roles?.includes("admin") ?? false) || (isSuperadmin && modoSoporte() !== null);
   const isEmpleado = usuario?.roles?.includes("empleado") ?? false;
 
   return (

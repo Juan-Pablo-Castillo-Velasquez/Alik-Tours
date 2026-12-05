@@ -112,6 +112,25 @@ def token_de_otra_agencia(payload: dict) -> bool:
     return agencia_token != actual
 
 
+def roles_en_agencia(roles, payload: dict | None) -> set[str]:
+    """Roles con los que una cuenta actúa DENTRO de una agencia.
+
+    El superadmin administra la plataforma (su propia consola,
+    /api/plataforma), no las agencias: en una agencia no tiene ningún rol,
+    salvo con un token de "entrar como soporte" (claim `soporte`), con el que
+    actúa como admin de esa agencia (en solo lectura salvo que habilite la
+    escritura; ver app/services/soporte.py)."""
+    efectivos = set(roles or ())
+    if ROL_PLATAFORMA_SEGURIDAD in efectivos:
+        efectivos.discard(ROL_PLATAFORMA_SEGURIDAD)
+        if payload and payload.get("soporte"):
+            efectivos.add("admin")
+    return efectivos
+
+
+ROL_PLATAFORMA_SEGURIDAD = "superadmin"
+
+
 def _exigir_rol(db, authorization: str | None, roles_validos: set[str], mensaje: str) -> int:
     if not authorization:
         raise HTTPException(status_code=401, detail="No autenticado")
@@ -129,11 +148,9 @@ def _exigir_rol(db, authorization: str | None, roles_validos: set[str], mensaje:
 
     from app.core.agencia import MENSAJE_OTRA_AGENCIA, usuario_pertenece_a_agencia
 
-    # El superadmin (plataforma) actúa como administrador en cualquier agencia.
-    roles_validos = roles_validos | {"superadmin"}
     if token_de_otra_agencia(payload):
         raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
-    if not roles_validos & set(payload.get("roles") or []):
+    if not roles_validos & roles_en_agencia(payload.get("roles"), payload):
         raise HTTPException(status_code=403, detail=mensaje)
     estado = _estado_vigente(db, user_id)
     if estado is None:
@@ -143,7 +160,7 @@ def _exigir_rol(db, authorization: str | None, roles_validos: set[str], mensaje:
         raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
     if not activo:
         raise HTTPException(status_code=403, detail="Esta cuenta está desactivada. Contacta al administrador.")
-    if not roles_validos & set(roles):
+    if not roles_validos & roles_en_agencia(roles, payload):
         raise HTTPException(status_code=403, detail=mensaje)
     return user_id
 

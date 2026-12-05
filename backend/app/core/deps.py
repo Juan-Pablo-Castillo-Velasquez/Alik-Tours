@@ -19,6 +19,7 @@ from app.core.security import (
     _roles_vigentes,
     decode_access_token,
     get_user_from_token,
+    roles_en_agencia,
     token_de_otra_agencia,
 )
 from app.models.auth_model import Permiso, Rol, RolPermiso
@@ -114,14 +115,14 @@ def _roles_de_token(authorization: str | None, db: Session | None) -> list[str]:
     if token_de_otra_agencia(payload):
         return []
     if db is None:
-        return list(payload.get("roles") or [])
+        return sorted(roles_en_agencia(payload.get("roles"), payload))
     try:
         vigentes = _roles_vigentes(db, int(payload.get("sub")))
     except (TypeError, ValueError):
         return []
     if vigentes is None or not vigentes[0]:
         return []
-    return vigentes[1]
+    return sorted(roles_en_agencia(vigentes[1], payload))
 
 
 def usuario_es_admin(authorization: str | None, db: Session | None = None) -> bool:
@@ -129,14 +130,14 @@ def usuario_es_admin(authorization: str | None, db: Session | None = None) -> bo
     excepción — para combinarlo con un chequeo de propiedad ('el dueño del
     recurso O un admin'), en vez de exigir solo una de las dos cosas."""
     roles = _roles_de_token(authorization, db)
-    return "admin" in roles or "superadmin" in roles
+    return "admin" in roles
 
 
 def usuario_es_staff(authorization: str | None, db: Session | None = None) -> bool:
     """Igual que usuario_es_admin, pero también deja pasar a "empleado"
     (asesor). Pasar `db` en todo lo que escribe (reservas, pagos, vínculos)."""
     roles = _roles_de_token(authorization, db)
-    return bool({"admin", "empleado", "superadmin"} & set(roles))
+    return bool({"admin", "empleado"} & set(roles))
 
 
 def exigir_propietario_o_admin(
@@ -216,7 +217,8 @@ def require_permission(*claves: str):
             raise HTTPException(status_code=403, detail=MENSAJE_OTRA_AGENCIA)
         if not activo:
             raise HTTPException(status_code=403, detail="Esta cuenta está desactivada. Contacta al administrador.")
-        if "admin" in roles or "superadmin" in roles:
+        roles = sorted(roles_en_agencia(roles, payload))
+        if "admin" in roles:
             return user_id
 
         if roles and claves:
