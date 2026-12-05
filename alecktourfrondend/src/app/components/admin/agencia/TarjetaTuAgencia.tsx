@@ -8,7 +8,7 @@ import BrandLogo from "../../BrandLogo";
 import { ESTILO_ESTADO, ETIQUETA_ESTADO } from "../saas/ModuleMiPlan";
 import type { Module } from "../types";
 import { btnPrimario, btnSecundario } from "../sitio/estilosPanel";
-import { dominioMostrado } from "./VistaPreviaMarca";
+import { dominioMostrado } from "./formularioAgencia";
 
 // Tarjeta "Tu agencia" arriba del tablero del admin: logo, nombre, dirección
 // web, estado del plan, perfil completo y accesos rápidos.

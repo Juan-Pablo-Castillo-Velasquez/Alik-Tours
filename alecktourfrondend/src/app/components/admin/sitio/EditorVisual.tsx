@@ -14,7 +14,7 @@ import EstadoPaginaBadge from "./EstadoPaginaBadge";
 import { btnFantasma, btnIcono, btnPrimario, btnSecundario, grupoSegmentos, segmento } from "./estilosPanel";
 import { formatoFecha } from "./fechasPanel";
 import FormularioSeccion from "./FormularioSeccion";
-import GaleriaBloques from "./GaleriaBloques";
+import GaleriaBloques, { CatalogoBloques } from "./GaleriaBloques";
 import LienzoVistaPrevia from "./LienzoVistaPrevia";
 import ListaCapas from "./ListaCapas";
 import { moverSeccion, urlPublica } from "./ordenSecciones";
@@ -47,7 +47,10 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
   const [pagina, setPagina] = useState<PaginaDetalle | null>(null);
   const [errorCarga, setErrorCarga] = useState("");
   const [seleccionada, setSeleccionada] = useState<number | null>(null);
-  const [pestana, setPestana] = useState<"secciones" | "pagina">("secciones");
+  const [pestana, setPestana] = useState<"secciones" | "agregar" | "pagina">("secciones");
+  // Dónde inserta el panel «Agregar»: debajo de la última sección elegida
+  // (id) o, sin ninguna, al final de la página.
+  const [ancla, setAncla] = useState<number | null>(null);
   const [subpestana, setSubpestana] = useState<"contenido" | "diseno">("contenido");
   const [dispositivo, setDispositivo] = useState<Dispositivo>("escritorio");
   const [vistaMovil, setVistaMovil] = useState<"panel" | "lienzo">("panel");
@@ -227,9 +230,9 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
     }
   }
 
-  async function insertar(info: TipoSeccionInfo) {
+  async function insertar(info: TipoSeccionInfo, en?: number) {
     if (!pagina) return;
-    const posicion = galeria.posicion ?? pagina.secciones.length;
+    const posicion = en ?? galeria.posicion ?? pagina.secciones.length;
     setGaleria({ abierta: false, posicion: null });
     try {
       const nueva = await paginaService.agregarSeccion(pagina.id, info.tipo, datosIniciales(info), { posicion });
@@ -323,6 +326,7 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
 
   function seleccionar(id: number | null) {
     setSeleccionada(id);
+    if (id !== null) setAncla(id);
     setSubpestana("contenido");
     if (id !== null) setVistaMovil("panel");
   }
@@ -330,6 +334,7 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
   const abrirGaleria = useCallback((posicion: number | null) => setGaleria({ abierta: true, posicion }), []);
   const seleccionarDesdeLienzo = useCallback((id: number) => {
     setSeleccionada(id);
+    setAncla(id);
     setSubpestana("contenido");
     setPestana("secciones");
     setVistaMovil("panel");
@@ -357,6 +362,8 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
   }
 
   const seccion = pagina.secciones.find((s) => s.id === seleccionada) ?? null;
+  const indiceAncla = ancla === null ? -1 : pagina.secciones.findIndex((s) => s.id === ancla);
+  const nombreAncla = indiceAncla >= 0 ? infoTipo(pagina.secciones[indiceAncla].tipo)?.nombre ?? "la sección" : "";
   const info = seccion ? infoTipo(seccion.tipo) : undefined;
   const erroresSeccion = seccion ? errores[seccion.id] : undefined;
   const indiceSeccion = seccion ? pagina.secciones.findIndex((s) => s.id === seccion.id) : -1;
@@ -522,13 +529,24 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
                   />
                 )}
               </div>
-              <div className="flex items-center gap-1 border-t border-border p-2">
+              <div className="flex flex-wrap items-center gap-1 border-t border-border p-2">
                 <button type="button" className={btnFantasma} onClick={() => alternarVisible(seccion)}>
                   {seccion.visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   {seccion.visible ? "Ocultar" : "Mostrar"}
                 </button>
                 <button type="button" className={btnFantasma} onClick={() => duplicar(seccion)}>
                   <Copy className="h-4 w-4" aria-hidden="true" /> Duplicar
+                </button>
+                <button
+                  type="button"
+                  className={btnFantasma}
+                  onClick={() => {
+                    setAncla(seccion.id);
+                    seleccionar(null);
+                    setPestana("agregar");
+                  }}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Agregar debajo
                 </button>
                 <button type="button" className={`${btnFantasma} ml-auto hover:text-destructive`} onClick={() => setBorrando(seccion)}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" /> Eliminar
@@ -538,7 +556,7 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
           ) : (
             <>
               <div role="tablist" aria-label="Panel del editor" className="flex gap-1 border-b border-border px-3 pt-3">
-                {(["secciones", "pagina"] as const).map((t) => (
+                {(["secciones", "agregar", "pagina"] as const).map((t) => (
                   <button
                     key={t}
                     id={`tab-editor-${t}`}
@@ -551,7 +569,11 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
                       pestana === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {t === "secciones" ? `Secciones (${pagina.secciones.length})` : "Ajustes de la página"}
+                    {t === "secciones" ? `Secciones (${pagina.secciones.length})` : t === "agregar" ? (
+                      <span className="inline-flex items-center gap-1">
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Agregar
+                      </span>
+                    ) : "Ajustes"}
                   </button>
                 ))}
               </div>
@@ -572,10 +594,39 @@ export default function EditorVisual({ idPagina, onVolver, modoLienzo = "iframe"
                       onAgregar={abrirGaleria}
                     />
                     {pagina.secciones.length > 0 && (
-                      <button type="button" className={`${btnSecundario} w-full border-dashed`} onClick={() => abrirGaleria(null)}>
+                      <button
+                        type="button"
+                        className={`${btnSecundario} w-full border-dashed`}
+                        onClick={() => {
+                          setAncla(null);
+                          setPestana("agregar");
+                        }}
+                      >
                         <Plus className="h-4 w-4" aria-hidden="true" /> Agregar sección
                       </button>
                     )}
+                  </div>
+                ) : pestana === "agregar" ? (
+                  <div className="space-y-3" data-testid="panel-agregar">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-muted/60 px-3 py-2 text-xs text-foreground" aria-live="polite">
+                      <span className="min-w-0 flex-1">
+                        {indiceAncla >= 0 ? (
+                          <>
+                            Un clic lo inserta <strong>debajo de «{nombreAncla}»</strong>.
+                          </>
+                        ) : (
+                          <>
+                            Un clic lo inserta <strong>al final de la página</strong>.
+                          </>
+                        )}
+                      </span>
+                      {indiceAncla >= 0 && (
+                        <button type="button" className="font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50" onClick={() => setAncla(null)}>
+                          Mejor al final
+                        </button>
+                      )}
+                    </div>
+                    <CatalogoBloques compacto incluirBloquesInicio={pagina.es_inicio} onElegir={(t) => insertar(t, indiceAncla >= 0 ? indiceAncla + 1 : pagina.secciones.length)} />
                   </div>
                 ) : (
                   <AjustesPagina pagina={pagina} onGuardada={(p) => setPagina((actual) => (actual ? { ...p, secciones: actual.secciones } : p))} />

@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Facebook, Instagram, Music2, Search, Youtube } from "lucide-react";
 import { resolverUrlImagen } from "../../../context/sitioIdentidad";
 import type { SitioFormData } from "../../../services/sitio.service";
+import { dominioMostrado } from "./formularioAgencia";
 import { esUrlSegura } from "../../../utils/contenidoSeguro";
 import {
   COLOR_PRIMARIO_BASE,
@@ -43,14 +44,6 @@ function Logo({ url, nombre, tam, fondo }: { url: string; nombre: string; tam: n
       {nombre.charAt(0).toUpperCase()}
     </span>
   );
-}
-
-export function dominioMostrado(url: string): string {
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
-  }
 }
 
 export default function VistaPreviaMarca({ form, urlSitio }: { form: SitioFormData; urlSitio: string }) {

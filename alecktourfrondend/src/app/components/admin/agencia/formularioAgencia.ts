@@ -87,3 +87,12 @@ export function validarFormulario(form: SitioFormData): Partial<Record<Clave, st
   }
   return errores;
 }
+
+/** "https://x.aliktours.com/" → "x.aliktours.com". */
+export function dominioMostrado(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}

@@ -6,8 +6,9 @@ import { esUrlSegura, tieneHtml } from "../../utils/contenidoSeguro";
 import { esMapaValido, urlInsercionVideo } from "./insercionesSeguras";
 import { errorTextoRico } from "./textoRicoReglas";
 
-/** Mostrar el campo solo si otro campo del mismo nivel tiene uno de estos valores. */
-type Condicion = { si?: { campo: string; valores: string[] } };
+/** Mostrar el campo solo si otro campo del mismo nivel tiene uno de estos valores.
+ * `avanzado`: el formulario lo guarda plegado en «Más opciones». */
+type Condicion = { si?: { campo: string; valores: string[] }; avanzado?: boolean };
 
 export type Campo = Condicion &
   (
@@ -26,15 +27,15 @@ export type Campo = Condicion &
     | { tipo: "lista"; nombre: string; etiqueta: string; etiquetaItem: string; maxItems: number; campos: Campo[] }
   );
 
-export type CategoriaBloque = "portada" | "texto" | "ventas" | "medios" | "contacto" | "estructura" | "inicio";
+export type CategoriaBloque = "portada" | "texto" | "imagenes" | "galerias" | "viajes" | "contacto" | "inicio";
 
 export const CATEGORIAS: { id: CategoriaBloque; nombre: string }[] = [
-  { id: "portada", nombre: "Portada y llamados" },
+  { id: "portada", nombre: "Portadas" },
   { id: "texto", nombre: "Texto" },
-  { id: "ventas", nombre: "Viajes y confianza" },
-  { id: "medios", nombre: "Fotos, video y mapa" },
-  { id: "contacto", nombre: "Contacto y ayuda" },
-  { id: "estructura", nombre: "Estructura" },
+  { id: "imagenes", nombre: "Imágenes" },
+  { id: "galerias", nombre: "Galerías y carruseles" },
+  { id: "viajes", nombre: "Viajes" },
+  { id: "contacto", nombre: "Contacto" },
   { id: "inicio", nombre: "Bloques del inicio" },
 ];
 
@@ -68,7 +69,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "imagen_texto",
-    categoria: "texto",
+    categoria: "imagenes",
     nombre: "Imagen y texto",
     descripcion: "Una imagen al lado de un texto, con botón opcional.",
     grupo: "contenido",
@@ -126,7 +127,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "tarjetas",
-    categoria: "ventas",
+    categoria: "viajes",
     nombre: "Tarjetas",
     descripcion: "Grupo de tarjetas con título, texto, imagen y enlace opcionales.",
     grupo: "contenido",
@@ -150,7 +151,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "galeria",
-    categoria: "medios",
+    categoria: "galerias",
     nombre: "Galería",
     descripcion: "Cuadrícula de fotos.",
     grupo: "contenido",
@@ -225,7 +226,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "destacados",
-    categoria: "ventas",
+    categoria: "viajes",
     nombre: "Destacados del catálogo",
     descripcion: "Paquetes, hoteles u ofertas de vuelo reales, elegidos por ti o por destino.",
     grupo: "contenido",
@@ -261,7 +262,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "testimonios",
-    categoria: "ventas",
+    categoria: "viajes",
     nombre: "Testimonios",
     descripcion: "Opiniones reales de viajeros, con su permiso. No se publica hasta que lo confirmes.",
     grupo: "contenido",
@@ -291,7 +292,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "video",
-    categoria: "medios",
+    categoria: "imagenes",
     nombre: "Video",
     descripcion: "Un video de YouTube o Vimeo.",
     grupo: "contenido",
@@ -303,7 +304,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "mapa",
-    categoria: "medios",
+    categoria: "contacto",
     nombre: "Mapa",
     descripcion: "Mapa de Google Maps u OpenStreetMap insertado.",
     grupo: "contenido",
@@ -344,7 +345,7 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
   },
   {
     tipo: "separador",
-    categoria: "estructura",
+    categoria: "texto",
     nombre: "Separador",
     descripcion: "Una línea o un espacio para dar aire entre secciones.",
     grupo: "contenido",
@@ -366,6 +367,248 @@ export const TIPOS_SECCION: TipoSeccionInfo[] = [
           { valor: "mediano", etiqueta: "Mediano" },
           { valor: "pequeno", etiqueta: "Pequeño" },
           { valor: "grande", etiqueta: "Grande" },
+        ],
+      },
+    ],
+  },
+  // ── Componentes del constructor simple (rama saas/mi-agencia) ──
+  {
+    tipo: "carrusel",
+    categoria: "galerias",
+    nombre: "Carrusel",
+    descripcion: "Diapositivas con imagen, título y botón que pasan con flechas o deslizando.",
+    grupo: "contenido",
+    inicial: {
+      diapositivas: [
+        { imagen_url: "", alt: "", titulo: "Ejemplo: Playas del Caribe", texto: "Ejemplo: cambia la imagen y el texto de esta diapositiva.", boton_texto: "", boton_url: "" },
+        { imagen_url: "", alt: "", titulo: "Ejemplo: Montañas y café", texto: "Ejemplo: una frase corta que invite a viajar.", boton_texto: "", boton_url: "" },
+      ],
+      intervalo: 6,
+    },
+    campos: [
+      TITULO,
+      {
+        tipo: "lista",
+        nombre: "diapositivas",
+        etiqueta: "Diapositivas",
+        etiquetaItem: "Diapositiva",
+        maxItems: 10,
+        campos: [
+          { tipo: "imagen", nombre: "imagen_url", etiqueta: "Imagen", ayuda: AYUDA_IMAGEN },
+          { tipo: "texto", nombre: "titulo", etiqueta: "Título", max: 120 },
+          { tipo: "area", nombre: "texto", etiqueta: "Texto", max: 300, filas: 2 },
+          { tipo: "texto", nombre: "alt", etiqueta: "Descripción de la imagen (para lectores de pantalla)", max: 160, avanzado: true },
+          { tipo: "texto", nombre: "boton_texto", etiqueta: "Texto del botón", max: 40, avanzado: true },
+          { tipo: "url", nombre: "boton_url", etiqueta: "Enlace del botón", ayuda: AYUDA_URL, avanzado: true },
+        ],
+      },
+      { tipo: "booleano", nombre: "autoplay", etiqueta: "Pasar solas", ayuda: "Se detienen al pasar el mouse, al enfocar y si el visitante pidió reducir el movimiento.", avanzado: true },
+      { tipo: "numero", nombre: "intervalo", etiqueta: "Segundos por diapositiva", min: 3, max: 15, avanzado: true, si: { campo: "autoplay", valores: ["true"] } },
+      {
+        tipo: "opciones",
+        nombre: "alto",
+        etiqueta: "Alto",
+        avanzado: true,
+        opciones: [
+          { valor: "normal", etiqueta: "Normal" },
+          { valor: "alto", etiqueta: "Alto" },
+        ],
+      },
+    ],
+  },
+  {
+    tipo: "imagen_con_fotos",
+    categoria: "imagenes",
+    nombre: "Imagen con fotos",
+    descripcion: "Una imagen grande a un lado y un mosaico de 2 a 6 fotos al otro.",
+    grupo: "contenido",
+    inicial: { titulo: "Ejemplo: Así se viven nuestros viajes", texto: "Ejemplo: cuenta en dos líneas qué hace especial este destino.", fotos: [], lado: "izquierda" },
+    campos: [
+      TITULO,
+      { tipo: "area", nombre: "texto", etiqueta: "Texto (opcional)", max: 1000, filas: 3 },
+      { tipo: "imagen", nombre: "imagen_url", etiqueta: "Imagen grande", ayuda: AYUDA_IMAGEN },
+      {
+        tipo: "lista",
+        nombre: "fotos",
+        etiqueta: "Fotos del mosaico (2 a 6)",
+        etiquetaItem: "Foto",
+        maxItems: 6,
+        campos: [
+          { tipo: "imagen", nombre: "url", etiqueta: "Foto", obligatorio: true, ayuda: AYUDA_IMAGEN },
+          { tipo: "texto", nombre: "alt", etiqueta: "Descripción (para lectores de pantalla)", max: 160 },
+        ],
+      },
+      {
+        tipo: "opciones",
+        nombre: "lado",
+        etiqueta: "Imagen grande a la",
+        opciones: [
+          { valor: "izquierda", etiqueta: "Izquierda" },
+          { valor: "derecha", etiqueta: "Derecha" },
+        ],
+      },
+      { tipo: "texto", nombre: "alt", etiqueta: "Descripción de la imagen grande", max: 160, avanzado: true },
+      { tipo: "texto", nombre: "boton_texto", etiqueta: "Texto del botón (opcional)", max: 40, avanzado: true },
+      { tipo: "url", nombre: "boton_url", etiqueta: "Enlace del botón", ayuda: AYUDA_URL, avanzado: true },
+    ],
+  },
+  {
+    tipo: "banner_imagen",
+    categoria: "portada",
+    nombre: "Banner con imagen",
+    descripcion: "Imagen de ancho completo con texto encima y un botón.",
+    grupo: "contenido",
+    inicial: { titulo: "Ejemplo: Temporada de ballenas en el Pacífico", texto: "Ejemplo: cupos limitados de julio a octubre.", boton_texto: "Ver el plan", boton_url: "/packages" },
+    campos: [
+      { tipo: "imagen", nombre: "imagen_url", etiqueta: "Imagen de fondo", ayuda: AYUDA_IMAGEN },
+      TITULO,
+      { tipo: "area", nombre: "texto", etiqueta: "Texto", max: 300, filas: 2 },
+      { tipo: "texto", nombre: "boton_texto", etiqueta: "Texto del botón", max: 40 },
+      { tipo: "url", nombre: "boton_url", etiqueta: "Enlace del botón", ayuda: AYUDA_URL },
+      {
+        tipo: "opciones",
+        nombre: "velo",
+        etiqueta: "Oscurecer la imagen (para que el texto se lea)",
+        avanzado: true,
+        opciones: [
+          { valor: "medio", etiqueta: "Medio" },
+          { valor: "suave", etiqueta: "Suave" },
+          { valor: "fuerte", etiqueta: "Fuerte" },
+        ],
+      },
+      {
+        tipo: "opciones",
+        nombre: "alineacion",
+        etiqueta: "Texto",
+        avanzado: true,
+        opciones: [
+          { valor: "centro", etiqueta: "Centrado" },
+          { valor: "izquierda", etiqueta: "A la izquierda" },
+        ],
+      },
+      {
+        tipo: "opciones",
+        nombre: "alto",
+        etiqueta: "Alto",
+        avanzado: true,
+        opciones: [
+          { valor: "normal", etiqueta: "Normal" },
+          { valor: "alto", etiqueta: "Alto" },
+        ],
+      },
+      { tipo: "texto", nombre: "alt", etiqueta: "Descripción de la imagen", max: 160, avanzado: true },
+    ],
+  },
+  {
+    tipo: "cifras",
+    categoria: "texto",
+    nombre: "Cifras",
+    descripcion: "De 2 a 4 números destacados de la agencia.",
+    grupo: "contenido",
+    inicial: {
+      items: [
+        { valor: "Ejemplo", etiqueta: "años de experiencia", detalle: "" },
+        { valor: "Ejemplo", etiqueta: "viajeros felices", detalle: "" },
+        { valor: "Ejemplo", etiqueta: "destinos", detalle: "" },
+      ],
+    },
+    campos: [
+      TITULO,
+      {
+        tipo: "lista",
+        nombre: "items",
+        etiqueta: "Cifras (2 a 4). Usa solo datos reales.",
+        etiquetaItem: "Cifra",
+        maxItems: 4,
+        campos: [
+          { tipo: "texto", nombre: "valor", etiqueta: "Número", max: 20, obligatorio: true, ayuda: "Ej.: 12, 3.000, +40" },
+          { tipo: "texto", nombre: "etiqueta", etiqueta: "Qué significa", max: 80, obligatorio: true },
+          { tipo: "texto", nombre: "detalle", etiqueta: "Detalle (opcional)", max: 160, avanzado: true },
+        ],
+      },
+    ],
+  },
+  {
+    tipo: "itinerario",
+    categoria: "viajes",
+    nombre: "Itinerario",
+    descripcion: "Los días del viaje en una línea de tiempo, con foto opcional.",
+    grupo: "contenido",
+    inicial: {
+      titulo: "Itinerario",
+      dias: [
+        { titulo: "Ejemplo: Día 1 · Llegada", descripcion: "Ejemplo: recepción en el aeropuerto y traslado al hotel.", imagen_url: "", alt: "" },
+        { titulo: "Ejemplo: Día 2 · Recorrido", descripcion: "Ejemplo: tour guiado por el centro histórico.", imagen_url: "", alt: "" },
+      ],
+    },
+    campos: [
+      TITULO,
+      { tipo: "area", nombre: "introduccion", etiqueta: "Introducción (opcional)", max: 500, filas: 2, avanzado: true },
+      {
+        tipo: "lista",
+        nombre: "dias",
+        etiqueta: "Días",
+        etiquetaItem: "Día",
+        maxItems: 30,
+        campos: [
+          { tipo: "texto", nombre: "titulo", etiqueta: "Título del día", max: 120, obligatorio: true },
+          { tipo: "area", nombre: "descripcion", etiqueta: "Qué se hace", max: 1000, filas: 3 },
+          { tipo: "imagen", nombre: "imagen_url", etiqueta: "Foto (opcional)", ayuda: AYUDA_IMAGEN, avanzado: true },
+          { tipo: "texto", nombre: "alt", etiqueta: "Descripción de la foto", max: 160, avanzado: true },
+        ],
+      },
+    ],
+  },
+  {
+    tipo: "logos",
+    categoria: "galerias",
+    nombre: "Logos de aliados",
+    descripcion: "Aerolíneas, hoteles o aliados. Solo marcas con permiso de uso.",
+    grupo: "contenido",
+    inicial: { titulo: "Viajamos con", items: [], permiso_confirmado: false },
+    campos: [
+      TITULO,
+      {
+        tipo: "lista",
+        nombre: "items",
+        etiqueta: "Logos",
+        etiquetaItem: "Logo",
+        maxItems: 24,
+        campos: [
+          { tipo: "imagen", nombre: "imagen_url", etiqueta: "Logo", obligatorio: true, ayuda: AYUDA_IMAGEN },
+          { tipo: "texto", nombre: "nombre", etiqueta: "Nombre de la marca", max: 80, obligatorio: true },
+          { tipo: "url", nombre: "enlace", etiqueta: "Enlace (opcional)", ayuda: AYUDA_URL, avanzado: true },
+        ],
+      },
+      {
+        tipo: "booleano",
+        nombre: "permiso_confirmado",
+        etiqueta: "Tengo permiso para usar estas marcas",
+        ayuda: "Los logos son de sus dueños: sin esta confirmación el bloque no se muestra en el sitio.",
+      },
+    ],
+  },
+  {
+    tipo: "equipo",
+    categoria: "viajes",
+    nombre: "Equipo",
+    descripcion: "Las personas de la agencia, con foto, nombre y cargo.",
+    grupo: "contenido",
+    // Sin personas de muestra: el admin agrega las reales (con su permiso).
+    inicial: { titulo: "Nuestro equipo", items: [] },
+    campos: [
+      TITULO,
+      {
+        tipo: "lista",
+        nombre: "items",
+        etiqueta: "Personas",
+        etiquetaItem: "Persona",
+        maxItems: 24,
+        campos: [
+          { tipo: "imagen", nombre: "foto_url", etiqueta: "Foto", ayuda: AYUDA_IMAGEN },
+          { tipo: "texto", nombre: "nombre", etiqueta: "Nombre", max: 80, obligatorio: true },
+          { tipo: "texto", nombre: "cargo", etiqueta: "Cargo", max: 80 },
+          { tipo: "area", nombre: "texto", etiqueta: "Frase corta (opcional)", max: 300, filas: 2, avanzado: true },
         ],
       },
     ],

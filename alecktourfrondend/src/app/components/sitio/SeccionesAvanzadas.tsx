@@ -15,7 +15,7 @@ import { TextoRico } from "./textoRico";
 // nada de HTML libre. Lo que solo debe ver el admin (avisos de bloques sin
 // configurar) aparece únicamente dentro del editor visual.
 
-function AvisoEditor({ children }: { children: string }) {
+export function AvisoEditor({ children }: { children: string }) {
   const { editor } = useSeccion();
   if (!editor) return null;
   return (
