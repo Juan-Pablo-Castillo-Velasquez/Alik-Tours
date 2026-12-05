@@ -36,6 +36,7 @@ export const RUTAS_SAAS = {
   reactivar: (id: number) => `/plataforma/agencias/${id}/reactivar`,
   soporte: (id: number) => `/plataforma/agencias/${id}/soporte`,
   cerrarSoporte: (idSesion: number) => `/plataforma/soporte/${idSesion}/cerrar`,
+  escrituraSoporte: (idSesion: number) => `/plataforma/soporte/${idSesion}/escritura`,
   pagosSuscripcion: "/plataforma/pagos-suscripcion",
   comprobante: (id: number) => `/plataforma/pagos-suscripcion/${id}/comprobante`,
   aprobarPago: (id: number) => `/plataforma/pagos-suscripcion/${id}/aprobar`,
@@ -357,6 +358,18 @@ export const saasService = {
   iniciarSoporte: (id: number, motivo: string) =>
     apiFetch<{ token: string; sesion: SesionSoporte }>(RUTAS_SAAS.soporte(id), { method: "POST", body: { motivo } }),
   cerrarSoporte: (idSesion: number) => apiFetch<SesionSoporte>(RUTAS_SAAS.cerrarSoporte(idSesion), { method: "POST" }),
+  /**
+   * Segundo motivo para escribir en modo soporte. La consola /plataforma no
+   * acepta el token de soporte: va con la sesión normal del superadmin.
+   */
+  habilitarEscrituraSoporte: (idSesion: number, motivo: string) => {
+    const propio = localStorage.getItem("token");
+    return apiFetch<SesionSoporte>(RUTAS_SAAS.escrituraSoporte(idSesion), {
+      method: "POST",
+      body: { motivo },
+      headers: propio ? { Authorization: `Bearer ${propio}` } : undefined,
+    });
+  },
   pagosSuscripcion: (estado: EstadoPagoSuscripcion | "" = "pendiente_verificacion", id_agencia?: number) =>
     apiFetch<PagoSuscripcion[]>(`${RUTAS_SAAS.pagosSuscripcion}${query({ estado, id_agencia })}`),
   comprobante: (id: number) => obtenerArchivoProtegido(RUTAS_SAAS.comprobante(id)),

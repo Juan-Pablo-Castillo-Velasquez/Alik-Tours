@@ -26,4 +26,21 @@ describe("ConfirmDialog con motivo", () => {
     await userEvent.click(confirmar);
     expect(onConfirm).toHaveBeenCalledWith("Fraude");
   });
+
+  it("exige el mismo mínimo que la API: 3 caracteres sin contar espacios", async () => {
+    const onConfirm = vi.fn();
+    render(
+      <ConfirmDialog open onOpenChange={() => {}} title="¿Rechazar?" confirmLabel="Rechazar" requireReason onConfirm={onConfirm} />,
+    );
+    const confirmar = screen.getByRole("button", { name: "Rechazar" });
+    const motivo = screen.getByLabelText("Motivo");
+    await userEvent.type(motivo, " ab  ");
+    expect(confirmar).toBeDisabled();
+    expect(screen.getByText("Escribe al menos 3 caracteres.")).toBeInTheDocument();
+    expect(motivo).toHaveAttribute("aria-invalid", "true");
+    await userEvent.type(motivo, "c");
+    expect(confirmar).toBeEnabled();
+    await userEvent.click(confirmar);
+    expect(onConfirm).toHaveBeenCalledWith("ab  c");
+  });
 });

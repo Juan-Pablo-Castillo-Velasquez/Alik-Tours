@@ -23,6 +23,10 @@ interface ConfirmDialogProps {
   requireReason?: boolean;
   reasonLabel?: string;
   reasonPlaceholder?: string;
+  /** Mínimo de caracteres del motivo (el mismo que exige la API: 3). */
+  minReasonLength?: number;
+  /** Máximo de caracteres del motivo. */
+  maxReasonLength?: number;
   onConfirm: (reason?: string) => void | Promise<void>;
 }
 
@@ -43,6 +47,8 @@ export default function ConfirmDialog({
   requireReason = false,
   reasonLabel = "Motivo",
   reasonPlaceholder = "Explica brevemente el motivo...",
+  minReasonLength = 3,
+  maxReasonLength = 5000,
   onConfirm,
 }: ConfirmDialogProps) {
   const [reason, setReason] = useState("");
@@ -51,7 +57,12 @@ export default function ConfirmDialog({
   const idMotivo = useId();
   const [loading, setLoading] = useState(false);
 
-  const canConfirm = !requireReason || reason.trim().length > 0;
+  // Mismo mínimo que la API (motivo de 3 caracteres o más): antes bastaba
+  // una letra y la API respondía 422.
+  const largoMotivo = reason.trim().length;
+  const motivoCorto = requireReason && largoMotivo < minReasonLength;
+  const canConfirm = !motivoCorto;
+  const idAyuda = `${idMotivo}-ayuda`;
 
   const handleOpenChange = (value: boolean) => {
     if (loading) return;
@@ -84,14 +95,19 @@ export default function ConfirmDialog({
         {requireReason && (
           <div className="space-y-1.5">
             <label htmlFor={idMotivo} className="block text-sm font-medium text-muted-foreground">{reasonLabel}</label>
-            <textarea maxLength={5000}
+            <textarea maxLength={maxReasonLength}
               id={idMotivo}
+              aria-describedby={idAyuda}
+              aria-invalid={motivoCorto && largoMotivo > 0 ? true : undefined}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={reasonPlaceholder}
               rows={3}
               className="w-full px-3 py-2 border border-border bg-input-background text-foreground rounded-xl focus:ring-2 focus:ring-primary/40 focus:border-primary focus:outline-none outline-none text-sm placeholder:text-muted-foreground/60 resize-none"
             />
+            <p id={idAyuda} className="text-xs text-muted-foreground">
+              {motivoCorto ? `Escribe al menos ${minReasonLength} caracteres.` : `${largoMotivo}/${maxReasonLength}`}
+            </p>
           </div>
         )}
 

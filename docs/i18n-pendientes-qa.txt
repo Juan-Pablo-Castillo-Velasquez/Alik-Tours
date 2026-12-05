@@ -9,3 +9,12 @@ Esta sección no está disponible|This section is not available
 Lo que buscas no está disponible en este sitio. Te invitamos a conocer nuestros paquetes o a escribirnos: con gusto te ayudamos a planear tu viaje.|What you are looking for is not available on this site. Take a look at our packages or write to us: we will gladly help you plan your trip.
 Volver al inicio|Back to home
 Ver paquetes|See packages
+Habilitar escritura|Enable writing
+escritura habilitada|writing enabled
+¿Habilitar escritura en {agencia}?|Enable writing in {agencia}?
+Podrás crear, editar y borrar datos de {agencia} hasta que salgas del modo soporte. Cada cambio queda en la auditoría con tu usuario y este motivo, y la agencia lo ve en sus accesos de soporte.|You will be able to create, edit and delete {agencia}'s data until you leave support mode. Every change is recorded in the audit log with your user and this reason, and the agency sees it in its support access list.
+Motivo para escribir (queda en la auditoría)|Reason for writing (recorded in the audit log)
+Ej.: corregir la configuración de la pasarela que pidió la agencia|E.g.: fix the payment gateway settings the agency asked about
+Escritura habilitada: cada cambio queda en la auditoría.|Writing enabled: every change is recorded in the audit log.
+No se pudo habilitar la escritura.|Writing could not be enabled.
+Escribe al menos {n} caracteres.|Write at least {n} characters.

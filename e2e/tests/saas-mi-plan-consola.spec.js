@@ -166,6 +166,17 @@ test('consola: métricas, entrar como soporte en solo lectura y auditoría', asy
   const accesos = await apiGet(request, '/api/mi-suscripcion/accesos-soporte', { token: ag.token, slug: ag.slug });
   expect(accesos[0]).toMatchObject({ solo_lectura: true, motivo: 'Prueba QA: revisar configuración' });
 
+  // Habilitar escritura pide un segundo motivo y el banner lo refleja.
+  await banner.getByRole('button', { name: 'Habilitar escritura' }).click();
+  const dlgEscritura = page.getByRole('alertdialog', { name: /Habilitar escritura/ });
+  await dlgEscritura.getByLabel(/Motivo para escribir/).fill('Prueba QA: corregir una página');
+  const escritura = page.waitForResponse((r) => /\/api\/plataforma\/soporte\/\d+\/escritura$/.test(r.url()));
+  await dlgEscritura.getByRole('button', { name: 'Habilitar escritura' }).click();
+  expect((await escritura).status()).toBe(200);
+  await expect(banner).toContainText('escritura habilitada');
+  const accesosEscritura = await apiGet(request, '/api/mi-suscripcion/accesos-soporte', { token: ag.token, slug: ag.slug });
+  expect(accesosEscritura[0].solo_lectura).toBe(false);
+
   // Salir del modo soporte vuelve a la consola.
   await banner.getByRole('button', { name: 'Salir del modo soporte' }).click();
   await expect(page.getByRole('heading', { name: 'Consola de la plataforma' })).toBeVisible();

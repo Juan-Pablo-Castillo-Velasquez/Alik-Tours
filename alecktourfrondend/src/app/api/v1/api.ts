@@ -238,7 +238,9 @@ async function apiFetchRed<T>(
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
-  if (token) {
+  // Quien llama puede fijar su propia Authorization (p. ej. el superadmin en
+  // modo soporte habla con /plataforma con su sesión normal, no la de soporte).
+  if (token && !headers["Authorization"]) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
