@@ -35,7 +35,8 @@ test('crear desde plantilla, editar en el editor visual, publicar, ocultar, pape
 
   // Agregar un bloque "Preguntas frecuentes" al final.
   await page.getByRole('button', { name: 'Agregar sección' }).click();
-  const galeria = page.getByRole('dialog', { name: 'Agregar sección' });
+  // «Agregar sección» abre la pestaña Agregar del panel (catálogo de componentes).
+  const galeria = page.getByTestId('panel-agregar');
   await galeria.getByLabel('Buscar bloque').fill('Preguntas');
   await galeria.getByRole('button', { name: /Preguntas frecuentes/ }).first().click();
 
