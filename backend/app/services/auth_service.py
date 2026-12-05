@@ -1,5 +1,6 @@
 # services/auth_service.py
 
+import logging
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
@@ -26,6 +27,8 @@ CODIGO_VERIFICACION_VIGENCIA_MINUTOS = 15
 # Con solo 10^6 combinaciones posibles, hay que limitar intentos fallidos
 # antes de exigir un código nuevo (ver verify_email_code).
 CODIGO_VERIFICACION_MAX_INTENTOS = 5
+
+logger = logging.getLogger(__name__)
 
 
 def _generar_y_guardar_codigo(db: Session, user) -> str:
@@ -108,6 +111,33 @@ def regenerar_codigo_verificacion(db: Session, user) -> str:
     return _generar_y_guardar_codigo(db, user)
 
 
+def nombre_visible(db: Session, user) -> str | None:
+    """Nombre registrado de la persona (para saludarla), no el usuario
+    derivado del correo: el del perfil de cliente o de empleado o, para el
+    admin que dio de alta la agencia, el nombre de contacto del registro."""
+    from app.models.agencia_model import Agencia
+    from app.models.cliente_model import Cliente, Empleado
+
+    try:
+        for modelo, id_ in ((Cliente, user.id_cliente), (Empleado, user.id_empleado)):
+            if id_:
+                perfil = db.get(modelo, id_)
+                if perfil is not None and (perfil.nombre or "").strip():
+                    return perfil.nombre.strip()
+        if user.id_agencia:
+            agencia = db.get(Agencia, user.id_agencia)
+            correo = (user.correo_electronico or "").strip().lower()
+            if (
+                agencia is not None
+                and (agencia.nombre_contacto or "").strip()
+                and (agencia.email_contacto or "").strip().lower() == correo
+            ):
+                return agencia.nombre_contacto.strip()
+    except Exception:  # noqa: BLE001 - el saludo nunca rompe el inicio de sesión
+        logger.exception("No se pudo leer el nombre de la cuenta %s", getattr(user, "id_usuario", None))
+    return None
+
+
 def _emitir_tokens_sesion(db: Session, user) -> dict:
     """Genera el mismo payload de sesión que login_user (tokens + datos del
     usuario) -- se reutiliza tanto cuando el código recién se confirma como
@@ -129,6 +159,7 @@ def _emitir_tokens_sesion(db: Session, user) -> dict:
         {
             "user_id": user.id_usuario,
             "username": user.username,
+            "nombre": nombre_visible(db, user),
             "id_cliente": user.id_cliente,
             # Igual que id_cliente: se manda explicito para que
             # AuthContext.usuario lo tenga desde el login (lo necesita el
@@ -279,6 +310,7 @@ def login_user(db: Session, correo_electronico: str, password: str):
         {
             "user_id": user.id_usuario,
             "username": user.username,
+            "nombre": nombre_visible(db, user),
             "id_cliente": user.id_cliente,
             # Igual que id_cliente: se manda explicito para que
             # AuthContext.usuario lo tenga desde el login (lo necesita el

@@ -472,6 +472,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
             const tokens = await authService.verifyEmailCode(accountEmail, codigo);
             login(tokens.access_token, {
                 username: tokens.username ?? accountEmail,
+                nombre: tokens.nombre,
                 user_id: tokens.user_id,
                 id_cliente: tokens.id_cliente,
                 roles: tokens.roles ?? [],

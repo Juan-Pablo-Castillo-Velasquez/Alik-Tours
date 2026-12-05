@@ -113,11 +113,12 @@ export default function LoginModal({ isOpen, onClose, onSwitchToRegister }: Logi
     };
 
     const aplicarSesion = (res: {
-        access_token: string; username?: string; user_id?: number; id_cliente?: number;
+        access_token: string; username?: string; nombre?: string | null; user_id?: number; id_cliente?: number;
         roles?: string[]; foto_perfil?: string | null; verificado?: boolean; activo?: boolean;
     }) => {
         login(res.access_token, {
             username: res.username ?? formData.username,
+            nombre: res.nombre,
             user_id: res.user_id,
             id_cliente: res.id_cliente,
             roles: res.roles ?? [],

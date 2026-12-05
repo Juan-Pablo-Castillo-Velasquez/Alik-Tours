@@ -390,8 +390,12 @@ def _borrar_archivo_si_existe(foto_perfil: str | None) -> None:
 
 
 @router.get("/me", response_model=UsuarioResponse)
-def get_me(usuario: Usuario = Depends(get_current_usuario)):
-    return usuario
+def get_me(usuario: Usuario = Depends(get_current_usuario), db: Session = Depends(get_db)):
+    from app.services.auth_service import nombre_visible
+
+    datos = UsuarioResponse.model_validate(usuario)
+    datos.nombre = nombre_visible(db, usuario)
+    return datos
 
 
 class CambiarPasswordRequest(BaseModel):

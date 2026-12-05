@@ -1,6 +1,6 @@
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { limpiarCacheApi } from "../../api/v1/api";
+import { apiFetch, limpiarCacheApi } from "../../api/v1/api";
 import { useAuth } from "../../context/AuthContext";
 import { dashboardService, type DashboardResumen, type ResumenEmpleado } from "../../services/dashboard.service";
 import { reservaDetailService, type ActividadRecienteItem } from "../../services/reserva.service";
@@ -24,7 +24,16 @@ interface Props {
 // del administrador (DashboardAdmin) o el escritorio del asesor
 // (DashboardEmpleado). Ambas cifras salen de /api/dashboard/*.
 export default function ModuleDashboard({ setActiveModule, onVerReserva, onFiltrarModulo, soloEmpleado = false }: Props) {
-  const { usuario } = useAuth();
+  const { usuario, updateUsuario } = useAuth();
+  // Sesiones de antes (sin "nombre"): se pide a /usuarios/me una vez.
+  const faltaNombre = !!usuario && usuario.nombre === undefined;
+  useEffect(() => {
+    if (!faltaNombre) return;
+    apiFetch<{ nombre?: string | null }>("/usuarios/me")
+      .then((me) => updateUsuario({ nombre: me.nombre ?? null }))
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [faltaNombre]);
   const [resumen, setResumen] = useState<DashboardResumen | null>(null);
   const [resumenEmpleado, setResumenEmpleado] = useState<ResumenEmpleado | null>(null);
   const [actividad, setActividad] = useState<ActividadRecienteItem[]>([]);
@@ -91,7 +100,8 @@ export default function ModuleDashboard({ setActiveModule, onVerReserva, onFiltr
     );
   }
 
-  const nombreUsuario = usuario?.username?.split("@")[0];
+  // Saluda con el nombre registrado (su primer nombre); sin él, el usuario.
+  const nombreUsuario = usuario?.nombre?.trim().split(/\s+/)[0] || usuario?.username?.split("@")[0];
   const comunes = {
     resumen,
     actividad,

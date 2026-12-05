@@ -8,6 +8,8 @@ import {
 
 interface Usuario {
   username: string;
+  /** Nombre registrado (login, verificación o /usuarios/me), para saludar. */
+  nombre?: string | null;
   user_id?: number;
   id_cliente?: number;
   // Vinculo real con Empleado (Usuario.id_empleado, ver login_user en
