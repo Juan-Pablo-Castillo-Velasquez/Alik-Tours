@@ -360,7 +360,7 @@ export default function TabPaginas({ onEditar }: Props) {
                   </div>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     <span className="font-mono">{urlPublica(p)}</span>
-                    {` · ${p.total_secciones} sección${p.total_secciones === 1 ? "" : "es"}`}
+                    {` · ${p.total_secciones} ${p.total_secciones === 1 ? "sección" : "secciones"}`}
                     {enPapelera && p.eliminado_en ? ` · en la papelera desde el ${formatoFecha(p.eliminado_en)}` : ""}
                   </p>
                 </div>

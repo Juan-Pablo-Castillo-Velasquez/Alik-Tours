@@ -74,6 +74,9 @@ describe("TabPaginas", () => {
     montar();
     await screen.findByText("Nosotros");
     expect(titulos()).toEqual(["Inicio", "Nosotros", "Promo Navidad", "Destino Cartagena"]);
+    // Plural bien escrito (antes decía "2 secciónes").
+    expect(screen.getAllByText(/· 2 secciones$/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/secciónes/)).not.toBeInTheDocument();
     await usuario.type(screen.getByLabelText("Buscar páginas"), "cartagena");
     expect(titulos()).toEqual(["Destino Cartagena"]);
     await usuario.clear(screen.getByLabelText("Buscar páginas"));
