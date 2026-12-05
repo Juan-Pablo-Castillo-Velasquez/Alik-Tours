@@ -8,6 +8,7 @@ import { apiFetch } from "../../../api/v1/api";
 import { API } from "../../../../test/msw/handlers";
 import { server } from "../../../../test/msw/server";
 import AvisoLimitePlan from "./AvisoLimitePlan";
+import ModalCentrado from "../../ui/ModalCentrado";
 import { act } from "react";
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
@@ -66,5 +67,37 @@ describe("AvisoLimitePlan", () => {
     expect(await screen.findByRole("dialog", { name: "Función no incluida en tu plan" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("encima de otro modal abierto (p. ej. Nueva página) se puede usar Mejorar plan", async () => {
+    // Hallazgo QA e2e: el aviso quedaba detrás del modal de Radix y no se podía hacer clic.
+    server.use(
+      http.post(`${API}/api/admin/paginas`, () =>
+        HttpResponse.json(
+          { detail: "Tu plan Prueba gratis permite 5 páginas. Mejora tu plan para agregar más.", codigo: "limite_plan", clave: "max_paginas", limite: 5, uso: 5, plan: "prueba" },
+          { status: 403 },
+        ),
+      ),
+    );
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <ModalCentrado abierto onCambio={() => {}} titulo="Nueva página">
+          <p>Formulario</p>
+        </ModalCentrado>
+        <AvisoLimitePlan />
+        <Routes>
+          <Route path="*" element={<Ruta />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await act(async () => {
+      await apiFetch("/admin/paginas", { method: "POST", body: {} }).catch(() => null);
+    });
+    const aviso = await screen.findByRole("dialog", { name: "Llegaste al límite de tu plan" });
+    const boton = screen.getByRole("button", { name: "Mejorar plan" });
+    expect(boton).toHaveFocus();
+    expect(aviso).toHaveTextContent("permite 5 páginas");
+    await userEvent.click(boton);
+    expect(screen.getByTestId("ruta")).toHaveTextContent("/admin?modulo=suscripcion");
   });
 });
