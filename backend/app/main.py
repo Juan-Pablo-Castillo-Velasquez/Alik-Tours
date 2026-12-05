@@ -164,6 +164,15 @@ async def _ciclo_suscripciones() -> None:
 async def lifespan(_app: FastAPI):
     import asyncio
 
+    try:
+        from fastapi.concurrency import run_in_threadpool
+
+        from app.services.superadmin_inicial import asegurar_superadmin_inicial
+
+        await run_in_threadpool(asegurar_superadmin_inicial)
+    except Exception:  # noqa: BLE001 - el arranque no se cae por esto
+        logger.exception("No se pudo crear la cuenta de plataforma inicial")
+
     tareas = []
     if os.getenv("VENCER_RESERVAS_EN_SEGUNDO_PLANO", "true").strip().lower() not in ("0", "false", "no"):
         tareas.append(asyncio.create_task(_ciclo_vencimiento_reservas()))

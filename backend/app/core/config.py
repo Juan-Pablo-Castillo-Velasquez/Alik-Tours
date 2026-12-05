@@ -61,6 +61,11 @@ class Settings(BaseSettings):
     # declaran aquí para que un backend/.env copiado de .env.example no
     # tumbe el arranque por llaves desconocidas.
     PASARELA_PAGOS: str = "simulada"
+
+    # Cuenta de plataforma (superadmin) que se crea al arrancar si no existe.
+    # Ver app/services/superadmin_inicial.py. Borra la contraseña tras crearla.
+    SUPERADMIN_CORREO: str = ""
+    SUPERADMIN_PASSWORD: str = ""
     PAGOS_SIMULADOS: str = ""
     STRIPE_SECRET_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
