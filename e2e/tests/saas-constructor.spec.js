@@ -84,7 +84,8 @@ test('crear desde plantilla, editar en el editor visual, publicar, ocultar, pape
 
   // Un cambio en el borrador (borrar el bloque nuevo) no toca lo publicado.
   await capas.getByRole('button', { name: /^Eliminar «/ }).nth(antes - 1).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar', exact: true }).click();
+  // El diálogo tiene nombre accesible (hallazgo QA).
+  await page.getByRole('alertdialog', { name: 'Eliminar sección' }).getByRole('button', { name: 'Eliminar', exact: true }).click();
   await expect(capas.getByRole('listitem')).toHaveCount(antes);
   await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeVisible();
   const sigue = await (await publica()).json();

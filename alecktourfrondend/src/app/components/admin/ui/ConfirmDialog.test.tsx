@@ -43,4 +43,20 @@ describe("ConfirmDialog con motivo", () => {
     await userEvent.click(confirmar);
     expect(onConfirm).toHaveBeenCalledWith("ab  c");
   });
+
+  it("sin motivo (p. ej. 'Eliminar sección' del editor) el diálogo tiene nombre y descripción accesibles", () => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Eliminar sección"
+        description="¿Eliminar la sección «Texto» del borrador?"
+        confirmLabel="Eliminar"
+        destructive
+        onConfirm={() => {}}
+      />,
+    );
+    const dlg = screen.getByRole("alertdialog", { name: "Eliminar sección" });
+    expect(dlg).toHaveAccessibleDescription("¿Eliminar la sección «Texto» del borrador?");
+  });
 });

@@ -72,10 +72,12 @@ test('pago manual: la agencia lo reporta, el superadmin lo aprueba; suspender y 
   await expect(dlgSuspender.getByRole('button', { name: 'Suspender' })).toBeDisabled();
   await dlgSuspender.getByLabel(/Motivo/).fill('Prueba QA: suspensión con motivo');
   await dlgSuspender.getByRole('button', { name: 'Suspender' }).click();
+  // El texto del motivo también está en el campo del diálogo: primero se
+  // espera a que el diálogo se cierre (la API respondió), sin carrera.
+  await expect(dlgSuspender).toHaveCount(0);
   await expect(consola.getByText('Prueba QA: suspensión con motivo').first()).toBeVisible();
 
-  sus = await apiGet(request, '/api/mi-suscripcion', deAgencia);
-  expect(sus.estado).toBe('suspendida');
+  await expect.poll(async () => (await apiGet(request, '/api/mi-suscripcion', deAgencia)).estado).toBe('suspendida');
   const bloqueada = await request.get(`${API_URL}/api/reservas`, { headers: cabeceras(ag.token, ag.slug) });
   expect(bloqueada.status()).toBe(403);
   expect((await bloqueada.json()).codigo).toBe('agencia_suspendida');
