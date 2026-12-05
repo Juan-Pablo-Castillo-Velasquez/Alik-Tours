@@ -1073,7 +1073,7 @@ function SidePanel({ reserva, cliente, empleado, paquete, pago, solicitudesReser
                 disabled={!hasChanges || savingEstado}
                 className={`w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all
                   ${hasChanges
-                    ? "bg-gradient-to-r from-primary to-[#A13B55] text-white hover:shadow-md hover:shadow-primary/20"
+                    ? "bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white hover:shadow-md hover:shadow-primary/20"
                     : "bg-muted text-muted-foreground cursor-not-allowed"
                   } disabled:opacity-60`}
               >

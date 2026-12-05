@@ -18,12 +18,16 @@ const cargas = {
   videos: () => import("./VideosInicio"),
   genericas: () => import("./SeccionesGenericas"),
   avanzadas: () => import("./SeccionesAvanzadas"),
+  componentes: () => import("./SeccionesComponentes"),
 };
 type Seccionable = ComponentType<{ datos: Record<string, unknown> }>;
 const generica = (nombre: string) =>
   lazy(() => cargas.genericas().then((m) => ({ default: (m as unknown as Record<string, Seccionable>)[nombre] })));
 const avanzada = (nombre: string) =>
   lazy(() => cargas.avanzadas().then((m) => ({ default: (m as unknown as Record<string, Seccionable>)[nombre] })));
+
+const componente = (nombre: string) =>
+  lazy(() => cargas.componentes().then((m) => ({ default: (m as unknown as Record<string, Seccionable>)[nombre] })));
 
 /** Descarga en segundo plano todas las secciones diferidas. */
 export function precargarSecciones(): void {
@@ -62,4 +66,11 @@ export const REGISTRO_SECCIONES: RegistroSecciones = {
   video: avanzada("SeccionVideo"),
   separador: avanzada("SeccionSeparador"),
   columnas: avanzada("SeccionColumnas"),
+  carrusel: componente("SeccionCarrusel"),
+  imagen_con_fotos: componente("SeccionImagenConFotos"),
+  banner_imagen: componente("SeccionBannerImagen"),
+  cifras: componente("SeccionCifras"),
+  itinerario: componente("SeccionItinerario"),
+  logos: componente("SeccionLogos"),
+  equipo: componente("SeccionEquipo"),
 };

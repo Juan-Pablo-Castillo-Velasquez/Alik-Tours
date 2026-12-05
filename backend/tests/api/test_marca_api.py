@@ -21,7 +21,7 @@ SVG = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
 IDENTIDAD_DEMO = {
     "nombre_comercial": "Agencia Demo",
     "razon_social": "Agencia Demo S.A.S.",
-    "nit": "900123456-7",
+    "nit": "900123456-8",
     "eslogan": "Viajes de prueba",
     "email_contacto": "hola@agenciademo.com",
 }

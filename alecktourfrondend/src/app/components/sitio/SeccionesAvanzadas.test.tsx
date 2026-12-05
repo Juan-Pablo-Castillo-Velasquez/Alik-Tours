@@ -238,7 +238,10 @@ describe("diseño por sección", () => {
 
 describe("catálogo de bloques del editor", () => {
   it("cada bloque nuevo tiene formulario, categoría y datos iniciales válidos", () => {
-    for (const tipo of ["hero", "texto_enriquecido", "testimonios", "destacados", "contacto", "mapa", "video", "separador", "columnas"]) {
+    for (const tipo of [
+      "hero", "texto_enriquecido", "testimonios", "destacados", "contacto", "mapa", "video", "separador", "columnas",
+      "carrusel", "imagen_con_fotos", "banner_imagen", "cifras", "itinerario", "logos", "equipo",
+    ]) {
       const info = infoTipo(tipo);
       expect(info, tipo).toBeDefined();
       expect(info!.categoria).not.toBe("inicio");

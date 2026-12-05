@@ -263,7 +263,7 @@ export default function ModuleMiCuenta({ usuario, onFotoActualizada }: Props) {
             onClick={handleCambiarPassword}
             disabled={guardandoPassword}
             className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all
-              bg-gradient-to-r from-primary to-[#A13B55] hover:shadow-lg hover:shadow-primary/20 disabled:opacity-50"
+              bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] hover:shadow-lg hover:shadow-primary/20 disabled:opacity-50"
           >
             {guardandoPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {guardandoPassword ? "Guardando..." : "Guardar nueva contraseña"}

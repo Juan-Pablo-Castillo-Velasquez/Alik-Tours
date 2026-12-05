@@ -89,12 +89,11 @@ export default function Footer() {
               className="text-sm leading-relaxed mb-6 max-w-sm"
               style={{ color: "rgba(243,228,232,0.75)" }}
             >
-              Descubre el mundo con confianza. Ofrecemos experiencias de viaje
-              personalizadas y seguras, con acompañamiento humano real en cada
-              paso.
+              {sitio.descripcion?.trim() ||
+                "Descubre el mundo con confianza. Ofrecemos experiencias de viaje personalizadas y seguras, con acompañamiento humano real en cada paso."}
             </p>
 
-            {(sitio.email_contacto || sitio.direccion || sitio.ciudad) && (
+            {(sitio.email_contacto || sitio.direccion || sitio.ciudad || sitio.horario) && (
               <address className="not-italic text-sm mb-6 space-y-1" style={{ color: "rgba(243,228,232,0.75)" }}>
                 {sitio.email_contacto && (
                   <a href={`mailto:${sitio.email_contacto}`} className="footer-link block w-fit">
@@ -104,6 +103,7 @@ export default function Footer() {
                 {(sitio.direccion || sitio.ciudad) && (
                   <span className="block">{[sitio.direccion, sitio.ciudad].filter(Boolean).join(", ")}</span>
                 )}
+                {sitio.horario && <span className="block">{sitio.horario}</span>}
               </address>
             )}
 

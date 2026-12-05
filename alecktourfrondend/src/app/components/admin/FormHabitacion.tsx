@@ -398,7 +398,7 @@ export default function FormHabitacion({ idHotel, habitacion, tipos, onCambio, o
       <button
         type="submit"
         disabled={guardando || !!progreso}
-        className="w-full py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-1.5"
+        className="w-full py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-1.5"
       >
         <Plus className="w-4 h-4" /> {guardando ? progreso ?? "Guardando..." : editando ? "Guardar cambios" : "Agregar habitación"}
       </button>

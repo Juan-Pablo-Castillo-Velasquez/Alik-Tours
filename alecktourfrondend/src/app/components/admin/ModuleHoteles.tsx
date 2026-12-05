@@ -325,7 +325,7 @@ export default function ModuleHoteles({ hoteles, onDelete, onSubmit, loading, on
         action={
           <button
             onClick={openCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
           >
             <PlusCircle className="w-4 h-4" /> Nuevo hotel
           </button>
@@ -336,7 +336,7 @@ export default function ModuleHoteles({ hoteles, onDelete, onSubmit, loading, on
         <StatCard label="Total"                  value={hoteles.length}   icon={Hotel} />
         <StatCard label="Calificación promedio"   value={promedioGeneral} icon={Star} gradient="from-[#C9A227] to-[#C9A227]" />
         <StatCard label="Ciudades"                value={ciudades.length} icon={MapPin} />
-        <StatCard label="Países"                  value={paises.length}   icon={MapPin} gradient="from-[#A13B55] to-[#A13B55]" />
+        <StatCard label="Países"                  value={paises.length}   icon={MapPin} gradient="from-[#A13B55] to-[color-mix(in_srgb,var(--primary)_85%,white)]" />
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
@@ -623,7 +623,7 @@ export default function ModuleHoteles({ hoteles, onDelete, onSubmit, loading, on
           )}
 
           <button type="submit" disabled={loading}
-            className="w-full py-2.5 bg-gradient-to-r from-primary to-[#A13B55] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm">
+            className="w-full py-2.5 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm">
             {loading ? "Guardando..." : editingId ? "Guardar cambios" : "Registrar hotel"}
           </button>
         </form>

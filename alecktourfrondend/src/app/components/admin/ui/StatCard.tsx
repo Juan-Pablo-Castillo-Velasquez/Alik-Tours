@@ -5,7 +5,7 @@ interface StatCardProps {
   label: string;
   value: string | number;
   icon: ComponentType<{ className?: string }>;
-  /** Clases tailwind del degradado del ícono, ej: "from-primary to-[#A13B55]" */
+  /** Clases tailwind del degradado del ícono, ej: "from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)]" */
   gradient?: string;
   sub?: ReactNode;
   subColor?: string;
@@ -20,7 +20,7 @@ export default function StatCard({
   label,
   value,
   icon: Icon,
-  gradient = "from-primary to-[#A13B55]",
+  gradient = "from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)]",
   sub,
   subColor = "text-muted-foreground",
   onClick,

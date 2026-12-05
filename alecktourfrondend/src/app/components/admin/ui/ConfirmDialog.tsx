@@ -120,7 +120,7 @@ export default function ConfirmDialog({
             className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md text-sm font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
               destructive
                 ? "bg-destructive text-white hover:bg-destructive/90"
-                : "bg-gradient-to-r from-primary to-[#A13B55] text-primary-foreground hover:shadow-lg hover:shadow-primary/20"
+                : "bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-primary-foreground hover:shadow-lg hover:shadow-primary/20"
             }`}
           >
             {loading ? "Procesando..." : confirmLabel}

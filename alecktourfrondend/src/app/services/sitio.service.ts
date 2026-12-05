@@ -18,9 +18,30 @@ export interface Sitio {
   facebook_url: string | null;
   tiktok_url: string | null;
   youtube_url: string | null;
+  // Módulo "Mi agencia" (opcionales: una respuesta vieja puede no traerlos).
+  descripcion?: string | null;
+  logo_oscuro_url?: string | null;
+  color_primario?: string | null;
+  color_secundario?: string | null;
+  tipografia?: string | null;
+  esquinas?: string | null;
+  horario?: string | null;
+  mapa_url?: string | null;
+  representante_legal?: string | null;
 }
 
-export type SitioFormData = { [K in keyof Sitio]: string };
+/** Dirección pública de la agencia y lo que su plan le deja cambiar. */
+export interface DireccionWeb {
+  slug: string;
+  url_sitio: string;
+  subdominio: string | null;
+  dominio_personalizado: string | null;
+  permite_subdominio: boolean;
+  permite_dominio_propio: boolean;
+  plan: string | null;
+}
+
+export type SitioFormData = { [K in keyof Sitio]-?: string };
 
 export type EstadoPagina = "borrador" | "publicada" | "oculta";
 
@@ -151,9 +172,12 @@ export const sitioService = {
   },
   /** Quita el logo o el favicon (y borra el archivo si era una subida). */
   quitarImagen: (tipo: ImagenSitio) => apiFetch<Sitio>(`/admin/sitio/imagen/${tipo}`, { method: "DELETE" }),
+  direccion: () => apiFetch<DireccionWeb>("/admin/sitio/direccion"),
+  cambiarDominio: (dominio: string) =>
+    apiFetch<unknown>("/mi-suscripcion/dominio", { method: "PUT", body: { dominio } }),
 };
 
-export type ImagenSitio = "logo" | "favicon";
+export type ImagenSitio = "logo" | "logo_oscuro" | "favicon";
 
 export interface CambiosSeccion {
   datos?: Record<string, unknown>;

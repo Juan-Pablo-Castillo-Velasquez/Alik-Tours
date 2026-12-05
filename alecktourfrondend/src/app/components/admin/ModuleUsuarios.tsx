@@ -199,7 +199,7 @@ export default function ModuleUsuarios({ usuarios, roles, onDelete, onSubmit, on
         action={
           <button
             onClick={openCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
           >
             <PlusCircle className="w-4 h-4" /> Nuevo usuario
           </button>
@@ -417,7 +417,7 @@ export default function ModuleUsuarios({ usuarios, roles, onDelete, onSubmit, on
             </div>
           </div>
           <button type="submit" disabled={loading}
-            className="w-full py-2.5 bg-gradient-to-r from-primary to-[#A13B55] text-primary-foreground font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm">
+            className="w-full py-2.5 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-primary-foreground font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm">
             {loading ? "Guardando..." : "Crear usuario"}
           </button>
         </form>

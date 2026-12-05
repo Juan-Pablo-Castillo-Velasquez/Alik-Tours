@@ -23,6 +23,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.core.agencia import id_agencia_sql
 from app.core.cache import delete_pattern, get_cached, set_cached
 from app.core.config import settings
 from app.core.database import get_db
@@ -30,6 +31,7 @@ from app.core.exceptions import NotFoundError
 from app.core.file_validation import validar_y_leer_archivo
 from app.core.image_storage import borrar_imagen, guardar_imagen
 from app.core.security import require_admin
+from app.models.agencia_model import Agencia
 from app.models.sitio_model import Pagina
 from app.repositories.sitio_repository import (
     SITIO_POR_DEFECTO,
@@ -43,6 +45,7 @@ from app.repositories.sitio_repository import (
 )
 from app.schemas.sitio_schema import (
     AccionesPaginas,
+    DireccionWeb,
     EnlaceMenu,
     MenusPublicos,
     MenusUpdate,
@@ -67,7 +70,7 @@ from app.schemas.sitio_schema import (
     validar_datos,
     validar_estilo,
 )
-from app.services import limites, marca
+from app.services import limites, marca, urls_agencia
 
 router = APIRouter(prefix="/api", tags=["Sitio web"])
 
@@ -272,7 +275,7 @@ def update_sitio(datos: SitioUpdate, db: Session = Depends(get_db), admin_id: in
 # bytes reales del archivo (file_validation.py), no con lo que diga el
 # navegador. Se guarda con el mismo mecanismo que banners y hoteles
 # (Cloudinary si está configurado; si no, disco en /uploads/sitio).
-IMAGENES_SITIO = {"logo": "logo_url", "favicon": "favicon_url"}
+IMAGENES_SITIO = {"logo": "logo_url", "logo_oscuro": "logo_oscuro_url", "favicon": "favicon_url"}
 IMAGEN_SITIO_TIPOS = {"image/png", "image/jpeg", "image/jpg", "image/webp"}
 IMAGEN_SITIO_MAX_BYTES = 1024 * 1024
 IMAGEN_SITIO_CARPETA = "sitio"
@@ -288,7 +291,9 @@ def _borrar_imagen_sitio(url: str | None) -> None:
 def _campo_imagen(tipo: str) -> str:
     campo = IMAGENES_SITIO.get(tipo)
     if campo is None:
-        raise HTTPException(status_code=404, detail="Solo se pueden subir el logo o el favicon")
+        raise HTTPException(
+            status_code=404, detail="Solo se pueden subir el logo, el logo para fondo oscuro o el favicon"
+        )
     return campo
 
 
@@ -337,6 +342,30 @@ def quitar_imagen_sitio(tipo: str, db: Session = Depends(get_db), admin_id: int 
     delete_pattern("sitio:*")
     marca.recordar(sitio)
     return sitio
+
+
+# ===================== ADMIN: dirección web (Mi agencia) =====================
+def _direccion(db: Session) -> dict:
+    agencia = db.get(Agencia, id_agencia_sql())
+    if agencia is None:
+        raise HTTPException(status_code=404, detail="Agencia no encontrada")
+    estado = limites.estado_plan(db, agencia.id_agencia)
+    lim = estado.limites or {}
+    base = (settings.DOMINIO_BASE or "").strip().lower().lstrip(".")
+    return {
+        "slug": agencia.slug,
+        "url_sitio": urls_agencia.url(agencia),
+        "subdominio": f"{agencia.slug}.{base}" if base else None,
+        "dominio_personalizado": agencia.dominio_personalizado,
+        "permite_subdominio": estado.sin_limites or bool(lim.get("subdominio")),
+        "permite_dominio_propio": estado.sin_limites or bool(lim.get("dominio_propio")),
+        "plan": estado.clave_plan or agencia.plan,
+    }
+
+
+@router.get("/admin/sitio/direccion", response_model=DireccionWeb)
+def get_direccion(db: Session = Depends(get_db), admin_id: int = Depends(require_admin)):
+    return _direccion(db)
 
 
 # ===================== ADMIN: menús =====================

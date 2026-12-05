@@ -40,6 +40,7 @@ export type Module =
   | "banners"
   | "temas"
   | "sitio"
+  | "mi-agencia"
   | "mensajes"
   | "iot"
   // SaaS: asistente de primeros pasos, "Mi plan" y consola de la plataforma.
@@ -282,4 +283,4 @@ export const labelCls = "block text-sm font-medium text-muted-foreground mb-1";
 // convención visual que ModuleDashboard: tokens de marca, no grises sueltos).
 export const cardCls = "bg-card rounded-2xl p-6 shadow-sm border border-border";
 export const primaryBtnCls =
-  "w-full py-2.5 bg-gradient-to-r from-primary to-[#A13B55] text-primary-foreground font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm";
+  "w-full py-2.5 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-primary-foreground font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 text-sm";

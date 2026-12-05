@@ -46,6 +46,8 @@ import { bannerService, type Banner, type BannerFormData } from "../services/ban
 import ModuleTemas from "../components/admin/ModuleTemas";
 import ModuleMensajes from "../components/admin/ModuleMensajes";
 import ModuleSitioWeb from "../components/admin/sitio/ModuleSitioWeb";
+import ModuleMiAgencia from "../components/admin/agencia/ModuleMiAgencia";
+import TarjetaTuAgencia from "../components/admin/agencia/TarjetaTuAgencia";
 import { temaService, type Tema, type TemaFormData } from "../services/tema.service";
 import { useTema } from "../context/TemaContext";
 import { hotelService } from "../services/hotel.service";
@@ -879,6 +881,7 @@ function PanelAdmin() {
     plataforma: isSuperadmin ? <ModulePlataforma /> : null,
     dashboard: (
       <>
+      {!soloEmpleado && <TarjetaTuAgencia onIr={setActiveModule} />}
       {conSuscripcion && !soloEmpleado && (
         <TarjetaPrimerosPasos hoteles={hoteles} paquetes={paquetes} onIr={setActiveModule} />
       )}
@@ -1026,7 +1029,8 @@ function PanelAdmin() {
       />
     ),
     // Autosuficiente: identidad, páginas y secciones del sitio público.
-    sitio: <ModuleSitioWeb />,
+    sitio: <ModuleSitioWeb onIr={setActiveModule} />,
+    "mi-agencia": <ModuleMiAgencia onIr={setActiveModule} />,
     "mi-cuenta": (
       <ModuleMiCuenta
         usuario={usuario}

@@ -120,7 +120,7 @@ describe("EditorVisual", () => {
     await usuario.click(mas[1]); // entre la 1.ª y la 2.ª
     const dialogo = await screen.findByRole("dialog");
     expect(within(dialogo).getByText("Se insertará en la posición 2.")).toBeInTheDocument();
-    expect(within(dialogo).getByRole("heading", { name: "Fotos, video y mapa" })).toBeInTheDocument();
+    expect(within(dialogo).getByRole("heading", { name: "Imágenes" })).toBeInTheDocument();
     await usuario.type(within(dialogo).getByLabelText("Buscar bloque"), "video");
     await usuario.click(within(dialogo).getByRole("button", { name: /^Video/ }));
     await waitFor(() => expect(llamadas.find((l) => l.metodo === "POST")).toBeTruthy());
@@ -225,5 +225,54 @@ describe("EditorVisual", () => {
     expect(llamadas.filter((l) => l.ruta.endsWith("/secciones/10")).at(-1)?.cuerpo).toMatchObject({
       estilo: { fondo: "marca", espaciado: "amplio", ocultar_movil: true },
     });
+  });
+
+  it.each(["carrusel", "imagen_con_fotos", "banner_imagen", "cifras", "itinerario", "logos", "equipo"])(
+    "el panel «Agregar» inserta %s con un clic debajo de la sección elegida",
+    async (tipo) => {
+      const usuario = userEvent.setup();
+      const llamadas = montar();
+      await usuario.click(await screen.findByRole("heading", { name: "Historia" }));
+      await usuario.click(screen.getByRole("button", { name: /Agregar debajo/ }));
+      const panel = await screen.findByTestId("panel-agregar");
+      expect(within(panel).getByText(/debajo de «Texto»/)).toBeInTheDocument();
+      const info = (await import("../../sitio/tiposSeccion")).infoTipo(tipo)!;
+      await usuario.click(within(panel).getByRole("button", { name: new RegExp(`^${info.nombre}`) }));
+      await waitFor(() => expect(llamadas.find((l) => l.metodo === "POST")).toBeTruthy());
+      expect(llamadas.find((l) => l.metodo === "POST")?.cuerpo).toMatchObject({ tipo, posicion: 1 });
+      await waitFor(() => expect(ordenLienzo()).toEqual(["texto", tipo, "llamado_accion", "separador"]));
+      expect(screen.getByRole("heading", { level: 3, name: info.nombre })).toBeInTheDocument();
+    },
+  );
+
+  it("el panel «Agregar» sin selección inserta al final y agrupa los componentes", async () => {
+    const usuario = userEvent.setup();
+    const llamadas = montar();
+    await screen.findByRole("heading", { name: "Historia" });
+    await usuario.click(screen.getByRole("tab", { name: /Agregar/ }));
+    const panel = screen.getByTestId("panel-agregar");
+    for (const grupo of ["Portadas", "Texto", "Imágenes", "Galerías y carruseles", "Viajes", "Contacto"]) {
+      expect(within(panel).getByRole("heading", { name: grupo })).toBeInTheDocument();
+    }
+    expect(within(panel).getByText(/al final de la página/)).toBeInTheDocument();
+    await usuario.click(within(panel).getByRole("button", { name: /^Carrusel/ }));
+    await waitFor(() => expect(llamadas.find((l) => l.metodo === "POST")?.cuerpo).toMatchObject({ tipo: "carrusel", posicion: 3 }));
+  });
+
+  it("los ítems de una lista se reordenan con el teclado desde la manija", async () => {
+    const usuario = userEvent.setup();
+    montar();
+    await screen.findByRole("heading", { name: "Historia" });
+    await usuario.click(screen.getByRole("tab", { name: /Agregar/ }));
+    await usuario.click(within(screen.getByTestId("panel-agregar")).getByRole("button", { name: /^Carrusel/ }));
+    const manija = await screen.findByRole("button", { name: "Mover diapositiva 1" });
+    expect(screen.getByRole("button", { name: /Diapositiva 1.*Playas del Caribe/ })).toBeInTheDocument();
+    manija.focus();
+    await usuario.keyboard("{ArrowDown}");
+    await waitFor(() => expect(screen.getByRole("button", { name: /Diapositiva 1.*Montañas y café/ })).toBeInTheDocument());
+    expect(screen.getByText("Diapositiva 1 movida a la posición 2 de 2.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Mover diapositiva 2" })).toHaveFocus());
+    // Las opciones avanzadas quedan plegadas en «Más opciones».
+    expect(screen.getAllByText("Más opciones").length).toBeGreaterThan(0);
   });
 });

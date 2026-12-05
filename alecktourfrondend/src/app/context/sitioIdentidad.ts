@@ -2,6 +2,7 @@ import { agenciaActual } from "../api/v1/agencia";
 import { BRAND } from "../config/brand";
 import { BASE_URL } from "../api/v1/api";
 import type { Sitio } from "../services/sitio.service";
+import { aplicarMarca } from "../utils/marcaAgencia";
 
 // Identidad de la agencia fuera de React (ver SitioContext.tsx): valores por
 // defecto, copia vigente a nivel de módulo y efectos en el <head>.
@@ -177,6 +178,7 @@ export function aplicarSitio(sitio: Sitio): void {
   }
   aplicarFavicon(sitio);
   aplicarManifest(sitio);
+  aplicarMarca(sitio);
 }
 
 /** Solo para tests: vuelve a la identidad por defecto. */

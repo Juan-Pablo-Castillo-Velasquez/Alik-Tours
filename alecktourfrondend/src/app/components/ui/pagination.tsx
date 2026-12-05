@@ -104,7 +104,7 @@ export default function Pagination({
             className={cn(
               btn,
               p === page
-                ? "bg-gradient-to-r from-primary to-[#A13B55] text-white shadow-sm"
+                ? "bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white shadow-sm"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
             aria-current={p === page ? "page" : undefined}

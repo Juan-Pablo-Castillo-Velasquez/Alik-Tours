@@ -1169,7 +1169,7 @@ function FormConfig({ inicial, onGuardado }: { inicial: ConfigRespuesta; onGuard
         <button
           type="submit"
           disabled={guardando}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-[#A13B55] px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
           {guardando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           Guardar configuración

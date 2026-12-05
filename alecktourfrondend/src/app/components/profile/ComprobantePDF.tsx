@@ -362,7 +362,7 @@ export default function ComprobantePDF({ reservaId, clienteData, compacto = fals
       className={
         compacto
           ? "inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          : "w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#7B1E3A] to-[#A13B55] text-white rounded-xl text-xs font-semibold hover:opacity-95 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          : "w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#7B1E3A] to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-xl text-xs font-semibold hover:opacity-95 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       }
     >
       {loading ? (

@@ -114,7 +114,7 @@ export default function ModuleRoles({
               setCreateOpen(true);
               setMsg(null);
             }}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
           >
             <PlusCircle className="w-4 h-4" /> Nuevo rol
           </button>

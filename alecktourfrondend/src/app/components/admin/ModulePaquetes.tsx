@@ -158,7 +158,7 @@ export default function ModulePaquetes({ paquetes, reservas = [], hoteles = [], 
         action={
           <button
             onClick={openCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[#A13B55] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
+            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary to-[color-mix(in_srgb,var(--primary)_85%,white)] text-white rounded-xl text-sm font-medium hover:shadow-lg hover:shadow-primary/20 transition-all"
           >
             <PlusCircle className="w-4 h-4" /> Nuevo paquete
           </button>
@@ -169,7 +169,7 @@ export default function ModulePaquetes({ paquetes, reservas = [], hoteles = [], 
         <StatCard label="Total"              value={paquetes.length}                          icon={Package} />
         <StatCard label="Activos"            value={activos.length}                           icon={CheckCircle} gradient="from-emerald-500 to-emerald-600" />
         <StatCard label="Precio promedio"    value={`$${Math.round(precioPromedio).toLocaleString()}`} icon={CreditCard} gradient="from-[#C9A227] to-[#C9A227]" />
-        <StatCard label="Duración promedio"  value={`${duracionPromedio.toFixed(1)} días`}     icon={Calendar}    gradient="from-[#A13B55] to-[#A13B55]" />
+        <StatCard label="Duración promedio"  value={`${duracionPromedio.toFixed(1)} días`}     icon={Calendar}    gradient="from-[#A13B55] to-[color-mix(in_srgb,var(--primary)_85%,white)]" />
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">

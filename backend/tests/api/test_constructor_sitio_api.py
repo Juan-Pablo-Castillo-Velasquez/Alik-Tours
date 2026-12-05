@@ -125,7 +125,7 @@ def test_admin_edita_identidad_y_el_publico_la_ve_al_instante(client, admin):
     cuerpo = {
         "nombre_comercial": "Viajes Caribe",
         "razon_social": "Viajes Caribe S.A.S.",
-        "nit": "900.123.456-7",
+        "nit": "900.123.456-8",
         "eslogan": "El mar te espera",
         "logo_url": "https://cdn.ejemplo.com/logo.png",
         "favicon_url": "/favicon.png",
@@ -143,7 +143,7 @@ def test_admin_edita_identidad_y_el_publico_la_ve_al_instante(client, admin):
     assert r.json()["facebook_url"] is None  # "" se guarda como vacío
     publico = client.get("/api/sitio").json()
     assert publico["nombre_comercial"] == "Viajes Caribe"
-    assert publico["nit"] == "900.123.456-7"
+    assert publico["nit"] == "900.123.456-8"
     assert client.get("/api/admin/sitio", headers=admin).json()["ciudad"] == "Cartagena"
 
 
