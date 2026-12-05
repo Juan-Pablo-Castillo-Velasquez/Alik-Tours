@@ -100,4 +100,21 @@ describe("AvisoLimitePlan", () => {
     await userEvent.click(boton);
     expect(screen.getByTestId("ruta")).toHaveTextContent("/admin?modulo=suscripcion");
   });
+
+  it("en el sitio público (fuera de /admin) no se muestra al visitante", async () => {
+    server.use(
+      http.get(`${API}/api/comunidad/videos`, () =>
+        HttpResponse.json({ detail: "Tu plan Inicial no incluye Comunidad y videos.", codigo: "modulo_no_incluido", clave: "modulo_comunidad", plan: "inicial" }, { status: 403 }),
+      ),
+    );
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AvisoLimitePlan />
+      </MemoryRouter>,
+    );
+    await act(async () => {
+      await apiFetch("/comunidad/videos").catch(() => null);
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

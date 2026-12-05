@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { Gauge, X } from "lucide-react";
 import { EVENTO_LIMITE_PLAN, mensajeLimitePlan, type LimitePlanError } from "../../../api/v1/limitePlan";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -10,9 +10,19 @@ export default function AvisoLimitePlan() {
   const [aviso, setAviso] = useState<(LimitePlanError & { detail?: string }) | null>(null);
   const navigate = useNavigate();
   const cerrar = () => setAviso(null);
+  // Solo en el panel. En el sitio público el viajero no tiene plan que
+  // mejorar: antes, en una agencia del plan Inicial, el inicio (que pide
+  // vuelos y videos de la comunidad) le abría a cualquier visitante
+  // "Función no incluida en tu plan · Mejorar plan" (hallazgo QA e2e).
+  const { pathname } = useLocation();
+  const enPanel = useRef(false);
+  enPanel.current = pathname.startsWith("/admin");
 
   useEffect(() => {
-    const alRecibir = (e: Event) => setAviso((e as CustomEvent<LimitePlanError & { detail?: string }>).detail);
+    const alRecibir = (e: Event) => {
+      if (!enPanel.current) return;
+      setAviso((e as CustomEvent<LimitePlanError & { detail?: string }>).detail);
+    };
     window.addEventListener(EVENTO_LIMITE_PLAN, alRecibir);
     return () => window.removeEventListener(EVENTO_LIMITE_PLAN, alRecibir);
   }, []);
