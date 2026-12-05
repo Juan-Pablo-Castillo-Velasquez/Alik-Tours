@@ -12,6 +12,7 @@ import SeoRuta from "../components/seo/SeoRuta";
 import ImagenesRotas from "../components/ImagenesRotas";
 import { AuthModalProvider } from "../context/AuthModalContext";
 import WhatsAppButton from "../components/WhatsAppButton";
+import BarraDemo from "../components/BarraDemo";
 import CookieConsent from "../components/CookieConsent";
 import AmbienteTemporada from "../components/temporada/AmbienteTemporada";
 import { useAccesibilidad } from "../context/AccesibilidadContext";
@@ -85,6 +86,7 @@ export default function RootLayout() {
                 modales de las páginas quedarían debajo de los botones
                 flotantes (ayuda, asesor). */}
             <AmbienteTemporada />
+            <BarraDemo />
             <div className="temporada-contenido">
                 {fueraDeLinea && funciones ? (
                     <SitioNoDisponible nombre={funciones.nombre} />
