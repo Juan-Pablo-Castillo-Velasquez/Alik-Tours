@@ -68,6 +68,16 @@ class SitioConfig(DeAgencia, Base):
     facebook_url = Column(String(500), nullable=True)
     tiktok_url = Column(String(500), nullable=True)
     youtube_url = Column(String(500), nullable=True)
+    # Módulo "Mi agencia" (rama saas/mi-agencia): marca, estilo y contacto.
+    descripcion = Column(String(300), nullable=True)
+    logo_oscuro_url = Column(String(500), nullable=True)
+    color_primario = Column(String(7), nullable=True)
+    color_secundario = Column(String(7), nullable=True)
+    tipografia = Column(String(20), nullable=True)
+    esquinas = Column(String(20), nullable=True)
+    horario = Column(String(200), nullable=True)
+    mapa_url = Column(String(2100), nullable=True)
+    representante_legal = Column(String(120), nullable=True)
     fecha_creacion = Column(TIMESTAMP, server_default=func.now())
     fecha_actualizacion = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
 

@@ -19,6 +19,7 @@ from pydantic import (
     EmailStr,
     Field,
     StringConstraints,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -32,6 +33,7 @@ _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _TELEFONO = re.compile(r"^\+?[\d\s\-().]{7,20}$")
 _NIT = re.compile(r"^[\d.\-\s]{5,20}$")
 _RNT = re.compile(r"^\d{3,10}$")
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def _sin_html(v: str) -> str:
@@ -72,6 +74,9 @@ _ESPACIOS = StringConstraints(strip_whitespace=True, max_length=30)
 Telefono = Annotated[str, _ESPACIOS, _patron(_TELEFONO, "Teléfono inválido: usa solo números, espacios, + y guiones")]
 Nit = Annotated[str, _ESPACIOS, _patron(_NIT, "NIT inválido: usa números, puntos y guion")]
 Rnt = Annotated[str, _ESPACIOS, _patron(_RNT, "RNT inválido: solo números")]
+ColorHex = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=7), _patron(_HEX, "Color inválido: usa el formato #RRGGBB")
+]
 
 
 # ─── Texto enriquecido (Markdown mínimo, nunca HTML) ───────────────────────
@@ -137,6 +142,22 @@ UrlVideo = Annotated[str, StringConstraints(strip_whitespace=True, max_length=30
 
 # ─── Identidad del sitio ───────────────────────────────────────────────────
 
+# Opciones cerradas del módulo "Mi agencia" (mismo catálogo en el frontend:
+# alecktourfrondend/src/app/utils/marcaAgencia.ts).
+TIPOGRAFIAS = ("jakarta", "inter", "lora", "sistema")
+ESQUINAS = ("redondeadas", "suaves", "rectas")
+
+# Cada red solo acepta enlaces https de su propio dominio.
+_REDES: dict[str, tuple[str, str]] = {
+    "instagram_url": (r"(?:www\.)?instagram\.com", "Instagram (https://instagram.com/tu_cuenta)"),
+    "facebook_url": (r"(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.com)", "Facebook (https://facebook.com/tu_pagina)"),
+    "tiktok_url": (r"(?:www\.)?tiktok\.com", "TikTok (https://tiktok.com/@tu_cuenta)"),
+    "youtube_url": (r"(?:www\.|m\.)?(?:youtube\.com|youtu\.be)", "YouTube (https://youtube.com/@tu_canal)"),
+}
+_RED_PATRON = {
+    k: re.compile(rf"^https://{dominio}(?:/[^\s<>\"'`\\]*)?$", re.IGNORECASE) for k, (dominio, _) in _REDES.items()
+}
+
 
 class SitioBase(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
@@ -145,14 +166,23 @@ class SitioBase(BaseModel):
     razon_social: Texto(150) | None = None
     nit: Nit | None = None
     eslogan: Texto(120) | None = None
+    descripcion: Texto(300) | None = None
     logo_url: Url | None = None
+    logo_oscuro_url: Url | None = None
     favicon_url: Url | None = None
+    color_primario: ColorHex | None = None
+    color_secundario: ColorHex | None = None
+    tipografia: Literal[TIPOGRAFIAS] | None = None  # type: ignore[valid-type]
+    esquinas: Literal[ESQUINAS] | None = None  # type: ignore[valid-type]
     email_contacto: Annotated[EmailStr | None, Field(max_length=150)] = None
     telefono: Telefono | None = None
     whatsapp: Telefono | None = None
     direccion: Texto(200) | None = None
     ciudad: Texto(80) | None = None
+    horario: Texto(200) | None = None
+    mapa_url: UrlMapa | None = None
     rnt: Rnt | None = None
+    representante_legal: Texto(120) | None = None
     instagram_url: Url | None = None
     facebook_url: Url | None = None
     tiktok_url: Url | None = None
@@ -169,6 +199,31 @@ class SitioBase(BaseModel):
             }
         return valores
 
+    @field_validator("nit")
+    @classmethod
+    def _dv_del_nit(cls, v: str | None) -> str | None:
+        # "900.123.456-8": si trae dígito de verificación, debe ser el correcto.
+        if v and "-" in v:
+            numero, dv = v.rsplit("-", 1)
+            dv = dv.strip()
+            if not re.fullmatch(r"\d", dv):
+                raise ValueError("NIT inválido: después del guion va un solo dígito de verificación")
+            from app.services.facturacion.nit import calcular_dv, limpiar_nit
+
+            if not limpiar_nit(numero) or len(limpiar_nit(numero)) > 15:
+                raise ValueError("NIT inválido: escribe entre 1 y 15 dígitos antes del guion")
+            esperado = calcular_dv(numero)
+            if esperado != int(dv):
+                raise ValueError(f"El dígito de verificación no corresponde a este NIT (debería ser {esperado})")
+        return v
+
+    @field_validator(*_REDES)
+    @classmethod
+    def _red_de_su_dominio(cls, v: str | None, info: ValidationInfo) -> str | None:
+        if v and not _RED_PATRON[info.field_name].match(v):
+            raise ValueError(f"Usa un enlace https de {_REDES[info.field_name][1]}")
+        return v
+
 
 class SitioUpdate(SitioBase):
     pass
@@ -181,19 +236,40 @@ class SitioResponse(BaseModel):
     razon_social: str | None = None
     nit: str | None = None
     eslogan: str | None = None
+    descripcion: str | None = None
     logo_url: str | None = None
+    logo_oscuro_url: str | None = None
     favicon_url: str | None = None
+    color_primario: str | None = None
+    color_secundario: str | None = None
+    tipografia: str | None = None
+    esquinas: str | None = None
     email_contacto: str | None = None
     telefono: str | None = None
     whatsapp: str | None = None
     direccion: str | None = None
     ciudad: str | None = None
+    horario: str | None = None
+    mapa_url: str | None = None
     rnt: str | None = None
+    representante_legal: str | None = None
     instagram_url: str | None = None
     facebook_url: str | None = None
     tiktok_url: str | None = None
     youtube_url: str | None = None
     fecha_actualizacion: datetime | None = None
+
+
+class DireccionWeb(BaseModel):
+    """Dirección pública de la agencia y lo que su plan le deja cambiar."""
+
+    slug: str
+    url_sitio: str
+    subdominio: str | None = None
+    dominio_personalizado: str | None = None
+    permite_subdominio: bool
+    permite_dominio_propio: bool
+    plan: str | None = None
 
 
 # ─── Datos de cada tipo de sección ─────────────────────────────────────────
@@ -370,6 +446,99 @@ class DatosColumnas(_Datos):
     columnas: list[Columna] = Field(default_factory=list, max_length=3)
 
 
+# ─── Componentes del constructor simple (rama saas/mi-agencia) ─────────────
+
+
+class Diapositiva(_Datos):
+    imagen_url: Url = ""
+    alt: Texto(160) = ""
+    titulo: Texto(120) = ""
+    texto: Texto(300) = ""
+    boton_texto: Texto(40) = ""
+    boton_url: Url = ""
+
+
+class DatosCarrusel(_Datos):
+    titulo: Texto(120) = ""
+    diapositivas: list[Diapositiva] = Field(default_factory=list, max_length=10)
+    autoplay: bool = False
+    intervalo: int = Field(default=6, ge=3, le=15)
+    alto: Literal["normal", "alto"] = "normal"
+
+
+class DatosImagenConFotos(_Datos):
+    titulo: Texto(120) = ""
+    texto: Texto(1000) = ""
+    imagen_url: Url = ""
+    alt: Texto(160) = ""
+    fotos: list[ImagenGaleria] = Field(default_factory=list, max_length=6)
+    lado: Literal["izquierda", "derecha"] = "izquierda"
+    boton_texto: Texto(40) = ""
+    boton_url: Url = ""
+
+
+class DatosBannerImagen(_Datos):
+    titulo: Texto(120) = ""
+    texto: Texto(300) = ""
+    imagen_url: Url = ""
+    alt: Texto(160) = ""
+    boton_texto: Texto(40) = ""
+    boton_url: Url = ""
+    velo: Literal["suave", "medio", "fuerte"] = "medio"
+    alineacion: Literal["izquierda", "centro"] = "centro"
+    alto: Literal["normal", "alto"] = "normal"
+
+
+class Cifra(_Datos):
+    valor: Texto(20, 1)
+    etiqueta: Texto(80, 1)
+    detalle: Texto(160) = ""
+
+
+class DatosCifras(_Datos):
+    titulo: Texto(120) = ""
+    items: list[Cifra] = Field(default_factory=list, max_length=4)
+
+
+class DiaItinerario(_Datos):
+    titulo: Texto(120, 1)
+    descripcion: Texto(1000) = ""
+    imagen_url: Url = ""
+    alt: Texto(160) = ""
+
+
+class DatosItinerario(_Datos):
+    titulo: Texto(120) = ""
+    introduccion: Texto(500) = ""
+    dias: list[DiaItinerario] = Field(default_factory=list, max_length=30)
+
+
+class LogoAliado(_Datos):
+    imagen_url: Url = Field(min_length=1)
+    nombre: Texto(80, 1)
+    enlace: Url = ""
+
+
+class DatosLogos(_Datos):
+    """Solo marcas con permiso de uso: no se publica sin `permiso_confirmado`."""
+
+    titulo: Texto(120) = ""
+    items: list[LogoAliado] = Field(default_factory=list, max_length=24)
+    permiso_confirmado: bool = False
+
+
+class Persona(_Datos):
+    nombre: Texto(80, 1)
+    cargo: Texto(80) = ""
+    foto_url: Url = ""
+    texto: Texto(300) = ""
+
+
+class DatosEquipo(_Datos):
+    titulo: Texto(120) = ""
+    items: list[Persona] = Field(default_factory=list, max_length=24)
+
+
 # Catálogo cerrado: tipo -> esquema de `datos`. El frontend tiene el espejo
 # en alecktourfrondend/src/app/components/sitio/tiposSeccion.ts.
 TIPOS_SECCION: dict[str, type[_Datos]] = {
@@ -399,6 +568,13 @@ TIPOS_SECCION: dict[str, type[_Datos]] = {
     "video": DatosVideo,
     "separador": DatosSeparador,
     "columnas": DatosColumnas,
+    "carrusel": DatosCarrusel,
+    "imagen_con_fotos": DatosImagenConFotos,
+    "banner_imagen": DatosBannerImagen,
+    "cifras": DatosCifras,
+    "itinerario": DatosItinerario,
+    "logos": DatosLogos,
+    "equipo": DatosEquipo,
 }
 
 TipoSeccion = Literal[
@@ -428,6 +604,13 @@ TipoSeccion = Literal[
     "video",
     "separador",
     "columnas",
+    "carrusel",
+    "imagen_con_fotos",
+    "banner_imagen",
+    "cifras",
+    "itinerario",
+    "logos",
+    "equipo",
 ]
 
 
